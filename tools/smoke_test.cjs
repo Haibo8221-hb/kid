@@ -782,14 +782,6 @@ function runHrdWorkbench() {
         else fail.push('H1：回归模块 ' + must + ' 未被遍历（侧边栏缺该按钮）');
       }
 
-      // H2：页面刷新触发 Outlook 同步链路（2026-11-30）——打标 + 轮询 + 静默重载齐全
-      const src = fs.readFileSync(file, 'utf8');
-      if (src.includes("sync-request',{method:'POST'") && src.includes('tbCalRequestSync'))
-        pass.push('H2：时间盒刷新打同步标记（sync-request POST）');
-      else fail.push('H2：时间盒未打同步标记（刷新触发同步链路缺失）');
-      if (src.includes('tbCalStopWatch()') && src.includes('!q.pending && q.requested_at===tbCalReqAt'))
-        pass.push('H2：同步标记 ack 后自动重载日程（防递归打标）');
-      else fail.push('H2：同步轮询/静默重载逻辑缺失');
       window.close();
       resolve({ pass, fail });
     }, 1200);

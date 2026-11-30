@@ -2777,7 +2777,7 @@ function tbFetch(url,opts){
   });
 }
 /* 离开时间盒页时清理轮询定时器，防止回调访问已销毁 DOM 持续报错 */
-function tbStopTimer(){ if(tbState.timer){ clearInterval(tbState.timer); tbState.timer=null; } tbCalStopWatch(); }
+function tbStopTimer(){ if(tbState.timer){ clearInterval(tbState.timer); tbState.timer=null; } }
 
 function tbSlotOpts(){
   var o='';
@@ -3075,29 +3075,8 @@ function tbCalBtn(label,fn,primary){
   b.onclick=fn;
   return b;
 }
-/* 2026-11-30：页面刷新触发 Outlook 同步——打服务端 pending 标记，本机 watch
-   每 1 分钟检查并抓 Outlook 推送；前端每 8 秒查标记，ack 后自动重载日程。
-   skipRequest=true 用于 watch 内部静默重载，避免递归打标。 */
-var tbCalWatchTimer=null, tbCalWatchTicks=0, tbCalReqAt='';
-function tbCalStopWatch(){ if(tbCalWatchTimer){ clearInterval(tbCalWatchTimer); tbCalWatchTimer=null; } }
-function tbCalRequestSync(){
-  tbFetch('/api/hrd/calendar/sync-request',{method:'POST',body:JSON.stringify({action:'request'})})
-    .then(function(s){
-      if(!s||!s.ok||!s.requested_at) return;
-      tbCalReqAt=s.requested_at; tbCalWatchTicks=0; tbCalStopWatch();
-      tbCalWatchTimer=setInterval(function(){
-        if(++tbCalWatchTicks>15){ tbCalStopWatch(); return; }   /* 最多约 2 分钟 */
-        tbFetch('/api/hrd/calendar/sync-request').then(function(q){
-          if(!q||!q.ok) return;
-          /* 标记已 ack（pending=false 且 rid 匹配）=> 本机推送完成，静默重载日程 */
-          if(!q.pending && q.requested_at===tbCalReqAt){ tbCalStopWatch(); tbLoadCal(true); }
-        }).catch(function(){});
-      },8000);
-    }).catch(function(){});
-}
-function tbLoadCal(skipRequest){
+function tbLoadCal(){
   var el=$('#tbCal'); if(!el) return;
-  if(!skipRequest) tbCalRequestSync();
   tbFetch('/api/hrd/calendar?date='+tbTodayStr()).then(function(j){
     if(!j||!j.ok){ el.textContent='日程加载失败'; return; }
     el.textContent='';
