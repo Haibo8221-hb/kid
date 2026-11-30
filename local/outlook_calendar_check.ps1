@@ -15,7 +15,7 @@ $LAST_FILE = Join-Path $PSScriptRoot 'outlook_watch_last_rid.txt'
 # --- derive token (same algorithm as workbench/bridge) ---
 $sha = [System.Security.Cryptography.SHA256]::Create()
 $tok = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($SECRET)) | ForEach-Object { $_.ToString('x2') })
-$HDR  = @{ 'X-HRD-Token' = $tok }
+$HDR = @{ 'X-HRD-Token' = $tok }
 
 function Log($msg) {
     $line = (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '  ' + $msg
@@ -35,23 +35,23 @@ try {
     if (Test-Path $LAST_FILE) { $last = (Get-Content $LAST_FILE -Raw).Trim() }
     if ($last -eq $rid) { exit 0 }
 
-    Log ("pending request {0} -> running bridge" -f $rid)
+    Log ("pending request " + $rid + " -> running bridge")
     $bridge = Join-Path $PSScriptRoot 'outlook_calendar_bridge.ps1'
     & $bridge 2>&1 | ForEach-Object { Log ('  bridge: ' + $_) }
     if ($LASTEXITCODE -ne 0 -and $null -ne $LASTEXITCODE) {
-        Log ("bridge failed (exit={0}); keeping pending for retry" -f $LASTEXITCODE)
+        Log ("bridge failed (exit=" + $LASTEXITCODE + "); keeping pending for retry")
         exit 1
     }
 
-    # ack：只清除匹配 rid 的标记
-    $ackBody = @{ action = 'ack'; requested_at = $rid } | ConvertTo-Json -Compress
-    $ack = Invoke-RestMethod -Uri $CHECK_URL -Method Post -Headers $HDR `
-        -ContentType 'application/json; charset=utf-8' -Body $ackBody -TimeoutSec 20
+    # ack：用 GET query 参数（避免 PS 5.1 POST body 序列化在某些会话下变空的问题）
+    $ackUri = $CHECK_URL + '?action=ack&requested_at=' + [uri]::EscapeDataString($rid)
+    $ack = Invoke-RestMethod -Uri $ackUri -Headers $HDR -TimeoutSec 20
+    Log ("ack response: ok=" + $ack.ok + " acked=" + $ack.acked + " pending=" + $ack.pending)
     if ($ack.ok -and $ack.acked) {
         [System.IO.File]::WriteAllText($LAST_FILE, $rid)
-        Log ("ack ok -> sync request {0} cleared" -f $rid)
+        Log ("ack ok -> sync request " + $rid + " cleared")
     } else {
-        Log ("ack not applied (pending=$($ack.pending)); will retry")
+        Log "ack not applied; will retry"
     }
 }
 catch {

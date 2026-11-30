@@ -4300,10 +4300,10 @@ def calendar_sync_request_api():
         resp = jsonify({}); _hrd_cors(resp); return resp
     if not _hrd_token_valid():
         return _hrd_unauthorized()
-    if request.method == 'GET':
-        return _hrd_cors(jsonify({'ok': True, **_sync_req_load()}))
     b = request.get_json(silent=True) or {}
-    action = str(b.get('action') or 'request')
+    action = str(b.get('action') or request.args.get('action') or 'request')
+    if request.method == 'GET' and action != 'ack':
+        return _hrd_cors(jsonify({'ok': True, **_sync_req_load()}))
     cur = _sync_req_load()
     now = datetime.now().isoformat(timespec='seconds')
     if action == 'request':
@@ -4319,7 +4319,7 @@ def calendar_sync_request_api():
         _sync_req_save(d)
         return _hrd_cors(jsonify({'ok': True, **d}))
     if action == 'ack':
-        rid = str(b.get('requested_at') or '')
+        rid = str(b.get('requested_at') or request.args.get('requested_at') or '')
         # 只清除匹配当前标记的 request；不匹配说明是更新的请求，保留
         if rid and rid == cur['requested_at']:
             d = {'pending': False, 'requested_at': rid, 'acked_at': now}
