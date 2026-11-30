@@ -4263,6 +4263,72 @@ def calendar_get_api():
     except Exception as e:
         return _hrd_cors(jsonify({'ok': False, 'error': str(e)[:200]}))
 
+# ── Outlook 日历「页面刷新触发同步」标记（2026-11-30）────────────────────────
+# 浏览器无法直接调用本机 Outlook COM，用服务端标记做桥：
+#   页面加载 -> POST {action:'request'} 置 pending
+#   本机 watch 每分钟 GET 检查 -> 有 pending 则抓 Outlook 并推送
+#   推送成功 -> POST {action:'ack', requested_at:...} 清除（仅匹配时清，防误清新请求）
+_SYNC_REQ_FILE = os.path.join(DATA_DIR, 'calendar_sync_request.json')
+_SYNC_REQ_TTL = 600      # pending 超过 10 分钟自动失效（本机不在线时不永久挂起）
+_SYNC_REQ_DEBOUNCE = 30  # 30 秒内重复 request 不重置时间戳，避免重复抓
+
+
+def _sync_req_load():
+    """读取同步请求标记；结构异常/过期一律视为无 pending。"""
+    try:
+        with open(_SYNC_REQ_FILE, 'r', encoding='utf-8') as f:
+            d = json.load(f)
+        if not isinstance(d, dict):
+            return {'pending': False, 'requested_at': ''}
+        ts = str(d.get('requested_at') or '')
+        if d.get('pending') and ts:
+            age = (datetime.now() - datetime.fromisoformat(ts)).total_seconds()
+            if age < 0 or age > _SYNC_REQ_TTL:
+                return {'pending': False, 'requested_at': ts}
+        return {'pending': bool(d.get('pending')), 'requested_at': ts}
+    except Exception:
+        return {'pending': False, 'requested_at': ''}
+
+
+def _sync_req_save(d):
+    atomic_write(_SYNC_REQ_FILE, d)
+
+
+@app.route('/api/hrd/calendar/sync-request', methods=['GET', 'POST', 'OPTIONS'])
+def calendar_sync_request_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({}); _hrd_cors(resp); return resp
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    if request.method == 'GET':
+        return _hrd_cors(jsonify({'ok': True, **_sync_req_load()}))
+    b = request.get_json(silent=True) or {}
+    action = str(b.get('action') or 'request')
+    cur = _sync_req_load()
+    now = datetime.now().isoformat(timespec='seconds')
+    if action == 'request':
+        if cur['pending'] and cur['requested_at']:
+            try:
+                age = (datetime.now() - datetime.fromisoformat(cur['requested_at'])).total_seconds()
+                if 0 <= age <= _SYNC_REQ_DEBOUNCE:
+                    return _hrd_cors(jsonify({'ok': True, 'pending': True,
+                                              'requested_at': cur['requested_at'], 'debounced': True}))
+            except Exception:
+                pass
+        d = {'pending': True, 'requested_at': now}
+        _sync_req_save(d)
+        return _hrd_cors(jsonify({'ok': True, **d}))
+    if action == 'ack':
+        rid = str(b.get('requested_at') or '')
+        # 只清除匹配当前标记的 request；不匹配说明是更新的请求，保留
+        if rid and rid == cur['requested_at']:
+            d = {'pending': False, 'requested_at': rid, 'acked_at': now}
+            _sync_req_save(d)
+            return _hrd_cors(jsonify({'ok': True, 'pending': False, 'acked': True}))
+        return _hrd_cors(jsonify({'ok': True, 'pending': cur['pending'], 'acked': False}))
+    return _hrd_cors(jsonify({'ok': False, 'error': 'invalid action'}))
+
+
 # ── 今日时间盒（Timeboxing 视图 API，2026-11-18；2026-11-24 修复+增强）───────
 _TB_SLOT_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
 _TB_OUTCOMES = ('done', 'overflow', 'dropped')
