@@ -60,10 +60,31 @@ try {
     }
 
     $body = @{ events = $events } | ConvertTo-Json -Depth 3
-    $resp = Invoke-RestMethod -Uri $WB_URL -Method Post `
-        -Headers @{ 'X-HRD-Token' = $tok } `
-        -ContentType 'application/json; charset=utf-8' `
-        -Body $body -TimeoutSec 30
+    # 重试（2026-11-30）：xgrow.me 网关偶发 504（定时 08:55/14:00 时段尤甚），
+    # 历史上脚本把 504 的 HTML 错误页解析成无 ok 字段对象、误记为 ok 后退出，
+    # 导致日程长期为空且无告警。改为最多 3 次推送 + 严格校验 ok，失败进 catch。
+    $resp = $null
+    $lastErr = ''
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try {
+            $resp = Invoke-RestMethod -Uri $WB_URL -Method Post `
+                -Headers @{ 'X-HRD-Token' = $tok } `
+                -ContentType 'application/json; charset=utf-8' `
+                -Body $body -TimeoutSec 30
+            if ($null -ne $resp -and $resp.ok -eq $true) { break }
+            $lastErr = 'response not ok: ' + ($resp | ConvertTo-Json -Compress -Depth 3)
+        } catch {
+            $lastErr = $_.Exception.Message
+        }
+        $resp = $null
+        if ($attempt -lt 3) {
+            Log ("sync attempt {0}/3 failed: {1}; retry in 5s" -f $attempt, $lastErr)
+            Start-Sleep -Seconds 5
+        }
+    }
+    if ($null -eq $resp -or $resp.ok -ne $true) {
+        throw ('sync failed after 3 attempts: ' + $lastErr)
+    }
     Log ("sync response: ok={0} dates={1} count={2}" -f $resp.ok, ($resp.dates -join ','), $resp.count)
     Log '=== bridge end (ok) ==='
 }
