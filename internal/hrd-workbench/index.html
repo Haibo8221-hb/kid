@@ -211,7 +211,8 @@ tr.row-focus td{background:#eef3fd!important;box-shadow:inset 0 0 0 1px var(--bl
 /* ---- 时间盒页：未关闭待办浮窗（右下角固定，避开顶部新建表单与左侧导航） ---- */
 .tb-todo-float{position:fixed;right:24px;bottom:24px;z-index:180;width:min(348px,calc(100vw - 32px));max-height:min(62vh,560px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 38px rgba(16,24,40,.16);overflow:hidden}
 .tb-todo-float[hidden],.ttf-launch[hidden]{display:none!important}
-.ttf-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--tx);flex:0 0 auto;background:var(--card)}
+.ttf-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--tx);flex:0 0 auto;background:var(--card);cursor:move;user-select:none;touch-action:none}
+.ttf-grip{color:var(--tx3);font-size:15px;line-height:1;letter-spacing:-2px;flex:0 0 auto;cursor:move}
 .ttf-h svg{width:16px;height:16px;color:var(--blue);flex:0 0 auto}
 .ttf-h .ttf-cnt{background:#e8effd;color:var(--blue);border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:600}
 .ttf-h .ttf-sp{flex:1}
@@ -2791,7 +2792,8 @@ function renderRelocView(){
 var tbEstSel=50;
 /* P0 修复（2026-11-24）：tbFetch / tbState 此前未定义，时间盒页一打开即
    ReferenceError。tbFetch 复用 rHeaders()（X-HRD-Token，与 reloc 同步通道一致）。 */
-var tbState={boxes:[],stats:{},timer:null,tpl:[],week:[],weekMon:null,todosLocal:[],todosReloc:[],storageBound:false};
+var tbState={boxes:[],stats:{},timer:null,tpl:[],week:[],weekMon:null,todosLocal:[],storageBound:false};
+var tbDrag={on:false,sx:0,sy:0,ox:0,oy:0,bound:false};
 var tbEditId=null; /* 行内编辑中的盒 id（仅 planned 可编辑），非 null 时暂停 30s 轮询 */
 function tbFetch(url,opts){
   opts=opts||{};
@@ -3015,11 +3017,11 @@ function tbTodoFloatHtml(){
   var closed=false;
   try{ closed=localStorage.getItem(LS+'tb_todo_float_closed')==='1'; }catch(e){}
   return '<div id="tbTodoFloat" class="tb-todo-float"'+(closed?' hidden':'')+'>'
-    +'<div class="ttf-h">'+icon('check')+'<span>未关闭待办</span>'
+    +'<div class="ttf-h"><span class="ttf-grip" title="按住标题栏可拖动浮窗"><svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor" style="color:var(--tx3)"><circle cx="3" cy="3" r="1.2"/><circle cx="9" cy="3" r="1.2"/><circle cx="3" cy="8" r="1.2"/><circle cx="9" cy="8" r="1.2"/><circle cx="3" cy="13" r="1.2"/><circle cx="9" cy="13" r="1.2"/></svg></span>'+icon('check')+'<span>未关闭待办</span>'
     +'<span class="ttf-cnt" id="tbTodoCnt">0</span><span class="ttf-sp"></span>'
     +'<button class="ttf-x" id="tbTodoClose" title="关闭浮窗（右下角可重新打开）" aria-label="关闭未关闭待办浮窗">×</button></div>'
     +'<div class="ttf-b" id="tbTodoBody">加载中…</div>'
-    +'<div class="ttf-f"><span>父任务由子任务承载 · 状态变更自动同步</span><span class="ttf-sp"></span>'
+    +'<div class="ttf-f"><span>口径同待办任务页 · 可拖动 · 状态自动同步</span><span class="ttf-sp"></span>'
     +'<button id="tbTodoRefresh" title="重新读取待办">↻ 刷新</button></div></div>'
     +'<button id="tbTodoLaunch" class="ttf-launch"'+(closed?'':' hidden')+' title="重新打开未关闭待办浮窗">'
     +icon('check')+'未关闭待办 <span class="ttf-cnt" id="tbLaunchCnt">0</span></button>';
@@ -3038,9 +3040,57 @@ function tbSyncTasksFromStorage(){
     var arr=JSON.parse(raw); if(arr&&arr.length) state.data.tasks=arr;
   }catch(e){}
 }
+/* 浮窗口径 = 待办任务页头部「未完成 N 条」（statusRank<9，只排已完成）。
+   不合并 /api/hrd/reloc/summary：那是搬迁任务图（其他负责人/agent）的数据。 */
+function tbTodoRows(){
+  return (state.data.tasks||[]).filter(function(r){ return r && !r._deleted && statusRank(r)<9; });
+}
+/* 拖动：只从标题栏起拖，关闭/刷新按钮不触发；位置持久化并约束在视口内 */
+function tbTodoFloatApplyPos(){
+  var p=$('#tbTodoFloat'); if(!p) return;
+  var pos=null; try{ pos=JSON.parse(localStorage.getItem(LS+'tb_todo_float_pos')||'null'); }catch(e){}
+  if(!pos||typeof pos.x!=='number'||typeof pos.y!=='number') return;
+  var mx=Math.max(8,window.innerWidth-p.offsetWidth-8), my=Math.max(8,window.innerHeight-p.offsetHeight-8);
+  p.style.right='auto'; p.style.bottom='auto';
+  p.style.left=Math.max(8,Math.min(pos.x,mx))+'px';
+  p.style.top=Math.max(8,Math.min(pos.y,my))+'px';
+}
+function tbTodoFloatDragStart(e){
+  if(e.target&&e.target.closest&&e.target.closest('button')) return;
+  var p=$('#tbTodoFloat'); if(!p) return;
+  var r=p.getBoundingClientRect(), pt=e.touches?e.touches[0]:e;
+  tbDrag.on=true; tbDrag.sx=pt.clientX; tbDrag.sy=pt.clientY; tbDrag.ox=r.left; tbDrag.oy=r.top;
+  p.style.right='auto'; p.style.bottom='auto'; p.style.left=r.left+'px'; p.style.top=r.top+'px';
+  if(e.preventDefault) e.preventDefault();
+}
+function tbTodoFloatDragMove(e){
+  if(!tbDrag.on) return;
+  var p=$('#tbTodoFloat'); if(!p){ tbDrag.on=false; return; }
+  var pt=e.touches?e.touches[0]:e;
+  var mx=Math.max(8,window.innerWidth-p.offsetWidth-8), my=Math.max(8,window.innerHeight-p.offsetHeight-8);
+  p.style.left=Math.max(8,Math.min(tbDrag.ox+pt.clientX-tbDrag.sx,mx))+'px';
+  p.style.top=Math.max(8,Math.min(tbDrag.oy+pt.clientY-tbDrag.sy,my))+'px';
+  if(e.preventDefault) e.preventDefault();
+}
+function tbTodoFloatDragEnd(){
+  if(!tbDrag.on) return;
+  tbDrag.on=false;
+  var p=$('#tbTodoFloat'); if(!p) return;
+  try{ localStorage.setItem(LS+'tb_todo_float_pos',JSON.stringify({x:parseFloat(p.style.left)||0,y:parseFloat(p.style.top)||0})); }catch(e){}
+}
+function tbTodoFloatBindDrag(){
+  var h=$('#tbTodoFloat .ttf-h');
+  if(h){ h.addEventListener('mousedown',tbTodoFloatDragStart); h.addEventListener('touchstart',tbTodoFloatDragStart,{passive:false}); }
+  if(tbDrag.bound) return;
+  tbDrag.bound=true;
+  window.addEventListener('mousemove',tbTodoFloatDragMove);
+  window.addEventListener('mouseup',tbTodoFloatDragEnd);
+  window.addEventListener('touchmove',tbTodoFloatDragMove,{passive:false});
+  window.addEventListener('touchend',tbTodoFloatDragEnd);
+}
 function tbTodoFloatRender(){
   var box=$('#tbTodoBody'); if(!box) return;   // 已离开时间盒页，无需渲染
-  var all=(tbState.todosLocal||[]).concat(tbState.todosReloc||[]);
+  var all=(tbState.todosLocal||[]).slice();
   var c1=$('#tbTodoCnt'), c2=$('#tbLaunchCnt');
   if(c1) c1.textContent=String(all.length);
   if(c2) c2.textContent=String(all.length);
@@ -3084,6 +3134,7 @@ function tbTodoFloatRender(){
     });
   });
   box.innerHTML=h;
+  tbTodoFloatApplyPos();   // 条目数变化导致高度变化后重新约束位置
 }
 function tbLoadTasks(){
   var sel=$('#tbTask'); if(!sel) return;
@@ -3101,14 +3152,15 @@ function tbLoadTasks(){
     else if(d===today) g.today.push(item);
     else g.week.push(item);
   }
-  // 源1：工作台主待办（本地 tasks 表，状态非 已完成/已取消/暂停）
-  tbState.todosLocal=[];
+  // 浮窗：严格取「待办任务」页未完成口径（不含搬迁任务图），与页面头部「未完成 N 条」一致
+  tbState.todosLocal=tbTodoRows().map(function(t){
+    return {title:t['标题']||'(无标题)', due:String(t['截止']||'').slice(0,10),
+      priority:t['优先级']||'', status:t['状态']||'', category:t['分类']||'', trail:taskTrail(t), src:'local'};
+  });
+  // 下拉源1：保持原有创建流程口径不变（含容器父任务等）
   (state.data.tasks||[]).forEach(function(t){
     if(t._deleted) return;
     var st=t['状态']; if(st==='已完成'||st==='已取消'||st==='暂停') return;
-    if(isContainerTask(t)) return;   // 浮窗口径同「全部待办」：容器父任务不单列，进度由子任务承载
-    tbState.todosLocal.push({title:t['标题']||'(无标题)', due:String(t['截止']||'').slice(0,10),
-      priority:t['优先级']||'', status:st||'', category:t['分类']||'', trail:taskTrail(t), src:'local'});
     push(t['截止'], (t['标题']||'').slice(0,36)+(t['优先级']?' ['+t['优先级']+']':''), 't:'+t._id);
   });
   function render(){
@@ -3136,15 +3188,11 @@ function tbLoadTasks(){
     tbTodoFloatRender();   // 浮窗与下拉同一次刷新，保证口径同步
   }
   render();
-  // 源2：搬迁任务图（异步补充，〔搬迁〕标记）
-  tbState.todosReloc=[];
+  // 源2：搬迁任务图仅进「关联待办」下拉（原有能力），绝不进浮窗
   tbFetch('/api/hrd/reloc/summary').then(function(j){
-    if(!j||!j.ok||!j.tasks){ tbState.todosReloc=[]; render(); return; }
-    var rm={todo:'待办',doing:'进行中',research:'研究中',waiting_on:'等待中',blocked:'受阻'};
+    if(!j||!j.ok||!j.tasks){ render(); return; }
     j.tasks.forEach(function(t){
       if(['todo','doing','research','waiting_on','blocked'].indexOf(t.status)<0) return;
-      tbState.todosReloc.push({title:'〔搬迁〕'+t.id+' · '+String(t.title||'').slice(0,60),
-        due:String(t.due||'').slice(0,10), status:rm[t.status]||t.status, category:'', trail:'', src:'reloc'});
       push(t.due, '〔搬迁〕'+t.id+' · '+String(t.title||'').slice(0,30), 'r:'+t.id);
     });
     render();
@@ -3478,6 +3526,7 @@ function renderTimeboxView(){
   $('#tbTodoClose').onclick=function(){ tbTodoFloatSetOpen(false); };
   $('#tbTodoLaunch').onclick=function(){ tbLoadTasks(); tbTodoFloatSetOpen(true); };
   $('#tbTodoRefresh').onclick=function(){ tbSyncTasksFromStorage(); tbLoadTasks(); };
+  tbTodoFloatApplyPos(); tbTodoFloatBindDrag();
   /* 待办状态在其它标签页变更时同步（只绑定一次，避免重复监听） */
   if(!tbState.storageBound){
     tbState.storageBound=true;
