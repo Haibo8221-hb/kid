@@ -94,15 +94,16 @@ def _mark_logout(now=None):
 
 def _make_token(now=None):
     """token = exp.iat.sig —— iat 为毫秒级浮点签发时间，用于登出后精确吊销。
-    新签 token 保证 iat 严格晚于登出水位线，避免同毫秒登出后重新登录被误杀。"""
+    新签 token 保证 iat（毫秒截断后）严格晚于登出水位线，避免同毫秒登出后
+    重新登录被误杀：比较必须基于截断后的 iat，而非未截断的 now。"""
     supplied = now
     now = float(now or time.time())
-    if supplied is None:
-        epoch = _logout_epoch()
-        if now <= epoch:
-            now = epoch + 0.001
+    iat_ms = int(now * 1000)
+    if supplied is None and iat_ms / 1000.0 <= _logout_epoch():
+        iat_ms = int(_logout_epoch() * 1000) + 1   # 跨过毫秒边界，保证严格晚于水位线
+    now = iat_ms / 1000.0
     exp = int(now + AUTH_TTL)
-    iat_s = str(int(now * 1000))      # 毫秒整型，避免 token 中出现额外小数点
+    iat_s = str(iat_ms)               # 毫秒整型，避免 token 中出现额外小数点
     sig = hmac.new(_auth_secret(), f'{exp}.{iat_s}'.encode(), hashlib.sha256).hexdigest()[:32]
     return f'{exp}.{iat_s}.{sig}'
 
@@ -3698,6 +3699,20 @@ def hrd_state_put():
                     for k in _HRD_KEYS},
            'tombs': {k: (body['tombs'][k] if k in body['tombs'] else prev_tombs.get(k, {}))
                      for k in _HRD_KEYS}}
+    # 写入来源审计（2026-11-27）：排查灰字面包屑反复出现——定位是哪个客户端在推旧嵌套树
+    try:
+        _tk = (out['data'].get('tasks') or [])
+        _alive = [r for r in _tk if r and not r.get('_deleted')]
+        _nested = [r for r in _alive if r.get('parent_tid')]
+        _deep = [r for r in _alive if (r.get('depth') or 0) >= 2]
+        print('hrd_put ip=%s ua=%.80s tasks_alive=%d nested=%d deep=%d nested_titles=%.150s'
+              % (request.remote_addr,
+                 request.headers.get('User-Agent', ''),
+                 len(_alive), len(_nested), len(_deep),
+                 ' | '.join((r.get('标题') or '')[:14] for r in _nested[:4])),
+              file=sys.stderr, flush=True)
+    except Exception:
+        pass
     _write_hrd(out)
     return _hrd_cors(jsonify({'ok': True, 'stamp': stamp,
                               'counts': {k: len(out['data'][k]) for k in _HRD_KEYS}}))
@@ -4014,6 +4029,44 @@ def reloc_findings_api():
         return _reloc_resp({'ok': False, 'error': str(e)[:200]})
 
 
+SCHOOL_BOARD_SNAPSHOT = {
+    'date': '2026-11-30(V3:NLCS修正)',
+    'top5': [{'rank': 1, 'name': 'NLCS Dubai', 'stages': '纯IB(PreKG-G12)', 'khda': 'Very Good(2023-24)', 'gcse': '无GCSE/IGCSE(官网实锤)', 'alevel': '无A-level;IB DP 38.1(2026)中东最高', 'uni': '牛剑哈佛耶鲁级', 'fee': 'FS1首年79,351/Y10约101k', 'score': '', 'note': 'Jemma出局(MYP无GCSE+German无MFL);弟弟FS1质量天花板候选'}, {'rank': 2, 'name': 'Dubai College', 'stages': 'Y7-13 纯中学', 'khda': 'Outstanding', 'gcse': '94-95% (2026)', 'alevel': 'A*-A 74-75%', 'uni': '牛剑/RG突出', 'fee': '97.4k(Y7-11)/110.3k(Y12-13)', 'score': 77.3, 'note': 'Jemma唯一超基准英制目标(IGCSE);A-level也超Headington(74-75% vs 65%)'}, {'rank': 3, 'name': 'GEMS Jumeirah College', 'stages': 'Y7-13 纯中学', 'khda': 'Outstanding', 'gcse': '70-78%(第三方口径)', 'alevel': 'A*-A 67%(区间60-68)', 'uni': '82% RG/15%牛剑', 'fee': '62-88k', 'score': 75.0, 'note': 'A-level口径小幅超Headington(67%vs65%);离BB最近;Jemma留迪拜续读的远期备胎'}, {'rank': 4, 'name': 'DIS (Deira International)', 'stages': 'FS1-Y13 一贯制', 'khda': 'Outstanding(2023-24)', 'gcse': '35%(2025·评级≠出口第4例)', 'alevel': '英制+IB', 'uni': '待核', 'fee': 'FS1 44,616(冻结·最便宜O)', 'score': '', 'note': '弟弟FS1强候选(非营利+过运河5-10分);已问11-30'}, {'rank': 5, 'name': 'Brighton College Dubai', 'stages': 'FS1-Y13', 'khda': 'Very Good(2024)', 'gcse': '67%(2026)', 'alevel': 'A*-A 61%/A*-B 87%', 'uni': 'Imperial实证(2024/25届)', 'fee': 'Y10 95,596/Y12 102,722', 'score': 74.6, 'note': '女儿线出局(11-30定案);FS1备胎不主动'}],
+    'track': [{'school': 'NLCS Dubai (Sobha Hartland)', 'j10': '出局(纯IB/MYP无IGCSE·German无MFL·11-30官网实锤)', 'fs1': '家庭组合已入门户(11-30):首年79,351+525·EYFS上行·IB DP38.1天花板', 'y12': '不适用', 'state': 'waiting'}, {'school': 'DIS (Deira Intl, Festival City)', 'j10': '不适用', 'fs1': '已问(11-30):Outstanding+FS1 44,616+英制IB一贯制·组合CH核心', 'y12': '不适用', 'state': 'waiting'}, {'school': 'Horizon TS (Town Square)', 'j10': '不适用', 'fs1': '绿灯525可付:中央公园+校在社区+母校O 40年', 'y12': '不适用', 'state': 'gate'}, {'school': 'Arcadia (JVT)', 'j10': '不适用', 'fs1': '已问(11-30):Very Good+FS1折后50.8k+年115-130k最低成本', 'y12': '不适用', 'state': 'waiting'}, {'school': 'Dubai College', 'j10': 'Jemma唯一超基准英制目标:2027-01/02意向(P5-12)', 'fs1': '不适用', 'y12': 'Diya放弃转学(留Headington)', 'state': 'window'}, {'school': 'Brighton College Dubai', 'j10': '出局(学术弱·仅DC口径)', 'fs1': '备胎不主动', 'y12': '出局(Diya放弃转学)', 'state': 'out'}, {'school': 'GEMS JC (Al Safa)', 'j10': 'GCSE口径不超基准(70-78区间)', 'fs1': '不适用', 'y12': 'Jemma远期备胎(A-level 67%超Headington)', 'state': 'out'}, {'school': '其余(VHPS/DBSJ/Wellington/SafaB/JESS/KingsAB/EC/Kent/Repton/NA/EISJ)', 'j10': '全部低于78.48基准或关门', 'fs1': 'VHPS备胎(公园弱)/DBSJ出局(无评级)/其余不适用', 'y12': '不适用', 'state': 'out'}],
+    'timeline': [{'date': '2026-12-20', 'what': 'P5-12 提醒:DC Y10意向材料预审(Jemma Y9报告)'}, {'date': '2027-01-15', 'what': 'DC Y10意向表提交窗口(P5-12)'}, {'date': '2027-01末', 'what': '全家到达:实地=NLCS(Sobha Hartland)+DIS(Festival City)+Town Square/JVT+South Ridge+Blossom BB'}, {'date': '2027-01/02', 'what': 'DC Y10意向窗口(Jemma);NLCS/DIS/Arcadia申请推进'}, {'date': '2027-09', 'what': '弟弟FS1入学(质量线=NLCS或DIS/成本线=Horizon TS);Jemma视DC结果'}, {'date': '2028', 'what': '买房触发决策点(黄金签证200万线/工作续约明朗)'}],
+    'strategy': '11-30定案V3:①Diya放弃转学留英(Headington直升Y12,GCSE 2027-05)②Jemma仅DC(94-95% IGCSE)超基准独苗——2027-01/02意向,未录留英;NLCS出局(纯IB/MYP无IGCSE+German无MFL官网实锤);远期备胎=JC(A-level 67%)③弟弟FS1候选=NLCS(79.4k首年,质量天花板,门户已交)/DIS(44.6k,Outstanding最便宜O,已问)/Horizon TS(525待批,公园)/Arcadia(已问,最低成本);1月实地后拍板④购房:2027租房一年合同,2028触发买房决策(黄金签证200万线)',
+    'transition_research': '转学影响实证(11-30检索4路):①学年中转学=数学-0.083SD/每次转学GPA-0.02;3次非结构性转学=高中测试低20百分位+毕业率降②青少年最难受损机制=同伴网络:新友谊质量低/孤立多/疏离感强(Haynie2006/Vernberg1990)③国际转学15%科目错位,跨体系25%;课程连续性是保护变量;前100天适应关键④结构性节点(Y10/Y12入口)伤害远小于学年中⑤寄宿vs走读学业差异小,寄宿心理福祉略优⑥推论:Diya留到GCSE=实证最优;Jemma 2027-09 Y10=合规窗口;决策后锁定2-3年避免反复切换',
+    'baseline': {'name': 'Headington Rye Oxford(Diya现校·对比基准)', 'al': 'A*-A 2024 61%→2025 58%→2026 66%;A*-B 90%(2026)', 'gcse': '80% 9-7(2024,英格兰#105前2%);FM 77%达8+', 'dest': 'Imperial逐年实证9年9人;牛剑2025届6人;7人3A*+', 'sixth': '220人;约30门科目;A-level+IB双轨;数理专职教师', 'fee': '寄宿£18,882-20,688/学期≈28.8万AED/年', 'rating': 'ISI 2026.1全达标;848人;1915年女校', 'verdict': 'vs Brighton(11-30深挖):纯学业Headington胜(66%vs61%/30门vs窄/220vs140/帝国9人vs1届);Brighton胜在团聚(省18.5万AED/年);决定性变量=Diya本人意愿(已定:留英)'},
+    'housing': '11-30组合池(FS1维度=幼教/公园/通勤/成本;公园硬门槛):双雄——T(Horizon TS+Town Square):母校Jumeirah O 40年背书,首届,中央公园,年140k,绿灯525;Arc(Arcadia+JVT):Very Good,FS1折后50.8k,年115-130k,空位待问。SR组合(South Ridge 170k+Blossom BB过渡8个月26-40k+FS1)=年245-260k:溢价110k买Downtown品质+5-10分通勤+过渡托育。CH组合(Creek Harbour 159k+DIS 44.6k)=年195-215k:质量公园通勤三优(火烈鸟保护区)。NLCS FS1(Sobha Hartland 79.4k首年)=质量天花板选项。1月实地:South Ridge+Blossom BB+Town Square+JVT+NLCS+DIS一天连看。家庭用车:二手Corolla 25-35k/X-Trail 23.5k起+年持有5-10k。购房:黄金签证200万线,2028触发',
+}
+
+
+@app.route('/api/hrd/reloc/schoolboard', methods=['GET', 'OPTIONS'])
+def reloc_schoolboard_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({})
+        _hrd_cors(resp)
+        return resp
+    try:
+        con = _reloc_con()
+        mails = [dict(r) for r in con.execute(
+            'SELECT received, sender, subject, body_snip FROM school_mails ORDER BY received DESC LIMIT 15')]
+        tasks = [dict(r) for r in con.execute(
+            "SELECT id, title, status, owner, due, risk FROM tasks WHERE id LIKE 'P5%' OR id LIKE 'P6%' ORDER BY id")]
+        meta = {r['k']: r['v'] for r in con.execute(
+            "SELECT k, v FROM meta WHERE k IN ('education_strategy','child_birthday','fs1_eligibility')")}
+        con.close()
+        return _reloc_resp({'track': SCHOOL_BOARD_SNAPSHOT['track'], 'top5': SCHOOL_BOARD_SNAPSHOT['top5'],
+                            'timeline': SCHOOL_BOARD_SNAPSHOT['timeline'], 'strategy': SCHOOL_BOARD_SNAPSHOT['strategy'],
+                            'baseline': SCHOOL_BOARD_SNAPSHOT.get('baseline'),
+                            'transition_research': SCHOOL_BOARD_SNAPSHOT.get('transition_research'),
+                            'housing': SCHOOL_BOARD_SNAPSHOT.get('housing'),
+                            'snapshot_date': SCHOOL_BOARD_SNAPSHOT['date'], 'mails': mails, 'tasks': tasks,
+                            'meta': meta, 'ok': True})
+    except Exception as e:
+        return _reloc_resp({'ok': False, 'error': str(e)[:200]})
+
+
 @app.route('/api/hrd/reloc/task', methods=['POST', 'OPTIONS'])
 def reloc_task_update_api():
     if request.method == 'OPTIONS':
@@ -4047,6 +4100,552 @@ def reloc_task_update_api():
         return _reloc_resp({'ok': False, 'error': str(e)[:200]})
 
 
+
+# ── 每日复盘（三段式：经过/原因/改进，2026-11-18）────────────────
+def _hrd_resp_err(e):
+    return _hrd_cors(jsonify({'ok': False, 'error': str(e)[:200]}))
+
+# P0 修复（2026-11-24）：timeboxes / daily_reviews 此前全仓库无 DDL，首调必抛
+# no such table；daily_reviews 的 ON CONFLICT(rdate) upsert 依赖 rdate 主键约束。
+# 启动时幂等建表，与 reloc_seed.py（tasks/findings/daily_log）互补。
+def _ensure_tb_schema():
+    import sqlite3
+    con = sqlite3.connect(RELOC_DB, timeout=10)
+    con.execute('''CREATE TABLE IF NOT EXISTS timeboxes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        tdate TEXT NOT NULL,
+        slot TEXT DEFAULT '09:00',
+        title TEXT NOT NULL,
+        est_min INTEGER NOT NULL DEFAULT 50,
+        status TEXT NOT NULL DEFAULT 'planned',
+        task_ref TEXT DEFAULT '',
+        created TEXT,
+        started_at TEXT,
+        actual_min INTEGER,
+        ended_at TEXT
+    )''')
+    con.execute("CREATE INDEX IF NOT EXISTS idx_timeboxes_tdate ON timeboxes(tdate)")
+    # 每日重复时间盒模板（2026-11-25）：固定时段任务按星期自动重复进盒
+    con.execute('''CREATE TABLE IF NOT EXISTS timebox_templates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        slot TEXT DEFAULT '09:00',
+        title TEXT NOT NULL,
+        est_min INTEGER NOT NULL DEFAULT 50,
+        weekdays TEXT NOT NULL DEFAULT '0,1,2,3,4',
+        enabled INTEGER NOT NULL DEFAULT 1,
+        last_applied TEXT DEFAULT '',
+        created TEXT
+    )''')
+    con.execute('''CREATE TABLE IF NOT EXISTS daily_reviews (
+        rdate TEXT PRIMARY KEY,
+        mood TEXT DEFAULT '',
+        pass_text TEXT DEFAULT '',
+        cause_text TEXT DEFAULT '',
+        action_text TEXT DEFAULT '',
+        created TEXT,
+        updated TEXT
+    )''')
+    # 兜底：若服务器上已手工建过表但缺 rdate 唯一约束，ON CONFLICT upsert 会失败；
+    # 唯一索引可补齐约束（有重复行时失败，由外层 try 捕获并记日志）。
+    con.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_daily_reviews_rdate ON daily_reviews(rdate)")
+    con.execute('''CREATE TABLE IF NOT EXISTS calendar_events (
+        uid TEXT PRIMARY KEY,
+        edate TEXT NOT NULL,
+        start_time TEXT,
+        end_time TEXT,
+        subject TEXT DEFAULT '',
+        location TEXT DEFAULT '',
+        all_day INTEGER DEFAULT 0,
+        synced_at TEXT
+    )''')
+    con.execute("CREATE INDEX IF NOT EXISTS idx_calendar_edate ON calendar_events(edate)")
+    # 忽略黑名单：桥接脚本按日期全量覆盖同步，被忽略的 uid 必须持久过滤，
+    # 否则下次 sync 又会写回。脚本只推今明两天，7 天前的忽略记录可安全清除。
+    con.execute('''CREATE TABLE IF NOT EXISTS calendar_dismissed (
+        uid TEXT PRIMARY KEY,
+        dismissed_at TEXT
+    )''')
+    con.commit()
+    con.close()
+
+try:
+    _ensure_tb_schema()
+except Exception as _e:  # DB 目录暂不可达时不阻断服务启动，首个请求仍会重试
+    log.warning('timebox ensure-schema deferred: %s', _e)
+
+# 统计窗口基准：与 tdate/created 的写入基准（服务器本地时区）保持一致。
+# 修复：原 SQL 用 UTC 的 date('now','-6 days')，东八区 0-8 点窗口会偏移一天。
+def _tb_window_start():
+    return (datetime.now() - timedelta(days=6)).date().isoformat()
+
+@app.route('/api/hrd/dayreview', methods=['GET', 'OPTIONS'])
+def dayreview_get_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({}); _hrd_cors(resp); return resp
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    d = request.args.get('date') or datetime.now().date().isoformat()
+    try:
+        con = _reloc_con()
+        row = con.execute('SELECT * FROM daily_reviews WHERE rdate=?', (d,)).fetchone()
+        recent = [dict(r) for r in con.execute(
+            "SELECT rdate, mood, action_text FROM daily_reviews WHERE action_text!='' ORDER BY rdate DESC LIMIT 5").fetchall()]
+        con.close()
+        return _hrd_cors(jsonify({'ok': True, 'review': dict(row) if row else None, 'recent': recent}))
+    except Exception as e:
+        return _hrd_resp_err(e)
+
+@app.route('/api/hrd/dayreview', methods=['POST', 'OPTIONS'])
+def dayreview_post_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({}); _hrd_cors(resp); return resp
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    b = request.get_json(silent=True) or {}
+    d = str(b.get('rdate') or datetime.now().date().isoformat())
+    def clip(v): return str(v or '')[:2000]
+    now = datetime.now().isoformat(timespec='seconds')
+    try:
+        con = _reloc_con()
+        con.execute('''INSERT INTO daily_reviews(rdate,mood,pass_text,cause_text,action_text,created,updated)
+            VALUES(?,?,?,?,?,?,?)
+            ON CONFLICT(rdate) DO UPDATE SET mood=excluded.mood, pass_text=excluded.pass_text,
+            cause_text=excluded.cause_text, action_text=excluded.action_text, updated=excluded.updated''',
+            (d, clip(b.get('mood')), clip(b.get('pass')), clip(b.get('cause')), clip(b.get('action')), now, now))
+        con.commit()
+        row = con.execute('SELECT * FROM daily_reviews WHERE rdate=?', (d,)).fetchone()
+        con.close()
+        return _hrd_cors(jsonify({'ok': True, 'review': dict(row)}))
+    except Exception as e:
+        return _hrd_resp_err(e)
+
+# ── Outlook 日历桥接（本机 PowerShell 脚本推送，2026-11-24）────────────────
+@app.route('/api/hrd/calendar/sync', methods=['POST', 'OPTIONS'])
+def calendar_sync_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({}); _hrd_cors(resp); return resp
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    b = request.get_json(silent=True) or {}
+    events = b.get('events') or []
+    if not isinstance(events, list) or not events:
+        return _hrd_cors(jsonify({'ok': False, 'error': 'events required'}))
+    now = datetime.now().isoformat(timespec='seconds')
+    try:
+        con = _reloc_con()
+        # 按日期分组全量覆盖：同一日期先清旧再插新，天然幂等
+        by_date = {}
+        for ev in events[:500]:
+            uid = str(ev.get('uid') or '').strip()
+            edate = str(ev.get('date') or '').strip()
+            if not uid or not edate:
+                continue
+            by_date.setdefault(edate, []).append(
+                (uid[:200], edate, str(ev.get('start') or '')[:5], str(ev.get('end') or '')[:5],
+                 str(ev.get('subject') or '')[:200], str(ev.get('location') or '')[:200],
+                 1 if ev.get('all_day') else 0, now))
+        # 用户忽略过的日程不得被重新同步写入
+        dismissed = {r[0] for r in con.execute('SELECT uid FROM calendar_dismissed').fetchall()}
+        for edate in list(by_date):
+            by_date[edate] = [r for r in by_date[edate] if r[0] not in dismissed]
+            if not by_date[edate]:
+                del by_date[edate]
+        # 黑名单滚动清理：脚本只推今明两天，7 天前的忽略记录已无意义
+        cutoff = (datetime.now() - timedelta(days=7)).isoformat(timespec='seconds')
+        con.execute('DELETE FROM calendar_dismissed WHERE dismissed_at < ?', (cutoff,))
+        for edate in by_date:
+            con.execute('DELETE FROM calendar_events WHERE edate=?', (edate,))
+        con.executemany('INSERT OR REPLACE INTO calendar_events(uid,edate,start_time,end_time,subject,location,all_day,synced_at)'
+                        ' VALUES(?,?,?,?,?,?,?,?)', [r for d in by_date.values() for r in d])
+        con.commit()
+        con.close()
+        return _hrd_cors(jsonify({'ok': True, 'dates': sorted(by_date), 'count': sum(len(v) for v in by_date.values())}))
+    except Exception as e:
+        return _hrd_cors(jsonify({'ok': False, 'error': str(e)[:200]}))
+
+@app.route('/api/hrd/calendar', methods=['GET', 'POST', 'OPTIONS'])
+def calendar_get_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({}); _hrd_cors(resp); return resp
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    # POST action=dismiss：忽略（删除）单条同步日历项
+    if request.method == 'POST':
+        b = request.get_json(silent=True) or {}
+        uid = str(b.get('uid') or '').strip()
+        if not uid:
+            return _hrd_cors(jsonify({'ok': False, 'error': 'uid required'}))
+        try:
+            uid200 = uid[:200]
+            con = _reloc_con()
+            con.execute('DELETE FROM calendar_events WHERE uid=?', (uid200,))
+            # 记入忽略黑名单：否则桥接脚本全量覆盖同步会把它写回
+            con.execute('INSERT OR REPLACE INTO calendar_dismissed(uid,dismissed_at) VALUES(?,?)',
+                        (uid200, datetime.now().isoformat(timespec='seconds')))
+            con.commit()
+            con.close()
+            return _hrd_cors(jsonify({'ok': True, 'dismissed': uid200}))
+        except Exception as e:
+            return _hrd_cors(jsonify({'ok': False, 'error': str(e)[:200]}))
+    d = request.args.get('date') or datetime.now().date().isoformat()
+    try:
+        con = _reloc_con()
+        evs = [dict(r) for r in con.execute(
+            'SELECT uid,edate,start_time,end_time,subject,location,all_day,synced_at'
+            ' FROM calendar_events WHERE edate=? AND all_day=0 ORDER BY start_time', (d,)).fetchall()]
+        allday = [dict(r) for r in con.execute(
+            'SELECT uid,edate,subject,location,synced_at FROM calendar_events'
+            ' WHERE edate=? AND all_day=1 ORDER BY subject', (d,)).fetchall()]
+        con.close()
+        return _hrd_cors(jsonify({'ok': True, 'date': d, 'events': evs, 'all_day': allday}))
+    except Exception as e:
+        return _hrd_cors(jsonify({'ok': False, 'error': str(e)[:200]}))
+
+# ── Outlook 日历「页面刷新触发同步」标记（2026-11-30）────────────────────────
+# 浏览器无法直接调用本机 Outlook COM，用服务端标记做桥：
+#   页面加载 -> POST {action:'request'} 置 pending
+#   本机 watch 每分钟 GET 检查 -> 有 pending 则抓 Outlook 并推送
+#   推送成功 -> POST {action:'ack', requested_at:...} 清除（仅匹配时清，防误清新请求）
+_SYNC_REQ_FILE = os.path.join(DATA_DIR, 'calendar_sync_request.json')
+_SYNC_REQ_TTL = 600      # pending 超过 10 分钟自动失效（本机不在线时不永久挂起）
+_SYNC_REQ_DEBOUNCE = 30  # 30 秒内重复 request 不重置时间戳，避免重复抓
+
+
+def _sync_req_load():
+    """读取同步请求标记；结构异常/过期一律视为无 pending。"""
+    try:
+        with open(_SYNC_REQ_FILE, 'r', encoding='utf-8') as f:
+            d = json.load(f)
+        if not isinstance(d, dict):
+            return {'pending': False, 'requested_at': ''}
+        ts = str(d.get('requested_at') or '')
+        if d.get('pending') and ts:
+            age = (datetime.now() - datetime.fromisoformat(ts)).total_seconds()
+            if age < 0 or age > _SYNC_REQ_TTL:
+                return {'pending': False, 'requested_at': ts}
+        return {'pending': bool(d.get('pending')), 'requested_at': ts}
+    except Exception:
+        return {'pending': False, 'requested_at': ''}
+
+
+def _sync_req_save(d):
+    atomic_write(_SYNC_REQ_FILE, d)
+
+
+@app.route('/api/hrd/calendar/sync-request', methods=['GET', 'POST', 'OPTIONS'])
+def calendar_sync_request_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({}); _hrd_cors(resp); return resp
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    b = request.get_json(silent=True) or {}
+    action = str(b.get('action') or request.args.get('action') or 'request')
+    if request.method == 'GET' and action != 'ack':
+        return _hrd_cors(jsonify({'ok': True, **_sync_req_load()}))
+    cur = _sync_req_load()
+    now = datetime.now().isoformat(timespec='seconds')
+    if action == 'request':
+        if cur['pending'] and cur['requested_at']:
+            try:
+                age = (datetime.now() - datetime.fromisoformat(cur['requested_at'])).total_seconds()
+                if 0 <= age <= _SYNC_REQ_DEBOUNCE:
+                    return _hrd_cors(jsonify({'ok': True, 'pending': True,
+                                              'requested_at': cur['requested_at'], 'debounced': True}))
+            except Exception:
+                pass
+        d = {'pending': True, 'requested_at': now}
+        _sync_req_save(d)
+        return _hrd_cors(jsonify({'ok': True, **d}))
+    if action == 'ack':
+        rid = str(b.get('requested_at') or request.args.get('requested_at') or '')
+        # 只清除匹配当前标记的 request；不匹配说明是更新的请求，保留
+        if rid and rid == cur['requested_at']:
+            d = {'pending': False, 'requested_at': rid, 'acked_at': now}
+            _sync_req_save(d)
+            return _hrd_cors(jsonify({'ok': True, 'pending': False, 'acked': True}))
+        return _hrd_cors(jsonify({'ok': True, 'pending': cur['pending'], 'acked': False}))
+    return _hrd_cors(jsonify({'ok': False, 'error': 'invalid action'}))
+
+
+# ── 今日时间盒（Timeboxing 视图 API，2026-11-18；2026-11-24 修复+增强）───────
+_TB_SLOT_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
+_TB_OUTCOMES = ('done', 'overflow', 'dropped')
+
+
+def _tb_apply_templates(con, today_iso):
+    """每日重复时间盒：当天首次被访问时自动落地（幂等，2026-11-25）。
+
+    规则：
+    - 仅处理 enabled=1 且 weekdays 含今天索引的模板（0=周一…6=周日）
+    - last_applied >= today 则跳过 -> 当天删掉的盒不会在刷新后复活
+    - 同 slot+title 已存在于今天也跳过插入（双保险），但仍写 last_applied
+    - 生成的盒 task_ref='tpl:<模板id>'，与手工盒/关联任务盒互不干扰
+    """
+    try:
+        wd = datetime.strptime(today_iso, '%Y-%m-%d').weekday()
+    except Exception:
+        return
+    now = datetime.now().isoformat(timespec='seconds')
+    for r in con.execute('SELECT * FROM timebox_templates WHERE enabled=1').fetchall():
+        days = [x.strip() for x in str(r['weekdays'] or '').split(',') if x.strip()]
+        if str(wd) not in days:
+            continue
+        if r['last_applied'] and str(r['last_applied']) >= today_iso:
+            continue
+        con.execute('UPDATE timebox_templates SET last_applied=? WHERE id=?', (today_iso, r['id']))
+        dup = con.execute('SELECT COUNT(*) c FROM timeboxes WHERE tdate=? AND slot=? AND title=?',
+                          (today_iso, r['slot'], r['title'])).fetchone()['c']
+        if dup:
+            continue
+        con.execute('INSERT INTO timeboxes(tdate,slot,title,est_min,status,task_ref,created)'
+                    ' VALUES(?,?,?,?,?,?,?)',
+                    (today_iso, r['slot'], r['title'], r['est_min'], 'planned',
+                     'tpl:' + str(r['id']), now))
+
+@app.route('/api/hrd/timebox', methods=['GET', 'OPTIONS'])
+def timebox_get_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({})
+        _hrd_cors(resp)
+        return resp
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    d = request.args.get('date') or datetime.now().date().isoformat()
+    wk = request.args.get('week')
+    try:
+        con = _reloc_con()
+        w0 = _tb_window_start()
+        now = datetime.now()
+        # 周视图：返回该周（周一~周日）全部盒，前端按 tdate 分组渲染（模板走 /templates 端点）
+        if wk:
+            try:
+                base = datetime.strptime(wk, '%Y-%m-%d').date()
+            except Exception:
+                con.close()
+                return _hrd_cors(jsonify({'ok': False, 'error': 'week must be YYYY-MM-DD'}))
+            mon = base - timedelta(days=base.weekday())
+            sun = mon + timedelta(days=6)
+            boxes = [dict(r) for r in con.execute(
+                'SELECT * FROM timeboxes WHERE tdate>=? AND tdate<=? ORDER BY tdate, slot',
+                (mon.isoformat(), sun.isoformat())).fetchall()]
+            con.close()
+            return _hrd_cors(jsonify({'ok': True, 'week_start': mon.isoformat(),
+                                      'week_end': sun.isoformat(), 'boxes': boxes}))
+        # 今日访问：先落地每日重复模板（幂等），再读当天盒
+        if d == datetime.now().date().isoformat():
+            _tb_apply_templates(con, d)
+            con.commit()
+        boxes = []
+        for r in con.execute('SELECT * FROM timeboxes WHERE tdate=? ORDER BY slot', (d,)).fetchall():
+            bx = dict(r)
+            # 服务端计算 doing 盒已进行分钟数：浏览器时区与服务器不一致时
+            # 前端本地解析 started_at 会算错，以此字段为准。
+            if bx['status'] == 'doing' and bx['started_at']:
+                try:
+                    t0 = datetime.fromisoformat(bx['started_at'])
+                    bx['elapsed_min'] = max(0, round((now - t0).total_seconds() / 60))
+                except Exception:
+                    bx['elapsed_min'] = None
+            else:
+                bx['elapsed_min'] = None
+            boxes.append(bx)
+        stats = con.execute(
+            "SELECT COUNT(*) n, SUM(CASE WHEN status IN ('done','overflow') THEN 1 ELSE 0 END) done_n,"
+            " SUM(CASE WHEN status='done' THEN 1 ELSE 0 END) strict_done,"
+            " SUM(COALESCE(actual_min,0)) focus_min FROM timeboxes"
+            " WHERE tdate>=? AND status!='dropped'", (w0,)).fetchone()
+        # 估时偏差改用中位数：均值对 actual_min 异常值（如 0/超长）过于敏感
+        devs = sorted(r[0] for r in con.execute(
+            "SELECT ABS(actual_min-est_min)*1.0/est_min FROM timeboxes"
+            " WHERE actual_min IS NOT NULL AND actual_min>0 AND est_min>0 AND tdate>=?", (w0,)).fetchall())
+        if devs:
+            m = len(devs)
+            med = devs[m // 2] if m % 2 else (devs[m // 2 - 1] + devs[m // 2]) / 2.0
+        else:
+            med = None
+        con.close()
+        return _hrd_cors(jsonify({'ok': True, 'date': d, 'boxes': boxes, 'stats': {
+            'n': stats['n'] or 0, 'done_n': stats['done_n'] or 0,
+            'strict_done': stats['strict_done'] or 0,
+            'focus_min': stats['focus_min'] or 0,
+            'est_dev': round(med, 3) if med is not None else None}}))
+    except Exception as e:
+        return _hrd_resp_err(e)
+
+@app.route('/api/hrd/timebox', methods=['POST', 'OPTIONS'])
+def timebox_post_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({})
+        _hrd_cors(resp)
+        return resp
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    b = request.get_json(silent=True) or {}
+    act = str(b.get('action') or '')
+    now = datetime.now().isoformat(timespec='seconds')
+    try:
+        con = _reloc_con()
+        if act == 'add':
+            slot = str(b.get('slot') or '09:00')
+            if not _TB_SLOT_RE.match(slot):
+                con.close()
+                return _hrd_cors(jsonify({'ok': False, 'error': 'slot must be HH:MM'}))
+            title = str(b.get('title') or '').strip()[:300]
+            est = int(b.get('est_min') or 0)
+            if not title or est <= 0 or est > 24 * 60:
+                con.close()
+                return _hrd_cors(jsonify({'ok': False, 'error': 'title and est_min(1-1440) required'}))
+            cur = con.execute(
+                'INSERT INTO timeboxes(tdate,slot,title,est_min,status,task_ref,created)'
+                ' VALUES(?,?,?,?,?,?,?)',
+                (b.get('date') or datetime.now().date().isoformat(), slot, title,
+                 est, 'planned', str(b.get('task_ref') or '')[:64], now))
+            con.commit()
+            bid = cur.lastrowid
+            row = con.execute('SELECT * FROM timeboxes WHERE id=?', (bid,)).fetchone()
+            con.close()
+            return _hrd_cors(jsonify({'ok': True, 'box': dict(row)}))
+        bid = int(b.get('id') or 0)
+        row = con.execute('SELECT * FROM timeboxes WHERE id=?', (bid,)).fetchone()
+        if not row:
+            con.close()
+            return _hrd_cors(jsonify({'ok': False, 'error': 'box not found'}))
+        st = row['status']
+        if act == 'start' and st == 'planned':
+            con.execute("UPDATE timeboxes SET status='doing', started_at=? WHERE id=?", (now, bid))
+        elif act == 'reset' and st == 'doing':
+            # 误点开始的回退：doing -> planned，清空计时痕迹
+            con.execute("UPDATE timeboxes SET status='planned', started_at=NULL WHERE id=?", (bid,))
+        elif act == 'update' and st == 'planned':
+            # 仅 planned 状态可改标题/估时/时段
+            title = str(b.get('title') or row['title']).strip()[:300]
+            est = int(b.get('est_min') or row['est_min'])
+            slot = str(b.get('slot') or row['slot'])
+            if not title or est <= 0 or est > 24 * 60 or not _TB_SLOT_RE.match(slot):
+                con.close()
+                return _hrd_cors(jsonify({'ok': False, 'error': 'invalid title/est_min/slot'}))
+            con.execute('UPDATE timeboxes SET title=?, est_min=?, slot=? WHERE id=?', (title, est, slot, bid))
+        elif act == 'end' and st == 'doing':
+            outcome = str(b.get('outcome') or 'done')
+            if outcome not in _TB_OUTCOMES:
+                con.close()
+                return _hrd_cors(jsonify({'ok': False, 'error': 'bad outcome: ' + outcome}))
+            actual = int(b.get('actual_min') or 0)
+            if not actual and row['started_at']:
+                try:
+                    t0 = datetime.fromisoformat(row['started_at'])
+                    actual = max(1, round((datetime.now() - t0).total_seconds() / 60))
+                except Exception:
+                    actual = row['est_min']
+            if not actual:
+                actual = row['est_min']
+            con.execute('UPDATE timeboxes SET status=?, actual_min=?, ended_at=? WHERE id=?',
+                        (outcome, actual, now, bid))
+            tref = row['task_ref']
+            if outcome == 'done' and tref.startswith('r:'):
+                con.execute("UPDATE tasks SET status='done' WHERE id=? AND status NOT IN ('done','dropped')", (tref[2:],))
+        elif act == 'edit_actual' and st in ('done', 'overflow'):
+            # 已完成/超时续的盒允许修正实际用时（统计口径按修正值重算）
+            actual = int(b.get('actual_min') or 0)
+            if not (1 <= actual <= 24 * 60):
+                con.close()
+                return _hrd_cors(jsonify({'ok': False, 'error': 'actual_min must be 1-1440'}))
+            con.execute('UPDATE timeboxes SET actual_min=? WHERE id=?', (actual, bid))
+        elif act in ('drop', 'delete'):
+            con.execute('DELETE FROM timeboxes WHERE id=?', (bid,))
+        else:
+            con.close()
+            return _hrd_cors(jsonify({'ok': False, 'error': 'bad action/state: ' + act + '/' + st}))
+        con.commit()
+        row2 = con.execute('SELECT * FROM timeboxes WHERE id=?', (bid,)).fetchone()
+        con.close()
+        return _hrd_cors(jsonify({'ok': True, 'box': dict(row2) if row2 else None}))
+    except Exception as e:
+        return _hrd_resp_err(e)
+
+# ── 每日重复时间盒模板 CRUD（2026-11-25）──────────────────────────────
+@app.route('/api/hrd/timebox/templates', methods=['GET', 'OPTIONS'])
+def timebox_tpl_get_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({})
+        _hrd_cors(resp)
+        return resp
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    try:
+        con = _reloc_con()
+        tpls = [dict(r) for r in con.execute(
+            'SELECT * FROM timebox_templates ORDER BY slot').fetchall()]
+        con.close()
+        return _hrd_cors(jsonify({'ok': True, 'templates': tpls}))
+    except Exception as e:
+        return _hrd_resp_err(e)
+
+
+@app.route('/api/hrd/timebox/templates', methods=['POST', 'OPTIONS'])
+def timebox_tpl_post_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({})
+        _hrd_cors(resp)
+        return resp
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    b = request.get_json(silent=True) or {}
+    act = str(b.get('action') or '')
+    now = datetime.now().isoformat(timespec='seconds')
+
+    def _parse_weekdays(v):
+        # 只接受 0-6（0=周一…6=周日），去重升序；空 -> 视为非法
+        days = sorted({int(x) for x in re.findall(r'[0-6]', str(v or ''))})
+        return ','.join(str(x) for x in days)
+
+    try:
+        con = _reloc_con()
+        if act == 'add':
+            slot = str(b.get('slot') or '09:00')
+            title = str(b.get('title') or '').strip()[:300]
+            est = int(b.get('est_min') or 0)
+            wd = _parse_weekdays(b.get('weekdays'))
+            if not _TB_SLOT_RE.match(slot) or not title or not (1 <= est <= 24 * 60) or not wd:
+                con.close()
+                return _hrd_cors(jsonify({'ok': False, 'error': 'slot/title/est_min(1-1440)/weekdays required'}))
+            cur = con.execute(
+                'INSERT INTO timebox_templates(slot,title,est_min,weekdays,enabled,last_applied,created)'
+                ' VALUES(?,?,?,?,1,"",?)', (slot, title, est, wd, now))
+            con.commit()
+            tid = cur.lastrowid
+            row = con.execute('SELECT * FROM timebox_templates WHERE id=?', (tid,)).fetchone()
+            con.close()
+            return _hrd_cors(jsonify({'ok': True, 'tpl': dict(row)}))
+        tid = int(b.get('id') or 0)
+        row = con.execute('SELECT * FROM timebox_templates WHERE id=?', (tid,)).fetchone()
+        if not row:
+            con.close()
+            return _hrd_cors(jsonify({'ok': False, 'error': 'template not found'}))
+        if act == 'update':
+            slot = str(b.get('slot') or row['slot'])
+            title = str(b.get('title') or row['title']).strip()[:300]
+            est = int(b.get('est_min') or row['est_min'])
+            wd = _parse_weekdays(b.get('weekdays') or row['weekdays'])
+            if not _TB_SLOT_RE.match(slot) or not title or not (1 <= est <= 24 * 60) or not wd:
+                con.close()
+                return _hrd_cors(jsonify({'ok': False, 'error': 'invalid slot/title/est_min/weekdays'}))
+            con.execute('UPDATE timebox_templates SET slot=?,title=?,est_min=?,weekdays=? WHERE id=?',
+                        (slot, title, est, wd, tid))
+        elif act == 'toggle':
+            con.execute('UPDATE timebox_templates SET enabled=? WHERE id=?',
+                        (0 if row['enabled'] else 1, tid))
+        elif act == 'delete':
+            con.execute('DELETE FROM timebox_templates WHERE id=?', (tid,))
+        else:
+            con.close()
+            return _hrd_cors(jsonify({'ok': False, 'error': 'bad action: ' + act}))
+        con.commit()
+        row2 = con.execute('SELECT * FROM timebox_templates WHERE id=?', (tid,)).fetchone()
+        con.close()
+        return _hrd_cors(jsonify({'ok': True, 'tpl': dict(row2) if row2 else None}))
+    except Exception as e:
+        return _hrd_resp_err(e)
 
 # ── Relocation Bootstrap（页面令牌自动注入，2026-11-15）────────────────
 # 背景：家长要求打开迪拜搬迁台不再手工输入同步口令。
@@ -4142,7 +4741,7 @@ def reloc_ingest_api():
             except ValueError:
                 pass
         tasks = [dict(r) for r in con.execute(
-            'SELECT id,title,status,due,owner,risk,notes FROM tasks ORDER BY phase,id')]
+            'SELECT * FROM tasks ORDER BY phase,id')]
         findings = [dict(r) for r in con.execute(
             'SELECT task_id,topic,conclusion,confidence,checked FROM findings '
             'ORDER BY created DESC LIMIT 25')]
@@ -4175,10 +4774,14 @@ def reloc_ingest_api():
             '{"actions":["本周已自动完成或下一步该做的，≤3件，每件一句"],'
             '"confirmations":[{"id":"任务ID","item":"事项","recommend":"推荐方案","why":"一句话理由","deadline":"截止"}],'
             '"countdown":["距锚点剩余周数/闸门状态/家属签状态/关键风险，≤4条"],'
+            '"status_updates":[{"id":"任务ID","status":"done","why":"一句话依据"}],'
             '"focus":["关键路径任务ID，最多5个"],'
             '"note":"一句话整体进度与最大风险"}。'
             'confirmations 只在 A付款/B签字合同/C提交证件给第三方/D取舍差<10%/E信息无法补全 五类情形生成(≤3条，同类合并)；'
-            '其余一律自动执行，不列入 confirmations。禁止编造任务ID或事实；签字/付款/政府提交/押金类不得说已完成。'
+            '其余一律自动执行，不列入 confirmations。status_updates 仅当家长本次录入或已核实结论明确表示某任务'
+            '已完成/已确认/无需再跟进时生成(id必须是清单中真实ID，status固定done，why写依据，≤3条)；'
+            '禁止包含 GATE-01/FAM-01 与 human_gate=1 的付款/签字/交证件红线任务；禁止把政府提交/押金类说成已完成。'
+            '禁止编造任务ID或事实。'
             '不要输出 JSON 以外的任何文字。'
         )
         extra = ('\n\n【家长本次录入的新线索——必须纳入分析，不得忽略】\n' + user_input) if user_input else ''
@@ -4202,9 +4805,27 @@ def reloc_ingest_api():
                 confirmations.append({'id': str(c.get('id') or '')[:24], 'item': str(c.get('item') or '')[:120],
                                       'recommend': str(c.get('recommend') or '')[:120],
                                       'why': str(c.get('why') or '')[:120], 'deadline': str(c.get('deadline') or '')[:40]})
+        # AI 判定"已核实/已完成"的任务 -> 自动执行状态更新（闭环，不再只写建议）
+        known = {t['id'] for t in tasks}
+        status_updates = []
+        for _u in (parsed.get('status_updates') or [])[:5]:
+            if not isinstance(_u, dict):
+                continue
+            _sid = str(_u.get('id') or '')[:24]
+            _sst = str(_u.get('status') or '')[:16].lower()
+            if _sid in known and _sst == 'done':
+                status_updates.append({'id': _sid, 'status': 'done',
+                                       'why': str(_u.get('why') or '家长已确认')[:120]})
+        # 兜底：LLM 只在 actions 文本里写了"更新P4-06为done"也能执行
+        import re as _re2
+        for _a in actions:
+            for _m in list(_re2.finditer(r'([A-Z]\d+[-\u2013]\d+)[^\u3002\uff1b;\n]{0,12}?done', _a, _re2.I)) + \
+                      list(_re2.finditer(r'done[^\u3002\uff1b;\n]{0,12}?([A-Z]\d+[-\u2013]\d+)', _a, _re2.I)):
+                _sid = _m.group(1).replace('\u2013', '-')
+                if _sid in known and not any(x['id'] == _sid for x in status_updates):
+                    status_updates.append({'id': _sid, 'status': 'done', 'why': '从行动建议自动执行'})
         countdown = [str(x)[:160] for x in (parsed.get('countdown') or []) if x][:4]
         focus = [str(x)[:24] for x in (parsed.get('focus') or []) if x][:8]
-        known = {t['id'] for t in tasks}
         focus = [x for x in focus if x in known]
         if not actions:
             # LLM 不可用/解析失败：降级为基于逾期与高风险任务的可执行清单，不让页面空转
@@ -4218,11 +4839,29 @@ def reloc_ingest_api():
                                       'recommend': '未下发→答"未下发+预计时间"；已下发→回复"1"',
                                       'why': '租房登记/车辆上牌/孩子入学均以其为前置条件。', 'deadline': '本周内'})
             for t in tasks:
-                if t['human_gate'] and t['status'] not in ('done', 'dropped') and len(confirmations) < 3:
+                if t.get('human_gate') and t['status'] not in ('done', 'dropped') and len(confirmations) < 3:
                     confirmations.append({'id': t['id'], 'item': str(t['title'])[:120],
                                           'recommend': '材料已备好，确认后再执行',
                                           'why': '涉及付款/签字/提交证件，属人工确认红线。',
                                           'deadline': str(t['due'] or '按里程碑')})
+        # 已销账的确认项不再出现（避免"我确认过了怎么还问我"）
+        def _reloc_ckey(_id, _item):
+            import hashlib as _hl
+            return _hl.sha256((str(_id) + '|' + str(_item)).encode('utf-8')).hexdigest()[:16]
+
+        def _reloc_confirmed():
+            try:
+                _c0 = _reloc_con()
+                _row = _c0.execute("SELECT v FROM meta WHERE k='confirmed_items'").fetchone()
+                _c0.close()
+                _arr = json.loads(_row['v']) if _row else []
+                return _arr if isinstance(_arr, list) else []
+            except Exception:
+                return []
+
+        _cf_keys = {str(x.get('key')) for x in _reloc_confirmed() if isinstance(x, dict)}
+        confirmations = [c for c in confirmations
+                         if _reloc_ckey(c.get('id'), c.get('item')) not in _cf_keys]
         if not countdown:
             countdown = [week_ctx] if week_ctx else []
         note = str(parsed.get('note') or '')[:300]
@@ -4257,6 +4896,26 @@ def reloc_ingest_api():
         atomic_write(RELOC_DIGEST, digest, ensure_ascii=False, indent=2)
 
         con = _reloc_con()
+        # 执行 AI 判定：只改非红线、非闸门/家属签、且尚未完成的任务
+        applied = []
+        for _u in status_updates:
+            _sid = _u['id']
+            if _sid in ('GATE-01', 'FAM-01'):
+                continue                      # 闸门/家属签永远人工确认
+            _row = con.execute('SELECT status,human_gate FROM tasks WHERE id=?', (_sid,)).fetchone()
+            if not _row or _row['human_gate'] or _row['status'] in ('done', 'dropped'):
+                continue                      # 红线任务/已完成不再改
+            con.execute("UPDATE tasks SET status='done' WHERE id=?", (_sid,))
+            applied.append({'id': _sid, 'why': _u.get('why') or ''})
+        if applied:
+            con.commit()
+            for _a in applied:
+                actions.insert(0, '已自动关闭 ' + _a['id'] + '：' + str(_a.get('why') or '家长已确认')[:80])
+            digest['actions'] = actions[:5]
+            if isinstance(digest.get('weekly'), dict):
+                digest['weekly']['done_auto'] = actions[:5]
+            digest['auto_closed'] = applied
+            atomic_write(RELOC_DIGEST, digest, ensure_ascii=False, indent=2)
         if user_input:
             con.execute('INSERT INTO findings(task_id,topic,conclusion,source,checked,confidence,open_items,created) '
                         'VALUES(?,?,?,?,?,?,?,?)',
@@ -4270,7 +4929,60 @@ def reloc_ingest_api():
         return _reloc_resp({'ok': True, 'version': ver + 1, 'updated': now,
                             'actions': actions, 'focus': focus, 'note': note,
                             'confirmations': confirmations, 'countdown': countdown,
-                            'degraded': digest['degraded']})
+                            'auto_closed': applied, 'degraded': digest['degraded']})
+
+    except Exception as e:
+        return _reloc_resp({'ok': False, 'error': str(e)[:200]})
+
+@app.route('/api/hrd/reloc/confirm', methods=['POST', 'OPTIONS'])
+def reloc_confirm_api():
+    """家长已确认的请求销账：写入 confirmed_items 并从当前 digest 移除，
+    下次 ingest 不再生成同 key 的确认项；版本递增触发页面轮询刷新。"""
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    body = request.get_json(silent=True) or {}
+    _id = str(body.get('id') or '')[:24]
+    _item = str(body.get('item') or '')[:120]
+    if not _id and not _item:
+        return _reloc_resp({'ok': False, 'error': 'id or item required'})
+    try:
+        import hashlib as _hl
+        _key = _hl.sha256((_id + '|' + _item).encode('utf-8')).hexdigest()[:16]
+        con = _reloc_con()
+        try:
+            _row = con.execute("SELECT v FROM meta WHERE k='confirmed_items'").fetchone()
+            _confirmed = json.loads(_row['v']) if _row else []
+            if not isinstance(_confirmed, list):
+                _confirmed = []
+        except Exception:
+            _confirmed = []
+        if not any(isinstance(x, dict) and x.get('key') == _key for x in _confirmed):
+            _confirmed.append({'key': _key, 'id': _id, 'item': _item,
+                               'ts': datetime.now().isoformat(timespec='seconds')})
+        _reloc_meta_set(con, 'confirmed_items', json.dumps(_confirmed[-100:], ensure_ascii=False))
+        con.commit()
+        con.close()
+        dg = {}
+        try:
+            with open(RELOC_DIGEST, encoding='utf-8') as f:
+                _x = json.load(f)
+            if isinstance(_x, dict):
+                dg = _x
+        except Exception:
+            pass
+        dg['confirmations'] = [c for c in (dg.get('confirmations') or [])
+                               if _hl.sha256((str(c.get('id') or '') + '|' +
+                                              str(c.get('item') or '')).encode('utf-8')).hexdigest()[:16] != _key]
+        if isinstance(dg.get('weekly'), dict):
+            dg['weekly']['confirmations'] = dg['confirmations']
+        dg['version'] = int(dg.get('version') or 0) + 1
+        dg['updated'] = datetime.now().isoformat(timespec='seconds')
+        atomic_write(RELOC_DIGEST, dg, ensure_ascii=False, indent=2)
+        con2 = _reloc_con()
+        _reloc_meta_set(con2, 'version', dg['version'])
+        con2.commit()
+        con2.close()
+        return _reloc_resp({'ok': True, 'key': _key, 'version': dg['version']})
     except Exception as e:
         return _reloc_resp({'ok': False, 'error': str(e)[:200]})
 
