@@ -208,6 +208,40 @@ tr.row-focus td{background:#eef3fd!important;box-shadow:inset 0 0 0 1px var(--bl
 .bell-item .dt{flex:0 0 auto;font-size:11px;color:var(--tx3)}
 .bell-empty{padding:22px 14px;text-align:center;color:var(--tx3);font-size:12.5px}
 .bell-pop .bp-f{border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap}
+/* ---- 时间盒页：未关闭待办浮窗（右下角固定，避开顶部新建表单与左侧导航） ---- */
+.tb-todo-float{position:fixed;right:24px;bottom:24px;z-index:180;width:min(348px,calc(100vw - 32px));max-height:min(62vh,560px);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 38px rgba(16,24,40,.16);overflow:hidden}
+.tb-todo-float[hidden],.ttf-launch[hidden]{display:none!important}
+.ttf-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);font-size:13.5px;font-weight:600;color:var(--tx);flex:0 0 auto;background:var(--card)}
+.ttf-h svg{width:16px;height:16px;color:var(--blue);flex:0 0 auto}
+.ttf-h .ttf-cnt{background:#e8effd;color:var(--blue);border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:600}
+.ttf-h .ttf-sp{flex:1}
+.ttf-x{width:26px;height:26px;border-radius:7px;color:var(--tx3);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.ttf-x:hover{background:#f0f2f6;color:var(--tx)}
+.ttf-b{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 8px 10px;flex:1 1 auto;min-height:0}
+.ttf-f{border-top:1px solid var(--line);padding:8px 14px;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--tx3);flex:0 0 auto;background:var(--card)}
+.ttf-f .ttf-sp{flex:1}
+.ttf-f button{font-size:11.5px;color:var(--blue);font-weight:600;padding:2px 4px}
+.ttf-grp{padding:9px 6px 3px;font-size:11.5px;font-weight:600;color:var(--tx2);display:flex;align-items:center;gap:6px}
+.ttf-grp .ttf-gn{font-weight:400;color:var(--tx3)}
+.ttf-row{display:flex;gap:8px;align-items:flex-start;padding:8px 6px;border-radius:8px;font-size:12.5px;line-height:1.55}
+.ttf-row+.ttf-row{margin-top:2px}
+.ttf-row:hover{background:#f7f9fc}
+.ttf-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;margin-top:6px}
+.ttf-main{flex:1;min-width:0}
+.ttf-title{color:var(--tx);word-break:break-word;overflow-wrap:anywhere}
+.ttf-meta{margin-top:3px;color:var(--tx3);font-size:11.5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.ttf-meta .tag{font-size:10.5px;padding:1px 7px}
+.ttf-empty{text-align:center;padding:26px 14px;color:var(--tx3);font-size:12.5px;line-height:1.9}
+.ttf-empty svg{width:30px;height:30px;margin:0 auto 8px;color:var(--green);opacity:.75}
+.ttf-empty b{display:block;color:var(--tx2);font-size:13px;margin-bottom:2px}
+.ttf-launch{position:fixed;right:24px;bottom:24px;z-index:180;display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:22px;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 24px rgba(16,24,40,.16);color:var(--tx);font-size:12.5px;font-weight:600}
+.ttf-launch:hover{border-color:var(--blue);color:var(--blue)}
+.ttf-launch svg{width:15px;height:15px;color:var(--blue)}
+.ttf-launch .ttf-cnt{background:#e8effd;color:var(--blue);border-radius:10px;padding:0 7px;font-size:11px}
+@media(max-width:760px){
+  .tb-todo-float{right:12px;bottom:12px;width:min(348px,calc(100vw - 24px));max-height:52vh}
+  .ttf-launch{right:12px;bottom:12px}
+}
 .ov-overdue{background:#fdf0f0!important;border-radius:8px}
 .ov-warn{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--red);background:#fdeaea;border-radius:8px;padding:8px 12px;margin:0 10px 10px}
 .ov-warn svg{width:15px;height:15px;flex:0 0 auto}
@@ -2757,7 +2791,7 @@ function renderRelocView(){
 var tbEstSel=50;
 /* P0 修复（2026-11-24）：tbFetch / tbState 此前未定义，时间盒页一打开即
    ReferenceError。tbFetch 复用 rHeaders()（X-HRD-Token，与 reloc 同步通道一致）。 */
-var tbState={boxes:[],stats:{},timer:null,tpl:[],week:[],weekMon:null};
+var tbState={boxes:[],stats:{},timer:null,tpl:[],week:[],weekMon:null,todosLocal:[],todosReloc:[],storageBound:false};
 var tbEditId=null; /* 行内编辑中的盒 id（仅 planned 可编辑），非 null 时暂停 30s 轮询 */
 function tbFetch(url,opts){
   opts=opts||{};
@@ -2876,7 +2910,8 @@ function viewTimebox(){
    +'<text x="300" y="226" font-size="13" fill="#9aa5b3" text-anchor="middle">纵轴 能量（低→高）· 横轴 愉悦（不愉快→愉快）· 说出精确的词 = 第一调节手段</text>'
    +'</svg></div></div>'
    +'<div class="sub" style="margin-top:12px;color:var(--tx3);font-size:12.5px;line-height:1.7">'
-   +'方法要点：盒到点必须主动决策而不是漂移；估时偏差每周复盘——偏差越低说明你对任务耗时的直觉越准；每盒只装一件事，小任务合并进同一个盒。</div>';
+   +'方法要点：盒到点必须主动决策而不是漂移；估时偏差每周复盘——偏差越低说明你对任务耗时的直觉越准；每盒只装一件事，小任务合并进同一个盒。</div>'
+   + tbTodoFloatHtml();
 }
 function tbRenderStats(){
   var s=tbState.stats||{};
@@ -2973,6 +3008,83 @@ function tbLoad(){
     }
   }).catch(function(e){ $('#tbStats').textContent='加载失败：'+e; });
 }
+/* ---- 未关闭待办浮窗（右下角，可关闭 / 右下角入口重开） ----
+   数据由 tbLoadTasks 统一收集：与「关联待办」下拉完全同源；
+   每次进入时间盒页、点刷新、跨标签页 storage 变更都会重建，状态自动同步。 */
+function tbTodoFloatHtml(){
+  var closed=false;
+  try{ closed=localStorage.getItem(LS+'tb_todo_float_closed')==='1'; }catch(e){}
+  return '<div id="tbTodoFloat" class="tb-todo-float"'+(closed?' hidden':'')+'>'
+    +'<div class="ttf-h">'+icon('check')+'<span>未关闭待办</span>'
+    +'<span class="ttf-cnt" id="tbTodoCnt">0</span><span class="ttf-sp"></span>'
+    +'<button class="ttf-x" id="tbTodoClose" title="关闭浮窗（右下角可重新打开）" aria-label="关闭未关闭待办浮窗">×</button></div>'
+    +'<div class="ttf-b" id="tbTodoBody">加载中…</div>'
+    +'<div class="ttf-f"><span>父任务由子任务承载 · 状态变更自动同步</span><span class="ttf-sp"></span>'
+    +'<button id="tbTodoRefresh" title="重新读取待办">↻ 刷新</button></div></div>'
+    +'<button id="tbTodoLaunch" class="ttf-launch"'+(closed?'':' hidden')+' title="重新打开未关闭待办浮窗">'
+    +icon('check')+'未关闭待办 <span class="ttf-cnt" id="tbLaunchCnt">0</span></button>';
+}
+function tbTodoFloatSetOpen(open){
+  var p=$('#tbTodoFloat'), b=$('#tbTodoLaunch');
+  if(p) p.hidden=!open;
+  if(b) b.hidden=open;
+  try{ localStorage.setItem(LS+'tb_todo_float_closed', open?'0':'1'); }catch(e){}
+  if(open) tbTodoFloatRender();
+}
+/* 跨标签页变更 / 手动刷新时重读 tasks（不动其它模块数据，避免副作用） */
+function tbSyncTasksFromStorage(){
+  try{
+    var raw=localStorage.getItem(LS+'tasks'); if(!raw) return;
+    var arr=JSON.parse(raw); if(arr&&arr.length) state.data.tasks=arr;
+  }catch(e){}
+}
+function tbTodoFloatRender(){
+  var box=$('#tbTodoBody'); if(!box) return;   // 已离开时间盒页，无需渲染
+  var all=(tbState.todosLocal||[]).concat(tbState.todosReloc||[]);
+  var c1=$('#tbTodoCnt'), c2=$('#tbLaunchCnt');
+  if(c1) c1.textContent=String(all.length);
+  if(c2) c2.textContent=String(all.length);
+  if(!all.length){
+    box.innerHTML='<div class="ttf-empty">'+icon('check')
+      +'<b>暂无未关闭待办</b>当前没有可规划的待办。<br>可直接用上方「新建时间盒」开始安排。</div>';
+    return;
+  }
+  var today=tbTodayStr();
+  var wk=new Date(Date.now()+7*864e5);
+  var wkStr=wk.getFullYear()+'-'+('0'+(wk.getMonth()+1)).slice(-2)+'-'+('0'+wk.getDate()).slice(-2);
+  var groups=[{label:'逾期',warn:true,rows:[]},{label:'今天待办',warn:false,rows:[]},
+              {label:'未来 7 天',warn:false,rows:[]},{label:'未设日期',warn:false,rows:[]},
+              {label:'7 天以后',warn:false,rows:[]}];
+  all.forEach(function(it){
+    var d=String(it.due||'').slice(0,10);
+    if(!d) groups[3].rows.push(it);
+    else if(d>wkStr) groups[4].rows.push(it);
+    else if(d<today) groups[0].rows.push(it);
+    else if(d===today) groups[1].rows.push(it);
+    else groups[2].rows.push(it);
+  });
+  var h='';
+  groups.forEach(function(g){
+    if(!g.rows.length) return;
+    g.rows.sort(function(a,b){ return String(a.due||'9999').localeCompare(String(b.due||'9999')); });
+    h+='<div class="ttf-grp">'+(g.warn?'⚠ ':'')+esc(g.label)+'<span class="ttf-gn">（'+g.rows.length+'）</span></div>';
+    g.rows.forEach(function(it){
+      var d=String(it.due||'').slice(0,10);
+      var dot=(d&&d<today)?'#e5484d':(d===today?'#f0a020':(d?'#2f6fed':'#c3cbd8'));
+      var meta=[];
+      if(it.priority) meta.push('<span class="tag tag-amber">'+esc(it.priority)+'</span>');
+      if(it.status) meta.push('<span class="tag tag-gray">'+esc(it.status)+'</span>');
+      if(it.category) meta.push('<span class="tag tag-cyan">'+esc(it.category)+'</span>');
+      if(it.src==='reloc') meta.push('<span class="tag tag-blue">搬迁</span>');
+      if(it.trail) meta.push('<span title="'+esc(it.trail)+'">└ '+esc(it.trail.split(' / ').pop())+'</span>');
+      if(d) meta.push('<span>'+esc(d.slice(5))+'</span>');
+      h+='<div class="ttf-row"><span class="ttf-dot" style="background:'+dot+'"></span><div class="ttf-main">'
+        +'<div class="ttf-title">'+esc(it.title)+'</div>'
+        +(meta.length?'<div class="ttf-meta">'+meta.join('')+'</div>':'')+'</div></div>';
+    });
+  });
+  box.innerHTML=h;
+}
 function tbLoadTasks(){
   var sel=$('#tbTask'); if(!sel) return;
   var showAll=$('#tbTaskAll') && $('#tbTaskAll').checked;
@@ -2990,9 +3102,13 @@ function tbLoadTasks(){
     else g.week.push(item);
   }
   // 源1：工作台主待办（本地 tasks 表，状态非 已完成/已取消/暂停）
+  tbState.todosLocal=[];
   (state.data.tasks||[]).forEach(function(t){
     if(t._deleted) return;
     var st=t['状态']; if(st==='已完成'||st==='已取消'||st==='暂停') return;
+    if(isContainerTask(t)) return;   // 浮窗口径同「全部待办」：容器父任务不单列，进度由子任务承载
+    tbState.todosLocal.push({title:t['标题']||'(无标题)', due:String(t['截止']||'').slice(0,10),
+      priority:t['优先级']||'', status:st||'', category:t['分类']||'', trail:taskTrail(t), src:'local'});
     push(t['截止'], (t['标题']||'').slice(0,36)+(t['优先级']?' ['+t['优先级']+']':''), 't:'+t._id);
   });
   function render(){
@@ -3017,13 +3133,18 @@ function tbLoadTasks(){
       og.label='7天以后（'+g.later.length+'项，勾选"显示全部"可见）';
       sel.appendChild(og);
     }
+    tbTodoFloatRender();   // 浮窗与下拉同一次刷新，保证口径同步
   }
   render();
   // 源2：搬迁任务图（异步补充，〔搬迁〕标记）
+  tbState.todosReloc=[];
   tbFetch('/api/hrd/reloc/summary').then(function(j){
-    if(!j||!j.ok||!j.tasks) return;
+    if(!j||!j.ok||!j.tasks){ tbState.todosReloc=[]; render(); return; }
+    var rm={todo:'待办',doing:'进行中',research:'研究中',waiting_on:'等待中',blocked:'受阻'};
     j.tasks.forEach(function(t){
       if(['todo','doing','research','waiting_on','blocked'].indexOf(t.status)<0) return;
+      tbState.todosReloc.push({title:'〔搬迁〕'+t.id+' · '+String(t.title||'').slice(0,60),
+        due:String(t.due||'').slice(0,10), status:rm[t.status]||t.status, category:'', trail:'', src:'reloc'});
       push(t.due, '〔搬迁〕'+t.id+' · '+String(t.title||'').slice(0,30), 'r:'+t.id);
     });
     render();
@@ -3353,6 +3474,18 @@ function renderTimeboxView(){
   /* 显示全部开关：必须用 JS 属性绑定——脚本在 IIFE 闭包内，tbLoadTasks 非全局，
      内联 onchange="tbLoadTasks()" 会因全局找不到函数而静默失效 */
   var tbAll=$('#tbTaskAll'); if(tbAll) tbAll.onchange=function(){ tbLoadTasks(); };
+  /* 未关闭待办浮窗：关闭仅改自身显隐，不触碰加盒流程；右下角入口可随时重开 */
+  $('#tbTodoClose').onclick=function(){ tbTodoFloatSetOpen(false); };
+  $('#tbTodoLaunch').onclick=function(){ tbLoadTasks(); tbTodoFloatSetOpen(true); };
+  $('#tbTodoRefresh').onclick=function(){ tbSyncTasksFromStorage(); tbLoadTasks(); };
+  /* 待办状态在其它标签页变更时同步（只绑定一次，避免重复监听） */
+  if(!tbState.storageBound){
+    tbState.storageBound=true;
+    window.addEventListener('storage',function(e){
+      if(state.page!=='timebox') return;
+      if(!e.key || e.key===LS+'tasks' || e.key==='tasks'){ tbSyncTasksFromStorage(); tbLoadTasks(); }
+    });
+  }
   /* 每日重复模板 + 周视图绑定（JS 属性绑定，闭包内可达） */
   $('#tbTplAdd').onclick=tbTplAdd;
   $('#tbWkPrev').onclick=function(){ tbWeekShift(-7); };
