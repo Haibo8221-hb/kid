@@ -232,6 +232,9 @@ tr.row-focus td{background:#eef3fd!important;box-shadow:inset 0 0 0 1px var(--bl
 .ttf-title{color:var(--tx);word-break:break-word;overflow-wrap:anywhere}
 .ttf-meta{margin-top:3px;color:var(--tx3);font-size:11.5px;display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .ttf-meta .tag{font-size:10.5px;padding:1px 7px}
+.ttf-tobox{flex:0 0 auto;align-self:center;font-size:11.5px;font-weight:600;color:var(--blue);border:1px solid var(--c-border-3);border-radius:12px;padding:3px 9px;background:transparent;white-space:nowrap;cursor:pointer}
+.ttf-tobox:hover{border-color:var(--blue);background:#eef3fd}
+.ttf-tobox:disabled{opacity:.55;cursor:default}
 .ttf-empty{text-align:center;padding:26px 14px;color:var(--tx3);font-size:12.5px;line-height:1.9}
 .ttf-empty svg{width:30px;height:30px;margin:0 auto 8px;color:var(--green);opacity:.75}
 .ttf-empty b{display:block;color:var(--tx2);font-size:13px;margin-bottom:2px}
@@ -3130,11 +3133,51 @@ function tbTodoFloatRender(){
       if(d) meta.push('<span>'+esc(d.slice(5))+'</span>');
       h+='<div class="ttf-row"><span class="ttf-dot" style="background:'+dot+'"></span><div class="ttf-main">'
         +'<div class="ttf-title">'+esc(it.title)+'</div>'
-        +(meta.length?'<div class="ttf-meta">'+meta.join('')+'</div>':'')+'</div></div>';
+        +(meta.length?'<div class="ttf-meta">'+meta.join('')+'</div>':'')+'</div>'
+        +'<button class="ttf-tobox" data-ref="'+esc(it.ref||'')+'" title="一键把这条待办加入今日时间盒">转盒</button></div>';
     });
   });
   box.innerHTML=h;
   tbTodoFloatApplyPos();   // 条目数变化导致高度变化后重新约束位置
+}
+/* 浮窗「转盒」：一键把该待办加入当日时间盒（显式 date=今天；不动待办状态）
+   时段：优先取新建表单当前选择；若当天该时段已有盒，自动顺延到首个空闲半小时槽。 */
+function tbTodoPickSlot(){
+  var sel=$('#tbSlot'), preferred=(sel&&sel.value)||'09:00';
+  var used={};
+  (tbState.boxes||[]).forEach(function(b){ if(b.slot) used[b.slot]=1; });
+  if(!used[preferred]) return preferred;
+  var p=preferred.split(':');
+  var m=(parseInt(p[0],10)||0)*60+(parseInt(p[1],10)||0);
+  for(var i=1;i<=48;i++){
+    var x=m+i*30, hh=Math.floor(x/60), mm=x%60;
+    if(hh>23) break;
+    var s=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;
+    if(!used[s]) return s;
+  }
+  return preferred;
+}
+function tbTodoToBox(ref,btn){
+  if(!ref || (btn&&btn.disabled)) return;
+  var row=null;
+  (tbState.todosLocal||[]).forEach(function(it){ if(it.ref===ref) row=it; });
+  if(!row) return;
+  var old=btn?btn.textContent:'转盒';
+  if(btn){ btn.disabled=true; btn.textContent='转盒中…'; }
+  var body={action:'add',date:tbTodayStr(),slot:tbTodoPickSlot(),title:row.title,est_min:tbEstSel,task_ref:ref};
+  tbFetch('/api/hrd/timebox',{method:'POST',body:JSON.stringify(body)}).then(function(j){
+    if(j&&j.ok){
+      if(btn){ btn.textContent='已转盒'; }
+      tbLoad();   // 当日盒列表立即刷新
+      setTimeout(function(){ if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent=old; } },1400);
+    }else{
+      if(btn){ btn.disabled=false; btn.textContent=old; }
+      alert('转盒失败：'+((j&&j.error)||''));
+    }
+  }).catch(function(e){
+    if(btn){ btn.disabled=false; btn.textContent=old; }
+    alert('网络错误：'+e);
+  });
 }
 function tbLoadTasks(){
   var sel=$('#tbTask'); if(!sel) return;
@@ -3155,7 +3198,8 @@ function tbLoadTasks(){
   // 浮窗：严格取「待办任务」页未完成口径（不含搬迁任务图），与页面头部「未完成 N 条」一致
   tbState.todosLocal=tbTodoRows().map(function(t){
     return {title:t['标题']||'(无标题)', due:String(t['截止']||'').slice(0,10),
-      priority:t['优先级']||'', status:t['状态']||'', category:t['分类']||'', trail:taskTrail(t), src:'local'};
+      priority:t['优先级']||'', status:t['状态']||'', category:t['分类']||'', trail:taskTrail(t),
+      src:'local', ref:'t:'+(t._id||'')};   // ref 供浮窗「转盒」一键关联该待办
   });
   // 下拉源1：保持原有创建流程口径不变（含容器父任务等）
   (state.data.tasks||[]).forEach(function(t){
@@ -3526,6 +3570,12 @@ function renderTimeboxView(){
   $('#tbTodoClose').onclick=function(){ tbTodoFloatSetOpen(false); };
   $('#tbTodoLaunch').onclick=function(){ tbLoadTasks(); tbTodoFloatSetOpen(true); };
   $('#tbTodoRefresh').onclick=function(){ tbSyncTasksFromStorage(); tbLoadTasks(); };
+  /* 浮窗条目由 innerHTML 重建：用事件委托绑定「转盒」，避免逐条绑定在刷新后失效 */
+  var tbTodoBody=$('#tbTodoBody');
+  if(tbTodoBody) tbTodoBody.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('.ttf-tobox'):null;
+    if(b) tbTodoToBox(b.getAttribute('data-ref'),b);
+  });
   tbTodoFloatApplyPos(); tbTodoFloatBindDrag();
   /* 待办状态在其它标签页变更时同步（只绑定一次，避免重复监听） */
   if(!tbState.storageBound){
