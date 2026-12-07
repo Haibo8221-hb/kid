@@ -1920,8 +1920,18 @@ function taskDoneAction(rec, done){
 }
 /* 面包屑：祖先链标题（不含自身），如「子女教育能力提升 / 英语听说能力」 */
 function taskTrail(r){
-  var parts=[], cur=taskByTid(r.parent_tid), steps=0;
-  while(cur&&steps<5){ parts.unshift(cur['标题']||''); cur=taskByTid(cur.parent_tid); steps++; }
+  /* 防御：客户端本地旧树与服务器分叉时会出现幽灵自环/同名链（如「工行转账follow」×5），
+     面包屑渲染成一行重复灰字。成环即判脏数据、返回空（不渲染灰字）；连续同名去重。
+     正常树（服务器核实 deep=0）行为完全不变。 */
+  var parts=[], seen={}, cur=taskByTid(r.parent_tid), steps=0;
+  while(cur&&steps<5){
+    var key=cur.tid||('_id_'+cur._id);
+    if(seen[key]) return '';
+    seen[key]=1;
+    var ttl=cur['标题']||'';
+    if(!parts.length||parts[0]!==ttl) parts.unshift(ttl);
+    cur=taskByTid(cur.parent_tid); steps++;
+  }
   return parts.join(' / ');
 }
 /* 展开/折叠记忆：localStorage 持久化；搜索命中时自动展开祖先链 */
