@@ -194,6 +194,10 @@ jobs:
               echo "===== LLM 配置来源检查 ====="
               echo "--- data/llm_config.json ---"
               ls -la "${{ secrets.SITE_ROOT }}/data/llm_config.json" 2>/dev/null || echo "ABSENT (UI 配置可能已被部署删除)"
+              echo "--- data/llm_config.json 内容（model/endpoint，key 脱敏）---"
+              python3 -c "import json; d=json.load(open('${{ secrets.SITE_ROOT }}/data/llm_config.json')); print('model:',d.get('model'),'| endpoint:',d.get('endpoint') or d.get('base_url'),'| has_key:',bool(d.get('api_key')),'| temperature:',d.get('temperature'))" 2>&1 | head -3
+              echo "--- /etc/claim.env LLM 三项（key 脱敏）---"
+              python3 -c "v={}; [v.__setitem__(*[x.strip() for x in l.split('=',1)]) for l in open('/etc/claim.env',encoding='utf-8',errors='replace') if '=' in l and not l.strip().startswith('#')]; print('CLAIM_LLM_BASE:',v.get('CLAIM_LLM_BASE'),'| CLAIM_LLM_MODEL:',v.get('CLAIM_LLM_MODEL'),'| key_len:',len(v.get('CLAIM_LLM_KEY','')))" 2>&1 | head -3
               echo "--- .hermes/config.yaml ---"
               ls -la "${{ secrets.SITE_ROOT }}/.hermes/config.yaml" 2>/dev/null || echo "ABSENT"
               echo "--- 服务环境变量中的 LLM 相关 key（仅显示是否有值）---"
