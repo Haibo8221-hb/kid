@@ -3409,6 +3409,17 @@ function llmToggleKey(id, btn){
   else { el.type='password'; if(btn) btn.textContent='Show'; }
 }
 
+// 统一解析 API 响应：后端异常/网关错误可能返回 HTML，直接 r.json() 会抛出
+// "Unexpected token '<'" 这种用户看不懂的报错；这里改成可读的 HTTP 状态 + 正文摘要。
+function llmParseResponse(r){
+  return r.text().then(t=>{
+    try { return JSON.parse(t); }
+    catch(_){
+      const snippet=(t||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,140);
+      throw new Error('HTTP '+r.status+'（非 JSON 响应'+(snippet?'：'+snippet:'')+'）');
+    }
+  });
+}
 function llmSaveSettings(){
   const payload = {
     endpoint: document.getElementById('llm-endpoint').value.trim(),
@@ -3419,7 +3430,7 @@ function llmSaveSettings(){
   };
   const st = document.getElementById('llm-status');
   fetch('/api/settings/llm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-    .then(r=>r.json())
+    .then(llmParseResponse)
     .then(d=>{
       if(d.ok){ st.textContent='✅ Saved'; st.className='llmset-status ok'; toast('LLM settings saved'); setTimeout(closeLLMSettings,700); }
       else { st.textContent='❌ '+(d.error||'Save failed'); st.className='llmset-status err'; }
@@ -3436,7 +3447,7 @@ function llmTestSettings(){
   const st = document.getElementById('llm-status');
   st.textContent='Testing…'; st.className='llmset-status';
   fetch('/api/settings/llm/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
-    .then(r=>r.json())
+    .then(llmParseResponse)
     .then(d=>{
       if(d.ok){ st.textContent='✅ Connected ('+(d.model||'')+')'; st.className='llmset-status ok'; }
       else { st.textContent='❌ '+(d.error||'Test failed'); st.className='llmset-status err'; }

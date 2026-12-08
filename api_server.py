@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Flask API for planner data storage + AI chat + wiki logs"""
-import base64, hashlib, hmac, json, logging, os, re, sys, time, uuid
+import base64, hashlib, hmac, json, logging, os, re, sys, tempfile, time, uuid
 from datetime import datetime, timedelta
 from flask import Flask, request, jsonify, Response, stream_with_context
 import httpx
@@ -292,20 +292,30 @@ def atomic_write(path, obj, **kw):
     kw.setdefault('ensure_ascii', False)
     d = os.path.dirname(path) or '.'
     os.makedirs(d, exist_ok=True)
-    tmp = path + '.tmp'
-    with open(tmp, 'w', encoding='utf-8') as f:
-        json.dump(obj, f, **kw)
-    # Windows 下目标文件可能被杀毒/索引短暂占用导致 os.replace 报 WinError 5；
-    # 短退避重试 5 次（总计约 1.5s），Linux 语义不变（replace 原子且不失败）。
-    last_err = None
-    for attempt in range(5):
+    # 每次写作用独立临时文件：原来固定 path+'.tmp' 在并发请求下会互相抢同一个文件，
+    # 一方 os.replace 成功后另一方的 tmp 消失 -> FileNotFoundError -> Flask 500 HTML
+    # （2026-12-08 LLM 设置弹窗 "Unexpected token '<'" 报错的真实原因）。
+    fd, tmp = tempfile.mkstemp(dir=d, prefix=os.path.basename(path) + '.', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(obj, f, **kw)
+        # Windows 下目标文件可能被杀毒/索引短暂占用导致 os.replace 报 WinError 5；
+        # 短退避重试 5 次（总计约 1.5s），Linux 语义不变（replace 原子且不失败）。
+        last_err = None
+        for attempt in range(5):
+            try:
+                os.replace(tmp, path)
+                return
+            except PermissionError as e:
+                last_err = e
+                time.sleep(0.05 * (attempt + 1))
+        raise last_err
+    except Exception:
         try:
-            os.replace(tmp, path)
-            return
-        except PermissionError as e:
-            last_err = e
-            time.sleep(0.05 * (attempt + 1))
-    raise last_err
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 def _sse(payload):
     """序列化为 SSE data 行，对内容做 JSON 转义（P1-2 修复未转义导致前端解析失败）。"""
@@ -1017,10 +1027,17 @@ def llm_settings():
         'temperature': temperature,
         'openrouter_key': openrouter_key or cur.get('openrouter_key', ''),
     }
-    atomic_write(LLM_CONFIG_FILE, new_cfg, ensure_ascii=False, indent=2)
-    resp = jsonify({'ok': True})
-    _set_cors(resp)
-    return resp
+    try:
+        atomic_write(LLM_CONFIG_FILE, new_cfg, ensure_ascii=False, indent=2)
+        resp = jsonify({'ok': True})
+        _set_cors(resp)
+        return resp
+    except Exception as e:
+        # 任何写盘/序列化异常都以 JSON 返回，避免 Flask 默认 500 HTML 页面
+        # 让前端 r.json() 抛出 "Unexpected token '<'"。
+        resp = jsonify({'ok': False, 'error': f'保存配置失败：{str(e)[:160]}'})
+        _set_cors(resp)
+        return resp, 500
 
 
 @app.route('/api/settings/llm/test', methods=['POST', 'OPTIONS'])
