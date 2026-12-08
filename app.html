@@ -3906,6 +3906,8 @@ try{ setupUploadZone(); refreshUploadList(); }catch(_){}
      if(_t){ _t.textContent='⚠️ LLM module not loaded (version '+APP_VERSION+'): your browser or proxy is probably caching an old app.html. Please hard-refresh Ctrl+Shift+R, or open https://112.74.40.8/app.html?v='+APP_VERSION; _t.style.background='#f59e0b'; _t.classList.add('show'); setTimeout(function(){_t.classList.remove('show');_t.style.background='';},15000); }
    }
  }catch(_){}
+ // 工作台「⚙ LLM」入口：/app.html?llm=1 自动打开设置弹窗（改地址/密钥/模型，全站 AI 共用）
+ try{ if(/[?&]llm=1(?:&|$)/.test(location.search) && typeof openLLMSettings==='function'){ setTimeout(function(){ openLLMSettings(); },350); } }catch(_){}
  // 儿童互动组件：可勾选任务 / 提问卡 / 决策选择 / 完成进度 / 连续打卡 / 撒彩带
  try{
    KidCheck.init('body');

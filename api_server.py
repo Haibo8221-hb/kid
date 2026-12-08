@@ -1051,6 +1051,62 @@ def llm_settings_test():
     return resp
 
 
+# ── 同源 LLM 代理（nginx /llm/ -> 本服务）──────────────────────────────
+# 两个端点让所有页面共用「网站 ⚙️ LLM Settings」保存的那一份配置：
+#   /llm/model             -> GET  当前 model（纯文本）
+#   /llm/chat/completions  -> POST 按当前 endpoint/key/model 转发，原样透传上游状态与错误体
+# 配置落盘在 data/llm_config.json，每次请求现读：在 UI 改完立即生效，Key 不进 nginx 配置与浏览器。
+@app.route('/api/llm/model', methods=['GET', 'OPTIONS'])
+def llm_model_text():
+    if request.method == 'OPTIONS':
+        resp = jsonify({})
+        _set_cors(resp)
+        resp.headers['Access-Control-Allow-Methods'] = 'GET, OPTIONS'
+        resp.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+        return resp
+    model = (_load_llm_config().get('model') or '').strip()
+    if not model:
+        resp = jsonify({'error': '未配置模型，请在网站 ⚙️ LLM Settings 中填写 Model'})
+        _set_cors(resp)
+        return resp, 503
+    resp = Response(model, mimetype='text/plain')
+    _set_cors(resp)
+    return resp
+
+
+@app.route('/api/llm/chat/completions', methods=['POST', 'OPTIONS'])
+def llm_completions_proxy():
+    if request.method == 'OPTIONS':
+        resp = jsonify({})
+        _set_cors(resp)
+        resp.headers['Access-Control-Allow-Methods'] = 'POST, OPTIONS'
+        resp.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+        return resp
+    cfg = _load_llm_config()
+    if not cfg.get('api_key') or not cfg.get('base_url') or not cfg.get('model'):
+        resp = jsonify({'error': 'LLM 未配置完整（endpoint / api_key / model），请在网站 ⚙️ LLM Settings 中填写'})
+        _set_cors(resp)
+        return resp, 503
+    payload = request.get_json(silent=True) or {}
+    # 模型名强制取当前配置，避免浏览器缓存旧模型名时混用供应商
+    payload['model'] = cfg['model']
+    upstream = cfg['base_url'].rstrip('/') + '/chat/completions'
+    try:
+        with httpx.Client(timeout=httpx.Timeout(120.0, connect=15.0)) as client:
+            r = client.post(upstream,
+                            headers={'Authorization': 'Bearer ' + cfg['api_key'],
+                                     'Content-Type': 'application/json'},
+                            json=payload)
+        resp = Response(r.content, status=r.status_code,
+                        content_type=r.headers.get('content-type', 'application/json'))
+    except Exception as e:
+        resp = jsonify({'error': 'LLM 上游请求失败: ' + str(e)[:200]})
+        _set_cors(resp)
+        return resp, 502
+    _set_cors(resp)
+    return resp
+
+
 # ── Wiki / Journal ────────────────────────────────────────────────────
 @app.route('/api/wiki', methods=['GET', 'POST', 'OPTIONS'])
 @app.route('/api/wiki/<child>', methods=['GET', 'DELETE', 'OPTIONS'])
