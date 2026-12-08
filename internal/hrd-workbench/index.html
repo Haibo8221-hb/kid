@@ -3144,50 +3144,41 @@ function tbTodoFloatRender(){
       h+='<div class="ttf-row"><span class="ttf-dot" style="background:'+dot+'"></span><div class="ttf-main">'
         +'<div class="ttf-title">'+esc(it.title)+'</div>'
         +(meta.length?'<div class="ttf-meta">'+meta.join('')+'</div>':'')+'</div>'
-        +'<button class="ttf-tobox" data-ref="'+esc(it.ref||'')+'" title="一键把这条待办加入今日时间盒">转盒</button></div>';
+        +'<button class="ttf-tobox" data-ref="'+esc(it.ref||'')+'" title="填入新建时间盒表单（可再选时段和时长），确认后点加盒">转盒</button></div>';
     });
   });
   box.innerHTML=h;
   tbTodoFloatApplyPos();   // 条目数变化导致高度变化后重新约束位置
 }
-/* 浮窗「转盒」：一键把该待办加入当日时间盒（显式 date=今天；不动待办状态）
-   时段：优先取新建表单当前选择；若当天该时段已有盒，自动顺延到首个空闲半小时槽。 */
-function tbTodoPickSlot(){
-  var sel=$('#tbSlot'), preferred=(sel&&sel.value)||'09:00';
-  var used={};
-  (tbState.boxes||[]).forEach(function(b){ if(b.slot) used[b.slot]=1; });
-  if(!used[preferred]) return preferred;
-  var p=preferred.split(':');
-  var m=(parseInt(p[0],10)||0)*60+(parseInt(p[1],10)||0);
-  for(var i=1;i<=48;i++){
-    var x=m+i*30, hh=Math.floor(x/60), mm=x%60;
-    if(hh>23) break;
-    var s=(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm;
-    if(!used[s]) return s;
-  }
-  return preferred;
-}
+/* 浮窗「转盒」：把该待办预填进「新建时间盒」表单（标题 + 关联待办），
+   时段/估时沿用表单当前选择，由用户确认后再点「加盒」——与日程区转盒行为一致。
+   不直接建盒、不触碰待办状态。 */
 function tbTodoToBox(ref,btn){
   if(!ref || (btn&&btn.disabled)) return;
   var row=null;
   (tbState.todosLocal||[]).forEach(function(it){ if(it.ref===ref) row=it; });
   if(!row) return;
+  var titleIn=$('#tbTitleIn'), taskSel=$('#tbTask');
+  if(!titleIn||!taskSel) return;
+  /* 标题：取完整标题（浮窗已按原样保存，不截断）；估时/时段不动表单当前值 */
+  titleIn.value=row.title||'';
+  /* 关联待办：下拉值与浮窗 ref 同为 't:'+id。若该待办因折叠/口径差异
+     不在下拉中，动态补一个 option 保证关联不丢（复用 tbSetSlot 的兜底思路）。 */
+  var hit=null;
+  Array.prototype.forEach.call(taskSel.options,function(o){ if(o.value===ref) hit=o; });
+  if(!hit){
+    hit=document.createElement('option');
+    hit.value=ref;
+    hit.textContent=(row.title||'(无标题)').slice(0,36);
+    taskSel.insertBefore(hit, taskSel.lastChild||null);
+  }
+  taskSel.value=ref;
+  /* 反馈：短提示后恢复，表单已聚焦供用户确认时段/时长并加盒 */
   var old=btn?btn.textContent:'转盒';
-  if(btn){ btn.disabled=true; btn.textContent='转盒中…'; }
-  var body={action:'add',date:tbTodayStr(),slot:tbTodoPickSlot(),title:row.title,est_min:tbEstSel,task_ref:ref};
-  tbFetch('/api/hrd/timebox',{method:'POST',body:JSON.stringify(body)}).then(function(j){
-    if(j&&j.ok){
-      if(btn){ btn.textContent='已转盒'; }
-      tbLoad();   // 当日盒列表立即刷新
-      setTimeout(function(){ if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent=old; } },1400);
-    }else{
-      if(btn){ btn.disabled=false; btn.textContent=old; }
-      alert('转盒失败：'+((j&&j.error)||''));
-    }
-  }).catch(function(e){
-    if(btn){ btn.disabled=false; btn.textContent=old; }
-    alert('网络错误：'+e);
-  });
+  if(btn){ btn.disabled=true; btn.textContent='已填入'; }
+  try{ titleIn.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){}
+  titleIn.focus();
+  setTimeout(function(){ if(btn&&btn.isConnected){ btn.disabled=false; btn.textContent=old; } },1400);
 }
 function tbLoadTasks(){
   var sel=$('#tbTask'); if(!sel) return;
