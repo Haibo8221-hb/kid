@@ -125,6 +125,11 @@ jobs:
               grep -q "'/api/llm/model'" "$F" || { echo "FATAL: $F 缺少 /api/llm/model 路由"; exit 1; }
               md5sum "$F"
             done
+            # 退役过时的 api-guard.timer：它按已删除的 SCHOOL_BOARD_SNAPSHOT 标记判定，
+            # 每 3 分钟把新后端还原成旧快照（2026-12-08 /llm/ 404/401 反复复发的根因）。
+            systemctl stop api-guard.timer 2>/dev/null || true
+            systemctl disable api-guard.timer 2>/dev/null || true
+            echo "==> api-guard.timer 已停用（旧版 schoolboard 快照守卫）"
             rm -f /tmp/api_server.py
             systemctl restart plan-api
             echo "==> deploy done"
