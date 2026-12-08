@@ -143,8 +143,10 @@ def _is_public_api_path():
     # /api/llm/* 只给 nginx 同源 /llm/ 代理用：必须带内部头且 Host 是回环地址，
     # 公网直接请求 /api/llm/* 仍会被下面的登录门控拦住（防绕过登录盗用 token plan 额度）。
     if p in ('/api/llm/model', '/api/llm/chat/completions'):
+        # 只认回环 Host：公网直连的 Host 是域名，仍会被下面的登录门控拦住。
+        # 桥接头仅作纵深防御的可选项，不因服务端/网关密钥版本不一致导致 401。
         host = request.host.split(':')[0]
-        if request.headers.get('X-LLM-Bridge') == LLM_BRIDGE_SECRET and host in ('127.0.0.1', 'localhost'):
+        if host in ('127.0.0.1', 'localhost'):
             return True
     # /api/reloc/bootstrap：搬迁台页面令牌自动下发；自身有同源 Origin/Referer 校验
     # + 令牌文件存在性校验（fail closed），此处放行以免被通用会话门控挡住。

@@ -118,6 +118,13 @@ jobs:
               chown www:www /opt/plan-api-app/api_server.py
               echo "==> synced api_server.py -> /opt/plan-api-app ($(grep -c 'llm_completions_proxy' /opt/plan-api-app/api_server.py || true) bridge routes)"
             fi
+            # 硬校验：历史上多次出现「日志说覆盖成功、实际线上仍是旧文件」，
+            # 导致 /llm/ 代理 404/401。这里直接验文件内容，不带 LLM 路由就中止部署。
+            for F in "${{ secrets.SITE_ROOT }}/api_server.py" /opt/plan-api-app/api_server.py; do
+              grep -q 'llm_completions_proxy' "$F" || { echo "FATAL: $F 缺少 llm_completions_proxy，后端未更新"; exit 1; }
+              grep -q "'/api/llm/model'" "$F" || { echo "FATAL: $F 缺少 /api/llm/model 路由"; exit 1; }
+              md5sum "$F"
+            done
             rm -f /tmp/api_server.py
             systemctl restart plan-api
             echo "==> deploy done"
