@@ -100,6 +100,14 @@ jobs:
           key: ${{ secrets.ECS_SSH_KEY }}
           script: |
             chown -R www:www "${{ secrets.SITE_ROOT }}"
+            # plan-api 由 systemd 从 /opt/plan-api-app/api_server.py 启动（ExecStart），
+            # 与 SITE_ROOT 不是同一路径：不同步这里，所有后端代码改动都不会生效。
+            if [ -d /opt/plan-api-app ]; then
+              cp -f /opt/plan-api-app/api_server.py /opt/plan-api-app/api_server.py.bak-$(date +%Y%m%d-%H%M%S) 2>/dev/null || true
+              cp -f "${{ secrets.SITE_ROOT }}/api_server.py" /opt/plan-api-app/api_server.py
+              chown www:www /opt/plan-api-app/api_server.py
+              echo "==> synced api_server.py -> /opt/plan-api-app ($(grep -c 'llm_completions_proxy' /opt/plan-api-app/api_server.py || true) bridge routes)"
+            fi
             systemctl restart plan-api
             echo "==> deploy done"
 
