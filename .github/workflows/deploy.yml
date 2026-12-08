@@ -90,6 +90,10 @@ jobs:
             --exclude='key.pem' \
             -e "ssh -p ${{ secrets.ECS_PORT }} -i $RUNNER_TEMP/key.pem -o StrictHostKeyChecking=no" \
             ./ ${{ secrets.ECS_USER }}@${{ secrets.ECS_HOST }}:${{ secrets.SITE_ROOT }}/
+          # 强制上传后端主文件：rsync 的 size/mtime 判断在多次部署后可能跳过覆盖，
+          # 而 plan-api 实际从 /opt/plan-api-app 加载，必须用 runner 上的真源覆盖。
+          scp -P ${{ secrets.ECS_PORT }} -i "$RUNNER_TEMP/key.pem" -o StrictHostKeyChecking=no \
+            api_server.py "${{ secrets.ECS_USER }}@${{ secrets.ECS_HOST }}:/tmp/api_server.py"
 
       - name: Fix ownership and restart backend
         uses: appleboy/ssh-action@v1.0.3
@@ -100,6 +104,12 @@ jobs:
           key: ${{ secrets.ECS_SSH_KEY }}
           script: |
             chown -R www:www "${{ secrets.SITE_ROOT }}"
+            # 用 runner 上传的真源覆盖站点后端文件，再同步到 systemd 实际加载路径
+            if [ -f /tmp/api_server.py ]; then
+              cp -f /tmp/api_server.py "${{ secrets.SITE_ROOT }}/api_server.py"
+              chown www:www "${{ secrets.SITE_ROOT }}/api_server.py"
+              echo "==> site api_server.py overwritten from runner ($(grep -c 'llm_completions_proxy' "${{ secrets.SITE_ROOT }}/api_server.py" || true) bridge routes)"
+            fi
             # plan-api 由 systemd 从 /opt/plan-api-app/api_server.py 启动（ExecStart），
             # 与 SITE_ROOT 不是同一路径：不同步这里，所有后端代码改动都不会生效。
             if [ -d /opt/plan-api-app ]; then
@@ -108,6 +118,7 @@ jobs:
               chown www:www /opt/plan-api-app/api_server.py
               echo "==> synced api_server.py -> /opt/plan-api-app ($(grep -c 'llm_completions_proxy' /opt/plan-api-app/api_server.py || true) bridge routes)"
             fi
+            rm -f /tmp/api_server.py
             systemctl restart plan-api
             echo "==> deploy done"
 
