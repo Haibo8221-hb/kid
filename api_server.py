@@ -15,6 +15,8 @@ CHAT_MAX_HISTORY = int(os.environ.get('CHAT_MAX_HISTORY', '20'))
 # AI ask 输出上限：GLM 端点实测接受 16384；8192 对学习教练场景绰绰有余（2026-11-03 由 3000 上调，
 # 3000 在思考未关闭的极端情况下会被 reasoning 耗尽导致正文为空）
 CHAT_MAX_TOKENS = int(os.environ.get('CHAT_MAX_TOKENS', '8192'))
+# nginx /llm/ -> 本服务的内部桥接头：只允许同源代理调用，公网直接打 /api/llm/* 仍走登录门控
+LLM_BRIDGE_SECRET = os.environ.get('LLM_BRIDGE_SECRET') or 'hrd-llm-bridge-2026'
 
 # ── 应用层鉴权（P0：登录态从 nginx basic auth 上移到应用层）──────────────
 # 设计：
@@ -138,6 +140,12 @@ def _is_public_api_path():
     p = request.path
     if request.method == 'OPTIONS':
         return True
+    # /api/llm/* 只给 nginx 同源 /llm/ 代理用：必须带内部头且 Host 是回环地址，
+    # 公网直接请求 /api/llm/* 仍会被下面的登录门控拦住（防绕过登录盗用 token plan 额度）。
+    if p in ('/api/llm/model', '/api/llm/chat/completions'):
+        host = request.host.split(':')[0]
+        if request.headers.get('X-LLM-Bridge') == LLM_BRIDGE_SECRET and host in ('127.0.0.1', 'localhost'):
+            return True
     # /api/reloc/bootstrap：搬迁台页面令牌自动下发；自身有同源 Origin/Referer 校验
     # + 令牌文件存在性校验（fail closed），此处放行以免被通用会话门控挡住。
     return p in ('/api/auth/login', '/api/auth/logout', '/api/auth/status',
