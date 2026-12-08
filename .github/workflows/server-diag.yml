@@ -78,7 +78,7 @@ jobs:
               echo "===== 后端 API 冒烟（localhost:5000，GET timebox）====="
               TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt 2>/dev/null | tr -d '\n')
               if [ -n "$TOK" ]; then
-                curl -s -m 10 -H "X-HRD-Token: $TOK" "http://127.0.0.1:5000/api/hrd/timebox" | head -c 400
+                curl -s -m 10 -H "X-HRD-Token: $TOK" "http://127.0.0.1:5000/api/hrd/timebox?date=$(date +%F)" | python3 -c "import sys,json; d=json.load(sys.stdin); bs=d.get('boxes') or []; print('date:',d.get('date'),'| count:',len(bs)); [print(' id=%s slot=%s est=%s status=%s actual=%s ref=%s created=%s title=%s' % (b.get('id'),b.get('slot'),b.get('est_min'),b.get('status'),b.get('actual_min'),b.get('task_ref'),b.get('created'),b.get('title'))) for b in bs]" || echo "full boxes parse FAIL"
                 echo
                 echo "===== 每日重复模板端点（GET /templates + 周视图 week=）====="
                 echo "-- templates:"; curl -s -m 10 -H "X-HRD-Token: $TOK" "http://127.0.0.1:5000/api/hrd/timebox/templates" | head -c 300; echo
