@@ -4116,6 +4116,48 @@ def reloc_findings_api():
         return _reloc_resp({'ok': False, 'error': str(e)[:200]})
 
 
+SCHOOL_BOARD_SNAPSHOT = {
+    'date': '2026-11-30(V3:NLCS修正)',
+    'top5': [{'rank': 1, 'name': 'NLCS Dubai', 'stages': '纯IB(PreKG-G12)', 'khda': 'Very Good(2023-24)', 'gcse': '无GCSE/IGCSE(官网实锤)', 'alevel': '无A-level;IB DP 38.1(2026)中东最高', 'uni': '牛剑哈佛耶鲁级', 'fee': 'FS1首年79,351/Y10约101k', 'score': '', 'note': 'Jemma出局(MYP无GCSE+German无MFL);弟弟FS1质量天花板候选'}, {'rank': 2, 'name': 'Dubai College', 'stages': 'Y7-13 纯中学', 'khda': 'Outstanding', 'gcse': '9-7 94-95%(2025,均分8.4)', 'alevel': 'A*-A 74.7%(2025)→80-85%(2026校史最佳)', 'uni': '2026届:9牛剑+8常春藤+3斯坦福;65%全球前1%院校', 'fee': '97.4k(Y7-11)/110.3k(Y12-13)', 'score': 77.3, 'note': 'Jemma唯一超基准英制目标(IGCSE);A-level也超Headington(74-75% vs 65%)'}, {'rank': 3, 'name': 'GEMS Jumeirah College', 'stages': 'Y7-13 纯中学', 'khda': 'Outstanding', 'gcse': '70-78%(第三方口径)', 'alevel': 'A*-A 67%(区间60-68)', 'uni': '82% RG/15%牛剑', 'fee': '62-88k', 'score': 75.0, 'note': 'A-level口径小幅超Headington(67%vs65%);离BB最近;Jemma留迪拜续读的远期备胎'}, {'rank': 4, 'name': 'DIS (Deira International)', 'stages': 'FS1-Y13 一贯制', 'khda': 'Outstanding(2023-24)', 'gcse': '35%(2025·评级≠出口第4例)', 'alevel': '英制+IB', 'uni': '待核', 'fee': 'FS1 44,616(冻结·最便宜O)', 'score': '', 'note': '弟弟FS1强候选(非营利+过运河5-10分);已问11-30'}, {'rank': 5, 'name': 'Brighton College Dubai', 'stages': 'FS1-Y13', 'khda': 'Very Good(2024)', 'gcse': '67%(2026)', 'alevel': 'A*-A 61%/A*-B 87%', 'uni': 'Imperial实证(2024/25届)', 'fee': 'Y10 95,596/Y12 102,722', 'score': 74.6, 'note': '女儿线出局(11-30定案);FS1备胎不主动'}],
+    'track': [{'school': 'NLCS Dubai (Sobha Hartland)', 'j10': '出局(纯IB/MYP无IGCSE·German无MFL·11-30官网实锤)', 'fs1': '家庭组合已入门户(11-30):首年79,351+525·EYFS上行·IB DP38.1天花板', 'y12': '不适用', 'state': 'waiting'}, {'school': 'DIS (Deira Intl, Festival City)', 'j10': 'Jemma不推荐:GCSE 9-7仅35%(vs Headington 78.48%,降级43pp);Y10插班有通道(报告+CAT4)', 'fs1': 'FS1首选(12-08锁位确认):视频审核→provisional offer→保留至2月面评;费用525+4,460(给offer后付);校车Maverick CH Area-A 5,990待确认时刻;申请已递+确认收件', 'y12': 'Diya不适用:六段=IBDP(35.7均分)非A-level,与三科路线冲突', 'state': 'gate'}, {'school': 'Horizon TS (Town Square)', 'j10': '不适用', 'fs1': '绿灯525可付:中央公园+校在社区+母校O 40年', 'y12': '不适用', 'state': 'gate'}, {'school': 'Arcadia (JVT)', 'j10': '不适用', 'fs1': '已问(11-30):Very Good+FS1折后50.8k+年115-130k最低成本', 'y12': '不适用', 'state': 'waiting'}, {'school': 'Dubai College', 'j10': 'Jemma Y10:偶尔名额(逐年看学生离校0-2个)+CAT4四项均需110分硬门槛+评估费500——门极窄,意向表免费可填但期望低', 'fs1': '不适用', 'y12': 'Diya Y12:外部入学常规第二入口(2027-01/02开放申请2027-08入学),条件=6门GCSE 7+(含英数)+拟修科目7/8/9——当前预估(Maths7/Phys7/Chem6/EngL6/EngLit5/Hist5)仅2门7+,成败系于2027-05 GCSE;留英定案不变,此为二次机会窗口', 'state': 'window'}, {'school': 'Brighton College Dubai', 'j10': '出局(学术弱·仅DC口径)', 'fs1': '备胎不主动', 'y12': '出局(Diya放弃转学)', 'state': 'out'}, {'school': 'GEMS JC+JPS (Al Safa)', 'j10': '家庭申请已发(11-30):waitlist+CAT4远程;GCSE 66-71%低于基准,A*-A官方41%(67%系第三方上限存疑)→备胎', 'fs1': '弟弟转申请姊妹校JPS(Outstanding老牌小学,Al Safa 1,离BB最近)·空位待答', 'y12': '备胎中的备胎', 'state': 'waiting'}, {'school': 'DESS (Oud Metha)', 'j10': '不适用', 'fs1': '已提交(12-08):Oud Metha FS1 2027-09·waitlist排位中;Y6直升DESC Y7保证位;Term2参观1月;校车CH待运输部答', 'y12': '不适用', 'state': 'submitted'}, {'school': 'JESS (Jumeirah/Ar.Ranches)', 'j10': '出局(仅Corporate Debenture/Emirati)', 'fs1': '出局(12-05实证):FS1 waitlist仅收siblings+Corporate Debenture持有者+Emirati——承泽均不符;个人债券20k仅录取后付非门票;FS1费54,129', 'y12': '不适用', 'state': 'out'}, {'school': '其余(VHPS/DBSJ/Wellington/SafaB/KingsAB/EC/Kent/Repton/NA/EISJ)', 'j10': '全部低于78.48基准或关门', 'fs1': 'VHPS备胎(公园弱)/DBSJ出局(无评级)/其余不适用', 'y12': '不适用', 'state': 'out'}],
+    'timeline': [{'date': '2026-12-20', 'what': 'P5-12 提醒:DC Y10意向材料预审(Jemma Y9报告)'}, {'date': '2027-01-15', 'what': 'DC Y10意向表提交窗口(P5-12)'}, {'date': '2027-01末', 'what': '全家到达:实地=NLCS(Sobha Hartland)+DIS(Festival City)+Town Square/JVT+South Ridge+Blossom BB'},
+        {'date': '2027-02', 'what': 'Musa nursery实地+报名(Blossom CH/BB,P5-14);FS1五校实地打分(P5-15)'},
+        {'date': '2027-03', 'what': 'Musa nursery入园(过渡6个月);FS1锁位定1主1备(P5-15)'},
+        {'date': '2027-03-26', 'what': '女儿复活节探亲(3/26-4/14,20天;免签90/180口径,已用20/90;Headington 4/14开学核对✓)'},
+        {'date': '2027-05-27', 'what': '女儿夏半假探亲(5/27-6/6,11天;累计31/90余59;暑假回中国不用额度;周期9/21清零)'}, {'date': '2027-01/02', 'what': 'DC Y10意向窗口(Jemma);NLCS/DIS/Arcadia申请推进'}, {'date': '2027-09', 'what': '弟弟FS1入学(质量线=NLCS或DIS/成本线=Horizon TS);Jemma视DC结果'}, {'date': '2028', 'what': '买房触发决策点(黄金签证200万线/工作续约明朗)'}],
+    'strategy': '11-30定案V3:①Diya放弃转学留英(Headington直升Y12,GCSE 2027-05)②Jemma仅DC(94-95% IGCSE)超基准独苗——2027-01/02意向,未录留英;NLCS出局(纯IB/MYP无IGCSE+German无MFL官网实锤);远期备胎=JC(A-level 67%)③弟弟FS1候选=NLCS(79.4k首年,质量天花板,门户已交)/DIS(44.6k,Outstanding最便宜O,已问)/Horizon TS(525待批,公园)/Arcadia(已问,最低成本);1月实地后拍板④购房:2027租房一年合同,2028触发买房决策(黄金签证200万线)',
+    'transition_research': '转学影响实证(11-30检索4路):①学年中转学=数学-0.083SD/每次转学GPA-0.02;3次非结构性转学=高中测试低20百分位+毕业率降②青少年最难受损机制=同伴网络:新友谊质量低/孤立多/疏离感强(Haynie2006/Vernberg1990)③国际转学15%科目错位,跨体系25%;课程连续性是保护变量;前100天适应关键④结构性节点(Y10/Y12入口)伤害远小于学年中⑤寄宿vs走读学业差异小,寄宿心理福祉略优⑥推论:Diya留到GCSE=实证最优;Jemma 2027-09 Y10=合规窗口;决策后锁定2-3年避免反复切换',
+    'baseline': {'name': 'Headington Rye Oxford(Diya现校·对比基准)', 'al': 'A*-A 2024 61%→2025 58%→2026 66%;A*-B 90%(2026)', 'gcse': '80% 9-7(2024,英格兰#105前2%);FM 77%达8+', 'dest': 'Imperial逐年实证9年9人;牛剑2025届6人;7人3A*+', 'sixth': '220人;约30门科目;A-level+IB双轨;数理专职教师', 'fee': '寄宿£18,882-20,688/学期≈28.8万AED/年', 'rating': 'ISI 2026.1全达标;848人;1915年女校', 'verdict': 'vs Brighton(11-30深挖):纯学业Headington胜(66%vs61%/30门vs窄/220vs140/帝国9人vs1届);Brighton胜在团聚(省18.5万AED/年);决定性变量=Diya本人意愿(已定:留英)'},
+    'housing': 'Musa聚焦线(11-30用户令):2027-03 nursery(小区内Toddler过渡6个月)+2027-09 FS1双配套——CH=Blossom CH(社区内步行)+DIS(5-10分)最强;SR=Blossom BB(已实证)+DBSJ 11分;T/Arc社区nursery待确认;Safa=JPS(FS1-Y6一贯O,离BB最近)+Jumeirah nursery密集区新选项;DubaiHills(12-05核):区内无Kings(三校=UmmSuqeim FS-Y6/AlBarsha/NadAlSheba FS-Y8在DH北侧10-15分,VG评级);2BR中位135-138k(641-1632份DLD租约,区间115-160k)——比TS贵45k+、评级不如DIS/JPS,列备选不入首选;租售(12-05):售1BR1.75M/2BR2.69M(1,114sqft,2,382/sqft)/3BR4.46M/3BR联排4.2-5.8M;收益2BR 5.0-5.5%(租金135k÷2.69M);黄金签:2BR 2.69M过200万线✓(1BR 1.75M不够);租135k vs 买2.69M(首付54万+DLD 10.8万);nursery过渡费约15-25k;托育定义(P6-01定案):半径=BB 30分优先步行/预算年42-55k上限60k/英语EYFS+蒙氏元素/师生比1:8含户外/硬性=3月可中段+2y8m Toddler+可占位。11-30组合池(FS1维度=幼教/公园/通勤/成本;公园硬门槛):双雄——T(Horizon TS+Town Square):母校Jumeirah O 40年背书,首届,中央公园,年140k,绿灯525;Arc(Arcadia+JVT):Very Good,FS1折后50.8k,年115-130k,空位待问。SR组合(South Ridge 170k+Blossom BB过渡8个月26-40k+FS1)=年245-260k:溢价110k买Downtown品质+5-10分通勤+过渡托育。CH组合(Creek Harbour 159k+DIS 44.6k)=年195-215k:质量公园通勤三优(火烈鸟保护区)。NLCS FS1(Sobha Hartland 79.4k首年)=质量天花板选项。1月实地:South Ridge+Blossom BB+Town Square+JVT+NLCS+DIS一天连看。家庭用车(定案):首推X-Trail 2.5 AWD 2021-22款(GCC规格)二手52-55k=通勤+轻度冲沙+三娃安全座椅最优解;冲沙瘾升级再换Pajero Sport 50-70k(真4WD+low range,2017-18 GLS 50-58k实证);Fortuner 75-95k保值王;年持有12-16k(全保3.5-4.5k+油700-900/月+服务1-1.5k+注册0.5k);避坑:只买GCC/CarVertical查事故150-300/冲沙放胎压1.2-1.5+跟队。购房:黄金签证200万线,2028触发',
+}
+
+
+@app.route('/api/hrd/reloc/schoolboard', methods=['GET', 'OPTIONS'])
+def reloc_schoolboard_api():
+    if request.method == 'OPTIONS':
+        resp = jsonify({})
+        _hrd_cors(resp)
+        return resp
+    try:
+        con = _reloc_con()
+        mails = [dict(r) for r in con.execute(
+            'SELECT received, sender, subject, body_snip FROM school_mails ORDER BY received DESC LIMIT 15')]
+        tasks = [dict(r) for r in con.execute(
+            "SELECT id, title, status, owner, due, risk FROM tasks WHERE id LIKE 'P5%' OR id LIKE 'P6%' ORDER BY id")]
+        meta = {r['k']: r['v'] for r in con.execute(
+            "SELECT k, v FROM meta WHERE k IN ('education_strategy','child_birthday','fs1_eligibility')")}
+        con.close()
+        return _reloc_resp({'track': SCHOOL_BOARD_SNAPSHOT['track'], 'top5': SCHOOL_BOARD_SNAPSHOT['top5'],
+                            'timeline': SCHOOL_BOARD_SNAPSHOT['timeline'], 'strategy': SCHOOL_BOARD_SNAPSHOT['strategy'],
+                            'baseline': SCHOOL_BOARD_SNAPSHOT.get('baseline'),
+                            'transition_research': SCHOOL_BOARD_SNAPSHOT.get('transition_research'),
+                            'housing': SCHOOL_BOARD_SNAPSHOT.get('housing'),
+                            'snapshot_date': SCHOOL_BOARD_SNAPSHOT['date'], 'mails': mails, 'tasks': tasks,
+                            'meta': meta, 'ok': True})
+    except Exception as e:
+        return _reloc_resp({'ok': False, 'error': str(e)[:200]})
+
+
 @app.route('/api/hrd/reloc/task', methods=['POST', 'OPTIONS'])
 def reloc_task_update_api():
     if request.method == 'OPTIONS':
