@@ -174,7 +174,12 @@ jobs:
             TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt)
             curl -fsS --max-time 30 -X POST -H 'Content-Type: application/json' -H "X-HRD-Token: $TOK" \
               -d '{"kind":"review"}' http://127.0.0.1:5000/api/hrd/reloc/run > /tmp/reloc-review.json
-            grep -q '"ok": true' /tmp/reloc-review.json
+            /opt/plan-api/bin/python - <<'PY'
+            import json
+            d = json.load(open('/tmp/reloc-review.json'))
+            assert d.get('ok') and not d.get('error'), d
+            print(json.dumps({k: d.get(k) for k in ('ok','run_id','duration_sec','skipped')}, ensure_ascii=False))
+            PY
             test -s /www/wwwroot/kid/data/reloc/digest_latest.json
             TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt)
             curl -fsS --max-time 20 -H "X-HRD-Token: $TOK" http://127.0.0.1:5000/api/hrd/reloc/health > /tmp/reloc-health.json
