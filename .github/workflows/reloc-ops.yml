@@ -52,6 +52,11 @@ jobs:
             ps -ef | grep -i '[h]ermes' | head -20
             systemctl list-units --all --no-pager | grep -i hermes
             ls -la /root/.hermes /root/.local/bin /usr/local/bin 2>/dev/null | grep -i -E 'hermes|cron|gateway'
+            echo '=== actual Hermes CLI (read-only) ==='
+            cat /root/.hermes/hermes
+            /root/.hermes/hermes --help 2>&1 | head -60
+            /root/.hermes/hermes cron --help 2>&1 | head -100
+            /root/.hermes/hermes cron list 2>&1 | head -120
             echo '=== web runtime (read-only; no config changes) ==='
             nginx -t 2>&1
             systemctl status nginx --no-pager -l 2>&1 | tail -30
