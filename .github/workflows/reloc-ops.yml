@@ -46,6 +46,18 @@ jobs:
             hermes cron --help 2>&1 | head -80
             echo '=== root crontab ==='
             crontab -l 2>/dev/null
+            echo '=== existing relay implementations ==='
+            cat /root/.hermes/scripts/kid_watchdog.sh /root/.hermes/scripts/kid_weekly_relay.sh 2>/dev/null
+            echo '=== Hermes processes / binaries ==='
+            ps -ef | grep -i '[h]ermes' | head -20
+            systemctl list-units --all --no-pager | grep -i hermes
+            ls -la /root/.hermes /root/.local/bin /usr/local/bin 2>/dev/null | grep -i -E 'hermes|cron|gateway'
+            echo '=== web runtime (read-only; no config changes) ==='
+            nginx -t 2>&1
+            systemctl status nginx --no-pager -l 2>&1 | tail -30
+            ss -tlnp 2>/dev/null | grep -E ':80 |:443 |:5000 '
+            curl -sS -o /dev/null -w 'local reloc http=%{http_code}\n' --max-time 10 http://127.0.0.1/reloc/
+            curl -ksS -o /dev/null -w 'local reloc https=%{http_code}\n' --max-time 10 https://127.0.0.1/reloc/
             echo '=== runtime versions ==='
             /opt/plan-api/bin/python --version
             systemctl is-active plan-api nginx

@@ -200,6 +200,10 @@ class RelocationWorkbenchTests(unittest.TestCase):
         self.assertTrue(result['degraded'])
         self.assertTrue(self.wb.digest()['actions'])
         self.assertTrue(self.wb.digest()['sections']['ai']['degraded'])
+        self.wb.dead_letter('ai', '2026-12-10:ai', 'simulated outage')
+        self.assertEqual(self.wb.health()['dead_letters'], 1)
+        self.wb.run('ai', force=True, producer=failed_llm)
+        self.assertEqual(self.wb.health()['dead_letters'], 0)  # 历史保留，但恢复后不再计未恢复死信
 
     def test_12_rolling_due_is_not_overdue(self):
         self.task('ROLL', due='滚动')

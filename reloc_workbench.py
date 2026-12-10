@@ -318,10 +318,11 @@ class Workbench:
                 status = 'red'
             elif level == 'yellow' and status == 'green':
                 status = 'yellow'
-        dead = json_load(meta.get('dead_letters', '[]'), [])
+        dead_all = json_load(meta.get('dead_letters', '[]'), [])
+        dead = [x for x in dead_all if not x.get('resolved_ts')]
         if dead:
             status = 'red'
-            reasons.append('死信%d条' % len(dead))
+            reasons.append('未恢复死信%d条' % len(dead))
         consistency = self.spec_consistency()
         if consistency.get('invalid_refs'):
             status = 'red' if status == 'red' else 'yellow'
@@ -339,6 +340,15 @@ class Workbench:
         self.meta_set(con, 'schema_version', SCHEMA_VERSION)
         if result in ('ok', 'degraded'):
             self.meta_set(con, 'last_run_' + kind, now)
+            # 恢复后保留死信历史但标记resolved，避免一次旧故障让健康状态永久变红。
+            dead = json_load(meta.get('dead_letters', '[]'), [])
+            changed = False
+            for item in dead:
+                if item.get('kind') == kind and not item.get('resolved_ts'):
+                    item['resolved_ts'] = now
+                    changed = True
+            if changed:
+                self.meta_set(con, 'dead_letters', dead[:20])
 
     def claim_run(self, kind, run_id, force=False):
         """Atomic DB claim prevents two workers executing the same daily run_id."""
