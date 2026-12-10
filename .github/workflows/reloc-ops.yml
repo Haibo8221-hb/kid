@@ -1,0 +1,152 @@
+name: Relocation workbench operations
+
+# Independent root-script channel. Main deploy.yml never writes /root or systemd.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Operation'
+        required: true
+        default: 'health'
+        type: choice
+        options: ['health', 'deploy', 'preflight']
+  schedule:
+    - cron: '0 22 * * *'  # 06:00 CST daily: inspect and repair before the 12:00 CST main run
+  push:
+    paths:
+      - '.github/triggers/reloc-preflight.txt'
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    if: github.event_name == 'push' || inputs.action == 'preflight'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect existing timer and Hermes alert channel (read-only)
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.ECS_HOST }}
+          port: ${{ secrets.ECS_PORT }}
+          username: ${{ secrets.ECS_USER }}
+          key: ${{ secrets.ECS_SSH_KEY }}
+          script: |
+            set +e
+            date -Is
+            echo '=== timers ==='
+            systemctl list-timers --all --no-pager | grep -E 'reloc|hermes|school'
+            echo '=== reloc unit definitions ==='
+            systemctl cat reloc-daily.service reloc-daily.timer 2>/dev/null
+            echo '=== existing root assets ==='
+            ls -la /root/reloc /root/.hermes/scripts 2>/dev/null
+            echo '=== Hermes command and cron help ==='
+            command -v hermes
+            hermes --help 2>&1 | head -50
+            hermes cron --help 2>&1 | head -80
+            echo '=== root crontab ==='
+            crontab -l 2>/dev/null
+            echo '=== runtime versions ==='
+            /opt/plan-api/bin/python --version
+            systemctl is-active plan-api nginx
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify root scripts and acceptance suite
+        run: |
+          python -m py_compile reloc_workbench.py internal/reloc-server/reloc_daily.py internal/reloc-server/reloc_watchdog.py internal/reloc-server/reloc_governance.py
+          python tests/test_reloc_workbench.py
+      - name: Upload versioned root assets to /tmp
+        env:
+          KEY: ${{ secrets.ECS_SSH_KEY }}
+        run: |
+          echo "$KEY" > "$RUNNER_TEMP/key.pem"
+          chmod 600 "$RUNNER_TEMP/key.pem"
+          scp -P ${{ secrets.ECS_PORT }} -i "$RUNNER_TEMP/key.pem" -o StrictHostKeyChecking=no \
+            reloc_workbench.py internal/reloc-server/reloc_daily.py internal/reloc-server/reloc_watchdog.py \
+            internal/reloc-server/reloc_governance.py internal/reloc-server/reloc-daily.service \
+            internal/reloc-server/reloc-daily.timer internal/reloc-server/kid_reloc_relay.sh \
+            internal/reloc-server/kid_reloc_watchdog.sh \
+            ${{ secrets.ECS_USER }}@${{ secrets.ECS_HOST }}:/tmp/
+      - name: Backup, activate, govern, run and hard-verify
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.ECS_HOST }}
+          port: ${{ secrets.ECS_PORT }}
+          username: ${{ secrets.ECS_USER }}
+          key: ${{ secrets.ECS_SSH_KEY }}
+          script: |
+            set -e
+            TS=$(date +%Y%m%d-%H%M%S)
+            BK=/root/reloc/backups/$TS
+            DB=/www/wwwroot/kid/data/reloc/tasks.db
+            mkdir -p "$BK" /root/reloc /root/.hermes/scripts
+            cp -a /root/reloc/reloc_daily.py /root/reloc/reloc_watchdog.py /root/reloc/reloc_governance.py /root/reloc/reloc_workbench.py "$BK/" 2>/dev/null || true
+            cp -a /etc/systemd/system/reloc-daily.service /etc/systemd/system/reloc-daily.timer "$BK/" 2>/dev/null || true
+            cp -a /root/.hermes/scripts/kid_reloc_relay.sh /root/.hermes/scripts/kid_reloc_watchdog.sh "$BK/" 2>/dev/null || true
+            cp -a "$DB" "$BK/tasks.db"
+            cp -a /www/wwwroot/kid/data/reloc/digest_latest.json "$BK/digest_latest.json" 2>/dev/null || true
+            rollback() {
+              echo "::error::activation failed; restoring root assets and DB from $BK"
+              cp -a "$BK"/*.py /root/reloc/ 2>/dev/null || true
+              cp -a "$BK"/reloc-daily.* /etc/systemd/system/ 2>/dev/null || true
+              cp -a "$BK"/kid_reloc_*.sh /root/.hermes/scripts/ 2>/dev/null || true
+              cp -a "$BK/tasks.db" "$DB"
+              systemctl daemon-reload
+              systemctl restart reloc-daily.timer 2>/dev/null || true
+              exit 1
+            }
+            trap rollback ERR
+            install -m 644 /tmp/reloc_workbench.py /root/reloc/reloc_workbench.py
+            install -m 755 /tmp/reloc_daily.py /tmp/reloc_watchdog.py /tmp/reloc_governance.py /root/reloc/
+            install -m 644 /tmp/reloc-daily.service /tmp/reloc-daily.timer /etc/systemd/system/
+            install -m 755 /tmp/kid_reloc_relay.sh /tmp/kid_reloc_watchdog.sh /root/.hermes/scripts/
+            grep -q 'RELOC_BRIEF_V3' /root/reloc/reloc_workbench.py
+            grep -q 'trigger_ai_via_local_api' /root/reloc/reloc_daily.py
+            grep -q 'OnCalendar=\*-\*-\* 12:00:00' /etc/systemd/system/reloc-daily.timer
+            grep -q 'digest缺失' /root/.hermes/scripts/kid_reloc_relay.sh
+            /opt/plan-api/bin/python -m py_compile /root/reloc/reloc_workbench.py /root/reloc/reloc_daily.py /root/reloc/reloc_watchdog.py
+            systemd-analyze verify /etc/systemd/system/reloc-daily.service /etc/systemd/system/reloc-daily.timer
+            /opt/plan-api/bin/python /root/reloc/reloc_governance.py --apply > /root/reloc/governance_deploy.log
+            grep -q '"rows_deleted": 0' /root/reloc/governance_deploy.log
+            systemctl daemon-reload
+            systemctl enable --now reloc-daily.timer
+            systemctl restart reloc-daily.timer
+            /opt/plan-api/bin/python /root/reloc/reloc_daily.py > /root/reloc/deploy_run.log 2>&1
+            test -s /www/wwwroot/kid/data/reloc/digest_latest.json
+            TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt)
+            curl -fsS --max-time 20 -H "X-HRD-Token: $TOK" http://127.0.0.1:5000/api/hrd/reloc/health > /tmp/reloc-health.json
+            /opt/plan-api/bin/python - <<'PY'
+            import json
+            d=json.load(open('/tmp/reloc-health.json'))
+            assert d.get('ok') and d.get('rules_version')=='3', d
+            assert all(k in d.get('sections',{}) for k in ('daily','ai','mail','review')), d.get('sections')
+            print(json.dumps({'status':d['status'],'reasons':d['reasons'],'ages_hours':d['ages_hours']},ensure_ascii=False))
+            PY
+            systemctl is-active --quiet plan-api
+            systemctl is-enabled --quiet reloc-daily.timer
+            trap - ERR
+            rm -f /tmp/reloc_workbench.py /tmp/reloc_daily.py /tmp/reloc_watchdog.py /tmp/reloc_governance.py \
+              /tmp/reloc-daily.service /tmp/reloc-daily.timer /tmp/kid_reloc_relay.sh /tmp/kid_reloc_watchdog.sh
+            echo "DEPLOY_OK backup=$BK"
+            tail -20 /root/reloc/deploy_run.log
+
+  health:
+    if: github.event_name == 'schedule' || inputs.action == 'health'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect, repair and emit deduplicated alert
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.ECS_HOST }}
+          port: ${{ secrets.ECS_PORT }}
+          username: ${{ secrets.ECS_USER }}
+          key: ${{ secrets.ECS_SSH_KEY }}
+          script: |
+            /opt/plan-api/bin/python /root/reloc/reloc_watchdog.py --repair

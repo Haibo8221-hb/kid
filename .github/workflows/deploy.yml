@@ -31,6 +31,11 @@ jobs:
       - name: HRD sync API regression
         run: python tests/test_hrd_api.py
 
+      - name: Relocation workbench v3 acceptance (18 cases + API contracts)
+        run: |
+          python tests/test_reloc_workbench.py
+          python tests/test_reloc_api_v3.py
+
       # V3 Phase C2：前端冒烟（jsdom 双页 166 断言）进 CI 门禁——
       # 历史上多个"点击无反应"bug 只有 smoke 能抓到（悬空 onclick 等）。
       - name: Setup Node (frontend smoke)
@@ -42,6 +47,7 @@ jobs:
         run: |
           npm i jsdom --no-save
           JSDOM_PATH="$PWD/node_modules/jsdom" node tools/smoke_test.cjs
+          JSDOM_PATH="$PWD/node_modules/jsdom" node tests/test_reloc_frontend.cjs
 
       # 注：需要完整测试输出时，手动跑 "Test only (debug harness)" 工作流（会推送日志到 ci-testlog 分支）
 
@@ -94,6 +100,8 @@ jobs:
           # 而 plan-api 实际从 /opt/plan-api-app 加载，必须用 runner 上的真源覆盖。
           scp -P ${{ secrets.ECS_PORT }} -i "$RUNNER_TEMP/key.pem" -o StrictHostKeyChecking=no \
             api_server.py "${{ secrets.ECS_USER }}@${{ secrets.ECS_HOST }}:/tmp/api_server.py"
+          scp -P ${{ secrets.ECS_PORT }} -i "$RUNNER_TEMP/key.pem" -o StrictHostKeyChecking=no \
+            reloc_workbench.py "${{ secrets.ECS_USER }}@${{ secrets.ECS_HOST }}:/tmp/reloc_workbench.py"
 
       - name: Fix ownership and restart backend
         uses: appleboy/ssh-action@v1.0.3
@@ -110,12 +118,19 @@ jobs:
               chown www:www "${{ secrets.SITE_ROOT }}/api_server.py"
               echo "==> site api_server.py overwritten from runner ($(grep -c 'llm_completions_proxy' "${{ secrets.SITE_ROOT }}/api_server.py" || true) bridge routes)"
             fi
+            # 搬迁台共享核心必须与后端同版本，systemd实际加载目录也要同步。
+            if [ -f /tmp/reloc_workbench.py ]; then
+              cp -f /tmp/reloc_workbench.py "${{ secrets.SITE_ROOT }}/reloc_workbench.py"
+              chown www:www "${{ secrets.SITE_ROOT }}/reloc_workbench.py"
+            fi
             # plan-api 由 systemd 从 /opt/plan-api-app/api_server.py 启动（ExecStart），
             # 与 SITE_ROOT 不是同一路径：不同步这里，所有后端代码改动都不会生效。
             if [ -d /opt/plan-api-app ]; then
               cp -f /opt/plan-api-app/api_server.py /opt/plan-api-app/api_server.py.bak-$(date +%Y%m%d-%H%M%S) 2>/dev/null || true
               cp -f "${{ secrets.SITE_ROOT }}/api_server.py" /opt/plan-api-app/api_server.py
-              chown www:www /opt/plan-api-app/api_server.py
+              cp -f /opt/plan-api-app/reloc_workbench.py /opt/plan-api-app/reloc_workbench.py.bak-$(date +%Y%m%d-%H%M%S) 2>/dev/null || true
+              cp -f "${{ secrets.SITE_ROOT }}/reloc_workbench.py" /opt/plan-api-app/reloc_workbench.py
+              chown www:www /opt/plan-api-app/api_server.py /opt/plan-api-app/reloc_workbench.py
               echo "==> synced api_server.py -> /opt/plan-api-app ($(grep -c 'llm_completions_proxy' /opt/plan-api-app/api_server.py || true) bridge routes)"
             fi
             # 硬校验：历史上多次出现「日志说覆盖成功、实际线上仍是旧文件」，
@@ -123,6 +138,11 @@ jobs:
             for F in "${{ secrets.SITE_ROOT }}/api_server.py" /opt/plan-api-app/api_server.py; do
               grep -q 'llm_completions_proxy' "$F" || { echo "FATAL: $F 缺少 llm_completions_proxy，后端未更新"; exit 1; }
               grep -q "'/api/llm/model'" "$F" || { echo "FATAL: $F 缺少 /api/llm/model 路由"; exit 1; }
+              grep -q "'/api/hrd/reloc/health'" "$F" || { echo "FATAL: $F 缺少搬迁台health路由"; exit 1; }
+              md5sum "$F"
+            done
+            for F in "${{ secrets.SITE_ROOT }}/reloc_workbench.py" /opt/plan-api-app/reloc_workbench.py; do
+              grep -q 'RELOC_BRIEF_V3' "$F" || { echo "FATAL: $F 搬迁核心未更新"; exit 1; }
               md5sum "$F"
             done
             # 退役过时的 api-guard.timer：它按已删除的 SCHOOL_BOARD_SNAPSHOT 标记判定，
@@ -130,8 +150,10 @@ jobs:
             systemctl stop api-guard.timer 2>/dev/null || true
             systemctl disable api-guard.timer 2>/dev/null || true
             echo "==> api-guard.timer 已停用（旧版 schoolboard 快照守卫）"
-            rm -f /tmp/api_server.py
+            rm -f /tmp/api_server.py /tmp/reloc_workbench.py
             systemctl restart plan-api
+            sleep 2
+            systemctl is-active --quiet plan-api || { echo "FATAL: plan-api重启后未active"; exit 1; }
             echo "==> deploy done"
 
       # ── HRD 工作台页面部署（2026-11-24）────────────────────────────────
@@ -350,13 +372,13 @@ jobs:
           chmod 600 "$RUNNER_TEMP/key.pem"
           ssh -p ${{ secrets.ECS_PORT }} -i "$RUNNER_TEMP/key.pem" -o StrictHostKeyChecking=no \
             ${{ secrets.ECS_USER }}@${{ secrets.ECS_HOST }} \
-            "mkdir -p /var/www/plan/reloc"
+            "mkdir -p /var/www/plan/reloc; if [ -f /var/www/plan/reloc/index.html ]; then cp -a /var/www/plan/reloc/index.html /var/www/plan/reloc/index.html.bak-\$(date +%Y%m%d-%H%M%S); fi"
           rsync -az \
             -e "ssh -p ${{ secrets.ECS_PORT }} -i $RUNNER_TEMP/key.pem -o StrictHostKeyChecking=no" \
             ./reloc/ ${{ secrets.ECS_USER }}@${{ secrets.ECS_HOST }}:/var/www/plan/reloc/
           ssh -p ${{ secrets.ECS_PORT }} -i "$RUNNER_TEMP/key.pem" -o StrictHostKeyChecking=no \
             ${{ secrets.ECS_USER }}@${{ secrets.ECS_HOST }} \
-            "chown -R www:www /var/www/plan/reloc; test -s /var/www/plan/reloc/index.html && grep -c requestSync /var/www/plan/reloc/index.html"
+            "chown -R www:www /var/www/plan/reloc; test -s /var/www/plan/reloc/index.html && grep -c requestSync /var/www/plan/reloc/index.html && grep -c healthBlock /var/www/plan/reloc/index.html"
 
       # ── 学习目标工作台（Diya）：独立目录部署 + 首次注入目标数据 ──────
       # 页面部署到 /var/www/plan/goals/（与主站平级的独立目录，不污染主站文件）

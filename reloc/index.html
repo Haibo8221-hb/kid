@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>迪拜搬迁台 · Dubai Relocation · 规范 v2</title>
+<title>迪拜搬迁台 · Dubai Relocation · 双轨规范 v3</title>
 <style>
 :root{--bg:#f4f6fa;--surface:#fff;--tx:#1a1d28;--tx2:#5b6474;--tx3:#8a93a5;--line:#e3e8f0;
 --blue:#3f7dff;--green:#10b981;--amber:#d97706;--red:#dc2626;--violet:#7c3aed}
@@ -86,6 +86,19 @@ table.cmp td,table.cmp th{padding:5px 8px}
 .needbox .t{font-weight:700;color:#b45309;font-size:13.5px}
 .needbox ol{margin:6px 0 0 18px;font-size:13px}
 .needbox li{margin:3px 0;line-height:1.6}
+/* v3 决策工作台 */
+.healthbar{border-radius:12px;padding:11px 14px;margin-top:12px;border:1px solid var(--line);background:var(--surface);font-size:13px}
+.healthbar.h-green{border-left:4px solid var(--green)}.healthbar.h-yellow{border-left:4px solid var(--amber);background:#fffbeb}.healthbar.h-red{border-left:4px solid var(--red);background:#fef2f2}
+.healthseg{display:inline-block;margin:3px 10px 3px 0;color:var(--tx2)}
+.decision{border:1px solid #fde68a;background:#fffbeb;border-radius:12px;padding:12px 14px;margin-top:9px}
+.decision.red{border-color:#fecaca;background:#fef2f2}.decision h4{font-size:15px;margin:4px 0}.decision .meta{font-size:12.5px;color:var(--tx2)}
+.decision .actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.decision .why{font-size:13px;margin-top:4px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.scheme{border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+.scheme h4{font-size:15px}.scheme .score{font-size:25px;font-weight:750;color:var(--blue)}.scheme .fact{font-size:12.5px;border-top:1px dashed var(--line);padding:5px 0}
+.missing{color:var(--amber);font-size:12px}.weights{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px}.weights input{width:52px;padding:4px;border:1px solid var(--line);border-radius:6px}
+.mail{border-top:1px solid var(--line);padding:9px 0;font-size:13px}.mail .subject{font-weight:650}.notice{padding:8px 11px;border-radius:9px;background:#eff6ff;color:#1d4ed8;font-size:12.5px;margin-top:8px}
+.kpis{display:flex;gap:14px;flex-wrap:wrap}.kpis b{font-size:20px;display:block}.kpis span{font-size:12px;color:var(--tx3)}
+@media(max-width:850px){.grid3{grid-template-columns:1fr}.card{padding:14px}.decision .actions .btn{flex:1}}
 
 /* 自循环状态条 */
 #pulse{position:fixed;right:16px;bottom:16px;z-index:8;background:var(--surface);border:1px solid var(--line);
@@ -113,9 +126,11 @@ var VER_KEY='reloc-version';
 function loadDraft(){ try{ return localStorage.getItem(DRAFT_KEY)||''; }catch(e){ return ''; } }
 function saveDraft(v){ try{ if(v) localStorage.setItem(DRAFT_KEY,v); else localStorage.removeItem(DRAFT_KEY); }catch(e){} }
 function clearDraft(){ state.draft=''; saveDraft(''); }
-var state={data:null,findings:[],phase:'ALL',autorun:true,ingesting:false,
-           ver:'',updated:'',booting:false,lastAutoAt:0,rphase:'ALL',draft:loadDraft(),bootPending:false,lastSyncAt:0};
-var AUTO_MS=30*60*1000;
+var state={data:null,findings:[],phase:'ALL',autorun:false,ingesting:false,
+           ver:'',updated:'',booting:false,lastAutoAt:0,rphase:'ALL',draft:loadDraft(),bootPending:false,lastSyncAt:0,
+           health:null,decisions:null,housing:null,schools:[],stale:null,timebox:null,governance:null,
+           weights:{commute:30,school:30,cost:25,life:15}};
+var AUTO_MS=6*60*60*1000;  /* 服务端为主；浏览器辅助默认关闭，开启后也至多6小时一次 */
 var VISIBLE_SYNC_GAP=60000;   /* 切回页面时的同步节流：距上次同步不足 60 秒不请求 */
 var _autoTimer=null;
 
@@ -173,6 +188,14 @@ async function boot(silent){
       var r2=await api('/api/hrd/reloc/findings');
       var d2=await r2.json(); state.findings=(d2.findings||[]);
     }catch(e){}
+    /* v3 扩展并行加载；任一模块失败不拖垮既有周报和任务图 */
+    var qs='commute='+state.weights.commute+'&school='+state.weights.school+'&cost='+state.weights.cost+'&life='+state.weights.life;
+    var ext={health:'/api/hrd/reloc/health',decisions:'/api/hrd/reloc/decisions',
+      housing:'/api/hrd/reloc/housing/compare?'+qs,schools:'/api/hrd/reloc/schools/matrix',
+      stale:'/api/hrd/reloc/findings/stale',timebox:'/api/hrd/reloc/timebox',governance:'/api/hrd/reloc/governance'};
+    await Promise.all(Object.keys(ext).map(async function(k){
+      try{var rr=await api(ext[k]);var dd=await rr.json();if(rr.ok&&dd.ok!==false)state[k]=(k==='schools'?dd.schools:dd);}catch(e){}
+    }));
     render();
     state.lastSyncAt=Date.now();
     /* 版本号写本地供其他标签页 storage 事件感知；值未变不写，避免回声 */
@@ -211,6 +234,126 @@ function badge(cls,txt){ return '<span class="badge b-'+cls+'">'+esc(txt)+'</spa
 function stBadge(s){ return badge(s,{todo:'待启动',research:'研究中',waiting_on:'等待外部',blocked:'受阻',doing:'进行中',done:'已完成',dropped:'放弃'}[s]||s); }
 function riskBadge(r){ return r==='high'?badge('high','高风险'):r==='med'?badge('med','中'):badge('low','低'); }
 
+/* ── v3：健康 / 决策首屏 / 选址 / 邮件 / 复核 / 时间盒 ── */
+function healthBlock(){
+  var h=state.health||{}, status=h.status||'yellow', names={daily:'日循环',ai:'AI',mail:'邮件',review:'周反审'};
+  var segs=(h.sections||{}), ages=h.ages_hours||{};
+  var segHtml=Object.keys(names).map(function(k){var s=segs[k]||{};return '<span class="healthseg">'+names[k]+'：<b>'+(ages[k]==null?'无记录':ages[k]+'h')+'</b> · '+esc(s.by||'未运行')+'</span>';}).join('');
+  var reasons=(h.reasons||[]).map(function(x){return '<div>· '+esc(x)+'</div>';}).join('');
+  return '<div class="healthbar h-'+esc(status)+'"><div class="tool"><div><b>系统健康 '+String(status).toUpperCase()+'</b> · 双轨规范 v3 · 死信 '+(h.dead_letters||0)+' 条</div>'+
+    '<div><button class="btn" onclick="runSegment(\'daily\')">立即日循环</button> <button class="btn" onclick="runSegment(\'mail\')">解析邮件</button></div></div>'+
+    '<div style="margin-top:5px">'+segHtml+'</div>'+reasons+
+    '<div class="muted">服务端每日 12:00 CST 主跑；失败每天最多告警1次，连续3天升级邮件。浏览器只作手动补充。</div></div>';
+}
+async function runSegment(kind){
+  toast('正在执行 '+kind+'，请稍候');pulse(kind+' 运行中','busy');
+  try{
+    var path=kind==='mail'?'/api/hrd/reloc/mail/parse':'/api/hrd/reloc/run';
+    var body=kind==='mail'?{force:true,llm:true}:{kind:kind,force:true};
+    var r=await api(path,{method:'POST',body:JSON.stringify(body)}),d=await r.json();
+    if(!r.ok||!d.ok)throw new Error(d.error||('HTTP '+r.status));
+    toast(kind+' 已完成'+(d.degraded?'（降级）':''));await boot(true);
+  }catch(e){toast('运行失败：'+e.message);}finally{pulse('已同步');}
+}
+function decisionBlock(){
+  var d=state.decisions||{}, items=d.items||[], c=d.counts||{};
+  var labels={cliff:'5天悬崖',red_line:'人工闸门',payment:'付款红线',blocked:'受阻',leverage:'高杠杆逾期'};
+  var body=items.map(function(x){
+    var cats=(x.categories||[]).map(function(k){return badge(k==='payment'||k==='leverage'?'high':'med',labels[k]||k);}).join(' ');
+    return '<div class="decision'+(x.red_line?' red':'')+'"><div class="tool"><div>'+cats+'</div><span class="tid">'+esc(x.id)+'</span></div>'+
+      '<h4>'+esc(x.title)+'</h4><div class="meta">截止 '+esc(x.due||'—')+' · 负责 '+esc(x.owner||'—')+' · 下游影响 '+(x.downstream||0)+' 项</div>'+
+      '<div class="why"><b>建议：</b>'+esc(x.recommend)+'<br>'+esc(x.why)+'</div>'+
+      '<div class="actions"><button class="btn btn-pri" onclick="ackConfirm(this)" data-id="'+esc(x.id)+'" data-item="'+esc(x.item)+'">确认 · 销账</button>'+
+      '<button class="btn" onclick="postponeDecision(this)" data-id="'+esc(x.id)+'" data-due="'+esc(x.due)+'">延后</button>'+
+      '<button class="btn" onclick="closeDecision(this)" data-id="'+esc(x.id)+'" data-red="'+(x.red_line?1:0)+'">线下已完成 · 关闭</button></div></div>';
+  }).join('')||'<div class="notice">今天没有需要你处理的悬崖、红线或阻塞事项。</div>';
+  return '<div class="card"><div class="tool"><h3>今天要你定的事 <span class="muted">首屏最多8项 · 共 '+(d.total||0)+' 项</span></h3>'+
+    '<span class="muted">悬崖 '+(c.cliff||0)+' · 闸门 '+(c.red_line||0)+' · 付款 '+(c.payment||0)+' · 阻塞 '+(c.blocked||0)+'</span></div>'+
+    '<div class="muted">“销账”只表示已知悉/已确认；付款、签字、交证件、锁位仍需你在线下亲自执行。</div>'+body+'</div>';
+}
+async function postponeDecision(btn){
+  var id=btn.getAttribute('data-id'),old=btn.getAttribute('data-due'),next='';
+  try{var x=new Date(old+'T12:00:00');x.setDate(x.getDate()+7);next=x.toISOString().slice(0,10);}catch(e){next=old;}
+  var due=prompt('请输入 '+id+' 的新截止日期（YYYY-MM-DD）',next);if(!due)return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(due)){toast('日期格式不正确');return;}
+  try{var r=await api('/api/hrd/reloc/task',{method:'POST',body:JSON.stringify({id:id,due:due})}),d=await r.json();if(!d.ok)throw new Error(d.error);toast(id+' 已延至 '+due);await boot(true);}catch(e){toast('改期失败：'+e.message);}
+}
+async function closeDecision(btn){
+  var id=btn.getAttribute('data-id'),red=btn.getAttribute('data-red')==='1';
+  var msg=red?'仅在你已经线下完成该事项时继续。系统不会代付款、代签字或代交证件。确认关闭 '+id+'？':'确认 '+id+' 已实际完成？';
+  if(!confirm(msg))return;
+  try{var r=await api('/api/hrd/reloc/task',{method:'POST',body:JSON.stringify({id:id,status:'done',confirm:true})}),d=await r.json();if(!d.ok)throw new Error(d.error);toast(id+' 已关闭');await boot(true);}catch(e){toast('关闭失败：'+e.message);}
+}
+function housingBlock(){
+  var h=state.housing||{}, schemes=h.schemes||[];
+  var facts=[['annual_rent','年租金'],['school_commute','到校通勤'],['work_commute','到Bay Gate Tower'],['fs1','FS1覆盖'],['nursery','nursery步行'],['life','公园/生活圈'],['school_fee','学费']];
+  var cards=schemes.map(function(s){
+    return '<div class="scheme"><h4>'+esc(s.label)+'</h4><div class="score">'+(s.score==null?'未核实':s.score)+'</div>'+
+      '<div class="muted">信息覆盖 '+(s.coverage||0)+'%'+(s.partial?' · 部分评分':'')+'</div>'+
+      facts.map(function(f){return '<div class="fact"><b>'+f[1]+'</b><br>'+esc((s.facts||{})[f[0]]||'未核实')+'</div>';}).join('')+
+      '<div class="missing">待补：'+esc((s.missing||[]).join('、')||'无')+'</div><div class="src">证据：'+esc(s.evidence)+'</div>'+
+      '<button class="btn" style="margin-top:8px" onclick="lockHousing(this)" data-scheme="'+esc(s.scheme)+'">人工锁定此方案</button></div>';
+  }).join('');
+  var w=h.weights||state.weights;
+  return '<div class="card"><h3>选址决策矩阵 <span class="muted">同口径比较 · 缺项不按0分</span></h3>'+
+    '<div class="weights">权重：通勤<input id="w-commute" type="number" value="'+esc(w.commute)+'"> 学校<input id="w-school" type="number" value="'+esc(w.school)+'"> 成本<input id="w-cost" type="number" value="'+esc(w.cost)+'"> 生活<input id="w-life" type="number" value="'+esc(w.life)+'"><button class="btn" onclick="applyWeights()">重算</button></div>'+
+    '<div class="notice">'+esc(h.warning||'')+' 权重±10%敏感性：'+(h.unstable?'<b>排名会翻转，结论不稳，需实地。</b>':'当前排名未翻转')+'；前两名差 '+esc(h.top_gap==null?'—':h.top_gap)+' 分。</div>'+
+    '<div class="grid3" style="margin-top:10px">'+cards+'</div>'+
+    (h.locked?'<div class="notice">已锁定：<b>'+esc(h.locked.scheme)+'</b> · '+esc(h.locked.locked_at)+'；后续动作已回写相关任务备注。</div>':'')+'</div>';
+}
+async function applyWeights(){
+  ['commute','school','cost','life'].forEach(function(k){state.weights[k]=Number(document.getElementById('w-'+k).value)||0;});
+  try{var q='commute='+state.weights.commute+'&school='+state.weights.school+'&cost='+state.weights.cost+'&life='+state.weights.life;
+    var r=await api('/api/hrd/reloc/housing/compare?'+q),d=await r.json();if(!d.ok)throw new Error(d.error);state.housing=d;render();toast('评分与敏感性已重算');}catch(e){toast('重算失败：'+e.message);}
+}
+async function lockHousing(btn){
+  var scheme=btn.getAttribute('data-scheme');
+  if(!confirm('选址会回写任务备注并生成Ejari/DIS地址/家属签/nursery后续动作。不会签约或付款。确认锁定 '+scheme+'？'))return;
+  try{var r=await api('/api/hrd/reloc/housing/lock',{method:'POST',body:JSON.stringify({scheme:scheme,confirm:true})}),d=await r.json();if(!d.ok)throw new Error(d.error);toast('已锁定 '+scheme);await boot(true);}catch(e){toast('锁定失败：'+e.message);}
+}
+function schoolBlock(){
+  var rows=(state.schools||[]).map(function(s){return '<tr><td><b>'+esc(s.school)+'</b><div class="muted">'+esc(s.stage)+'</div></td><td>'+esc(s.status)+'</td><td>'+esc(s.fee||'未核实')+'</td><td>'+esc(s.next)+'</td><td>'+esc(s.evidence)+'<div class="muted">'+esc(s.evidence_date)+'</div></td></tr>';}).join('');
+  var mail=((state.data||{}).digest||{}).mail||{}, suggestions=mail.suggestions||[];
+  var pending=suggestions.filter(function(x){return x.status==='pending'&&x.category==='学校正式回复';}).slice(0,6);
+  var mailHtml=pending.map(function(x){return '<div class="mail"><div class="subject">'+esc(x.school)+' · '+esc(x.signal||'其他')+'</div><div>'+esc(x.subject)+'</div><div class="muted">'+esc(x.action||'仅记录')+' · '+esc(x.received)+'</div>'+
+    '<button class="btn" onclick="applyMail(this)" data-id="'+esc(x.id)+'">采纳到学校矩阵</button></div>';}).join('')||'<div class="muted">暂无待采纳的学校正式回复；营销/自动回复不会进入采纳队列。</div>';
+  return '<div class="card"><div class="tool"><h3>学校矩阵与邮件建议</h3><button class="btn" onclick="runSegment(\'mail\')">重新解析（只产建议）</button></div>'+
+    '<div style="overflow-x:auto"><table><tr><th>学校/阶段</th><th>状态</th><th>费用</th><th>下一步</th><th>证据/日期</th></tr>'+rows+'</table></div>'+
+    '<div class="sec-title">待采纳邮件建议 · '+(mail.pending||0)+' 条（未采纳不改任务）</div>'+mailHtml+'</div>';
+}
+async function applyMail(btn){
+  var id=btn.getAttribute('data-id');if(!confirm('只更新学校矩阵，不改任务状态、不对外发邮件。确认采纳 '+id+'？'))return;
+  try{var r=await api('/api/hrd/reloc/mail/apply',{method:'POST',body:JSON.stringify({id:id,confirm:true})}),d=await r.json();if(!d.ok)throw new Error(d.error);toast('建议已采纳');await boot(true);}catch(e){toast('采纳失败：'+e.message);}
+}
+function staleBlock(){
+  var s=state.stale||{}, queue=s.queue||[];
+  var body=queue.map(function(f){return '<div class="decision"><div class="tool"><b>['+esc(f.priority)+'] '+esc(f.topic)+'</b><span class="tid">#'+f.id+'</span></div>'+
+    '<div class="meta">'+esc(f.task_id)+' · 上次复核 '+esc(f.checked)+' · 已 '+f.age_days+' 天 · 置信 '+esc(f.confidence)+'</div>'+
+    '<div class="actions"><button class="btn" onclick="recheckFinding(this)" data-id="'+f.id+'" data-mode="checked">已人工复核</button><button class="btn" onclick="recheckFinding(this)" data-id="'+f.id+'" data-mode="research">需重新检索</button></div></div>';}).join('')||'<div class="notice">没有超过14天未复核的结论。</div>';
+  return '<div class="card"><h3>结论复核队列 <span class="muted">'+esc(s.stale_count||0)+' 条过期 · 每日优先3条</span></h3><div class="muted">顺序：金额 → 法规/签证 → 学校 → 其他。标记复核会写回checked；需重查只生成Researcher请求。</div>'+body+'</div>';
+}
+async function recheckFinding(btn){
+  var id=btn.getAttribute('data-id'),mode=btn.getAttribute('data-mode');
+  if(mode==='research'&&!confirm('生成重新检索请求？旧结论会保留为历史，不会直接用于预算。'))return;
+  try{var r=await api('/api/hrd/reloc/findings/recheck',{method:'POST',body:JSON.stringify({id:Number(id),mode:mode})}),d=await r.json();if(!d.ok)throw new Error(d.error);toast(mode==='checked'?'已标记复核':'已生成重查请求');await boot(true);}catch(e){toast('操作失败：'+e.message);}
+}
+function timeboxBlock(){
+  var t=state.timebox||{};
+  return '<div class="card"><div class="tool"><h3>搬迁时间盒</h3><button class="btn" onclick="protectTimebox()">为Top1生成90分钟保护块</button></div>'+
+    '<div class="kpis"><div><b>'+(t.linked_rate||0)+'%</b><span>近7天挂接率（目标80%）</span></div><div><b>'+Math.round((t.actual_min||0)/60*10)/10+'h</b><span>实际投入</span></div><div><b>'+Math.round((t.planned_min||0)/60*10)/10+'h</b><span>计划投入</span></div><div><b>'+(t.meeting_min||0)+'min</b><span>会议另计</span></div></div>'+
+    '<div class="muted">保护块按当天决策首屏Top1幂等生成，不自动关闭任务；会议类时间盒单独归类。</div></div>';
+}
+async function protectTimebox(){
+  try{var r=await api('/api/hrd/reloc/timebox',{method:'POST',body:JSON.stringify({})}),d=await r.json();if(!d.ok)throw new Error(d.error);toast(d.skipped?'今日保护块已存在':'已生成 '+d.slot+' 的90分钟保护块');await boot(true);}catch(e){toast('生成失败：'+e.message);}
+}
+function governanceBlock(){
+  var g=state.governance||{};
+  return '<div class="card"><details><summary>数据治理与规范一致性 · '+(g.missing_phase||[]).length+' 项缺phase · '+(g.status_note_mismatches||[]).length+' 项状态备注待核</summary>'+
+    '<div class="notice">只合并语义完全重复项；上下游或不同流程只建立关联。批量治理前自动备份数据库并保存before/after diff，不删除行。</div>'+
+    '<div class="sec-title">双轨任务处置</div>'+(g.duplicates||[]).map(function(x){return '<div class="cncl">· '+esc(x.primary)+' ↔ '+esc(x.secondary)+'：'+esc(x.reason)+'（'+(x.action==='merge'?'合并':'关联保留')+'）</div>';}).join('')+
+    '<div class="sec-title">孤儿依赖</div><div class="muted">'+esc(JSON.stringify(g.orphan_dependencies||[]))+'</div></details></div>';
+}
+
 /* ── 周报：三段式（≤15行精神：先结论后依据） ── */
 function weeklyBlock(d){
   var dg=d.digest||{};
@@ -229,14 +372,13 @@ function weeklyBlock(d){
       '<button class="btn" onclick="ackConfirm(this)" data-id="'+esc(c.id||'')+'" data-item="'+esc(c.item||'')+'">已确认 · 销账</button></div></div>';
   }).join('')||'<div class="muted">· 本周无需确认</div>';
   var cnclHtml=cncl.map(function(x){return '<div class="cncl">· '+esc(x)+'</div>';}).join('');
-  var g=d.gate||dg.gate||{}, f=d.family||dg.family||{};
-  var gHtml='<div class="cncl">· 工作签闸门 GATE-01：'+(g.issued?'<span class="rep">已下发</span>':'<span class="badge b-waiting_on">待确认（每周五问一次）</span>')+'</div>';
-  var fHtml='<div class="cncl">· 家属签 FAM-01：'+esc(f.stage||'材料齐备')+'（材料齐备→递交→获批）</div>';
+  var streams=dg.streams||{};
+  var streamHtml=Object.keys(streams).map(function(k){var s=streams[k]||{};var next=(s.next||[])[0]||{};return '<div class="cncl">· '+esc(s.label||k)+'：开放 '+(s.open||0)+' 项'+(next.id?'｜下一项 '+esc(next.id)+' '+esc(next.due||''):'')+'</div>';}).join('');
   var cp=(dg.critical_path||[]).map(function(x){return badge(x.risk==='high'?'high':x.risk==='med'?'med':'low',x.id+' '+x.status);}).join(' ')||'<span class="muted">无</span>';
-  return '<div class="card"><h3>本周汇总 <span class="muted" style="font-weight:400;font-size:12px">版本 '+esc(state.ver||'—')+' · 规范 v2</span></h3>'+
-    '<div class="sec-title">① 已完成（自动）</div>'+doneHtml+
+  return '<div class="card"><h3>六主线汇报 <span class="muted" style="font-weight:400;font-size:12px">版本 '+esc(state.ver||'—')+' · 双轨规范 v3</span></h3>'+
+    '<div class="sec-title">① 已完成/下一步（自动）</div>'+doneHtml+
     '<div class="sec-title">② 需你确认（'+confs.length+'/3）</div>'+confHtml+
-    '<div class="sec-title">③ 关键路径倒计时与风险</div>'+cnclHtml+gHtml+fHtml+
+    '<div class="sec-title">③ 六主线与关键风险</div>'+cnclHtml+streamHtml+
     '<div class="muted" style="margin-top:6px">关键路径：'+cp+'</div>'+
     (dg.note?'<div class="muted" style="margin-top:6px">'+esc(dg.note)+'</div>':'')+
     '</div>';
@@ -437,9 +579,16 @@ function render(){
     '<div class="tool"><div><h1>迪拜搬迁台</h1><div class="sub">伊斯坦布尔 → 迪拜 · '+esc(m.arrival_anchor||'')+
     ' · 数据版本 '+esc(state.ver||'—')+' · 更新 '+esc(state.updated.slice(0,16).replace('T',' '))+'</div></div>'+
     '<div><button class="btn" onclick="boot()">刷新</button></div></div>')+
+   healthBlock()+
+   decisionBlock()+
+   housingBlock()+
+   schoolBlock()+
+   staleBlock()+
+   timeboxBlock()+
    weeklyBlock(d)+
-   '<div class="card"><h3>AI 入库 · 自循环</h3>'+
-    '<div class="muted">按行为规范 v2 分析 6 条主线与已核实结论，产出周报三段，自动写回并递增版本（事件触发同步：AI 入库 / 状态变更 / 确认销账 / 切回页面 / 手动刷新；每 '+AUTO_MS/60000+' 分钟自动分析）。信息搜集/比价/清单/草稿/催办/排期/预警全部自动；仅付款·签字·交证件·偏好取舍·信息缺失五类需你确认。</div>'+
+   governanceBlock()+
+   '<div class="card"><h3>AI 入库 · 服务端主循环 + 浏览器补充</h3>'+
+    '<div class="muted">按双轨规范 v3 分析真实任务与已核实结论。服务端每日12:00 CST自动运行，浏览器辅助默认关闭；开启后至多6小时补充一次。信息搜集/比价/清单/草稿/催办/排期/预警自动；仅付款·签字·交证件·偏好取舍·信息缺失五类需你确认。</div>'+
     '<div class="muted" style="margin-top:10px">录入新线索（可选）：政策变化、签证/住房进展、学校反馈——AI 一并分析，金额会保留原币种并附折算。</div>'+
     '<textarea id="ingestInput" placeholder="例：11/14 学校回复：Latin 已换成 Classical Civilisation；房租 AED 95,000/年（≈¥18.6万，11/15 查）…" oninput="onDraftInput(this)"></textarea>'+
     '<div class="chips"><button class="btn btn-pri" id="ingestBtn" onclick="runIngest(true)"'+(state.ingesting?' disabled':'')+'>'+
@@ -447,9 +596,9 @@ function render(){
       '<button class="btn" onclick="toggleAuto()">'+(state.autorun?'暂停自动循环':'恢复自动循环')+'</button></div>'+
     '<div class="muted" id="ingestMsg">'+esc(m.last_ingest_by==='reloc-ai-ingest'?('最近由 AI 于 '+String(m.last_ingest||'').slice(5,16).replace('T',' ')+' 更新'):'尚未执行 AI 入库')+'</div></div>'+
    researchBlock(state.findings)+
-   '<div class="card"><h3>主线任务图（'+d.tasks.length+' 项 · 6 条主线）</h3><div class="chips">'+chips+'</div>'+
+   '<div class="card"><h3>执行任务图（'+d.tasks.length+' 项 · 对外映射6条主线）</h3><div class="chips">'+chips+'</div>'+
     '<div style="overflow-x:auto"><table><tr><th>ID</th><th>里程碑</th><th>负责</th><th>截止/前置</th><th>状态</th><th>改状态</th></tr>'+rows+'</table></div>'+
-    '<div class="muted" style="margin-top:10px">跟踪粒度：工作签由公司办、只留 GATE-01 一个下发状态；家属签只记三状态；4 类主事项只保留里程碑。红线：签字/付款/交证件永远人工确认。</div></div>';
+    '<div class="muted" style="margin-top:10px">双轨口径：这里保留真实细粒度任务供执行，上方六主线只用于汇报；不再引用不存在的GATE-01/FAM-01。红线：签字/付款/交证件/锁位/政府提交/对外发邮件永远人工。</div></div>';
   var _new=document.getElementById('ingestInput');
   if(_new&&state.draft){ _new.value=state.draft; saveDraft(state.draft); }
   if(_new&&_focused){ try{ _new.focus(); if(_pos!=null)_new.setSelectionRange(_pos,_pos); }catch(e){} }
@@ -457,7 +606,14 @@ function render(){
 function onDraftInput(el){ state.draft=el.value; saveDraft(state.draft); }
 function setPhase(p){ state.phase=p; render(); }
 async function setSt(id,s){
-  var r=await api('/api/hrd/reloc/task',{method:'POST',body:JSON.stringify({id:id,status:s})});
+  var confirmed=false;
+  if(s==='done'){
+    var t=(state.data.tasks||[]).find(function(x){return x.id===id;})||{};
+    var red=!!t.human_gate||/付款|付费|押金|锁位|签字|合同|交证件|red_line/i.test(String(t.title||'')+String(t.notes||''));
+    if(red&&!confirm('该事项含人工红线。仅在真实线下工作已完成后关闭；系统不会代执行。继续？')){render();return;}
+    confirmed=true;
+  }
+  var r=await api('/api/hrd/reloc/task',{method:'POST',body:JSON.stringify({id:id,status:s,confirm:confirmed})});
   var d=await r.json();
   if(d.ok){ var t=state.data.tasks.find(function(x){return x.id===id;}); if(t) t.status=s; render(); toast('已更新 '+id); }
   else alert('更新失败：'+(d.error||''));

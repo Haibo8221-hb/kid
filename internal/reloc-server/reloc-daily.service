@@ -1,5 +1,5 @@
 [Unit]
-Description=Relocation Agent weekly loop (Monday 07:00 Istanbul) rules-v2
+Description=Relocation Agent server orchestrator (daily 07:00 Istanbul) rules-v3
 
 [Service]
 Type=oneshot
