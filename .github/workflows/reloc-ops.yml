@@ -64,6 +64,27 @@ jobs:
             for F in /root/.hermes/cron/*.json /root/.hermes/cron/*/*.json; do
               if [ -f "$F" ]; then echo "--- $F"; head -120 "$F"; fi
             done
+            echo '=== relocation API runtime probe (read-only) ==='
+            systemctl show plan-api -p ExecStart --no-pager 2>/dev/null
+            ps -ef | grep -E '[g]unicorn|[a]pi_server' | head -20
+            for F in /www/wwwroot/kid/api_server.py /opt/plan-api-app/api_server.py; do
+              if [ -f "$F" ]; then
+                echo "--- $F"
+                md5sum "$F"
+                echo "health_route=$(grep -c "'/api/hrd/reloc/health'" "$F" 2>/dev/null || true)"
+                echo "school_snapshot=$(grep -c 'SCHOOL_BOARD_SNAPSHOT' "$F" 2>/dev/null || true)"
+              fi
+            done
+            echo "api_guard_timer_active=$(systemctl is-active api-guard.timer 2>/dev/null || true)"
+            echo "api_guard_timer_enabled=$(systemctl is-enabled api-guard.timer 2>/dev/null || true)"
+            tail -30 /root/reloc/api_guard.log 2>/dev/null || true
+            TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt 2>/dev/null || true)
+            for P in /api/hrd/state /api/hrd/reloc/health /api/hrd/reloc/decisions; do
+              code=$(curl -s -o /tmp/reloc-probe.out -w '%{http_code}' --max-time 10 -H "X-HRD-Token: $TOK" "http://127.0.0.1:5000$P" 2>/dev/null || true)
+              echo "PROBE $P -> $code"
+              head -c 240 /tmp/reloc-probe.out 2>/dev/null || true
+              echo
+            done
             echo '=== web runtime (read-only; no config changes) ==='
             nginx -t 2>&1
             systemctl status nginx --no-pager -l 2>&1 | tail -30
@@ -173,6 +194,14 @@ jobs:
             assert job['schedule']['expr']=='10 6 * * *' and job['origin']['platform']=='weixin', job
             print(json.dumps(result,ensure_ascii=False))
             PY
+            echo "==> delayed anti-rollback verification (210s, > api-guard cron interval)"
+            sleep 210
+            TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt)
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H "X-HRD-Token: $TOK" http://127.0.0.1:5000/api/hrd/reloc/health || true)
+            [ "$code" = "200" ] || { echo "FATAL: delayed health probe=$code"; exit 1; }
+            grep -q "'/api/hrd/reloc/health'" /opt/plan-api-app/api_server.py
+            if crontab -l 2>/dev/null | grep -q 'api_guard.sh'; then echo "FATAL: api-guard cron reappeared"; exit 1; fi
+            echo "==> delayed health probe=200, api-guard cron absent"
             trap - ERR
             rm -f /tmp/reloc_workbench.py /tmp/reloc_daily.py /tmp/reloc_watchdog.py /tmp/reloc_governance.py /tmp/reloc_hermes_job.py \
               /tmp/reloc-daily.service /tmp/reloc-daily.timer /tmp/kid_reloc_relay.sh /tmp/kid_reloc_watchdog.sh
