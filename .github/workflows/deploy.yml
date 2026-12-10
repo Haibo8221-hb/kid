@@ -31,10 +31,11 @@ jobs:
       - name: HRD sync API regression
         run: python tests/test_hrd_api.py
 
-      - name: Relocation workbench v3 acceptance (18 cases + API contracts)
+      - name: Relocation workbench v3 acceptance (18 core cases + API + Hermes)
         run: |
           python tests/test_reloc_workbench.py
           python tests/test_reloc_api_v3.py
+          python tests/test_reloc_hermes_job.py
 
       # V3 Phase C2：前端冒烟（jsdom 双页 166 断言）进 CI 门禁——
       # 历史上多个"点击无反应"bug 只有 smoke 能抓到（悬空 onclick 等）。

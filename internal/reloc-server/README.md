@@ -8,7 +8,7 @@
 - **对外六主线 / 对内真实任务图**：页面保留 62 项细粒度执行数据，汇报映射工作签、家属签、住房、用车、孩子教育、文件签署；不再引用数据库里不存在的 `GATE-01/FAM-01`。
 - **单一写入核心**：仓库根 `reloc_workbench.py` 是 Flask 与 root 定时器共用真源；digest 按 daily/ai/review/mail 分段，文件锁 + 原子写 + `.bak`，禁止旧脚本整份覆盖。
 - **服务端主触发**：`reloc-daily.timer` 每日 12:00 CST 执行 daily、mail，周日 review，并经本机 Flask 触发 ai；浏览器辅助默认关闭。
-- **健康与告警**：daily >26h 黄、>50h 红；ai >72h 黄；mail >26h 黄。独立 Actions 每日 06:00 CST 巡检和修复，告警每日去重，连续 3 天升级 SMTP 邮件；恢复后死信保留但标记 resolved。
+- **健康与告警**：daily >26h 黄、>50h 红；ai >72h 黄；mail >26h 黄。独立 Actions 每日 06:00 CST 巡检和修复，Hermes 每日 06:10 CST 复用现有微信 origin 投递异常/恢复，告警每日去重，连续 3 天升级 SMTP 邮件；恢复后死信保留但标记 resolved。健康运行不向微信输出巡检 JSON。
 - **人工红线**：付款、签字、交证件、政府提交、锁位、对外发邮件永不自动执行。邮件只产建议，人工采纳只更新学校矩阵；选址锁定只回写 meta 与后续任务备注。
 - **数据治理**：只合并语义完全重复的 `P0-04 → P5-16`，其余 4 组双轨仅关联；phase 按审定映射补齐；备份、before/after diff、不删行、无孤儿依赖。
 - **上线命令**：先跑主 `Deploy to Alibaba ECS`，成功后再手动运行 `Relocation workbench operations → deploy`。后者自动备份 `/root/reloc/backups/<ts>/tasks.db`、同步脚本、验证 systemd、执行治理和一次真实日循环，失败自动还原。
@@ -21,7 +21,8 @@
 | `internal/reloc-server/reloc_daily.py` | `/root/reloc/reloc_daily.py` | 研究 producer + 服务端编排入口 |
 | `internal/reloc-server/reloc_watchdog.py` | `/root/reloc/reloc_watchdog.py` | 巡检、修复、告警去重、3天升级邮件 |
 | `internal/reloc-server/reloc_governance.py` | `/root/reloc/reloc_governance.py` | 只读报告或备份后治理 |
-| `internal/reloc-server/kid_reloc_watchdog.sh` | `/root/.hermes/scripts/` | Hermes告警relay（若现有调度器启用） |
+| `internal/reloc-server/kid_reloc_watchdog.sh` | `/root/.hermes/scripts/` | Hermes 告警 relay，仅输出异常/恢复/升级失败 |
+| `internal/reloc-server/reloc_hermes_job.py` | `/root/reloc/` | 备份后幂等写入 `reloc-watchdog-wechat`，复用现有微信 origin，不修复 Hermes 本体 |
 
 ## 历史：行为规范 v2（2026-11-15 Bo 确认；已被 v3 取代）
 
