@@ -1,0 +1,101 @@
+[
+ {
+  "id": 1,
+  "run_date": "2026-11-15",
+  "kind": "sunday",
+  "overdue_n": 0,
+  "actions_n": 5,
+  "researched_n": 2,
+  "notes": ""
+ },
+ {
+  "id": 2,
+  "run_date": "2026-11-16",
+  "kind": "daily",
+  "overdue_n": 0,
+  "actions_n": 5,
+  "researched_n": 2,
+  "notes": ""
+ },
+ {
+  "id": 3,
+  "run_date": "2026-11-16",
+  "kind": "daily",
+  "overdue_n": 0,
+  "actions_n": 4,
+  "researched_n": 2,
+  "notes": ""
+ },
+ {
+  "id": 4,
+  "run_date": "2026-11-16",
+  "kind": "daily",
+  "overdue_n": 0,
+  "actions_n": 3,
+  "researched_n": 2,
+  "notes": ""
+ },
+ {
+  "id": 5,
+  "run_date": "2026-11-16",
+  "kind": "daily",
+  "overdue_n": 0,
+  "actions_n": 3,
+  "researched_n": 2,
+  "notes": ""
+ },
+ {
+  "id": 6,
+  "run_date": "2026-11-16",
+  "kind": "daily",
+  "overdue_n": 0,
+  "actions_n": 3,
+  "researched_n": 2,
+  "notes": ""
+ },
+ {
+  "id": 7,
+  "run_date": "2026-11-17",
+  "kind": "daily",
+  "overdue_n": 0,
+  "actions_n": 4,
+  "researched_n": 2,
+  "notes": ""
+ },
+ {
+  "id": 8,
+  "run_date": "2026-11-18",
+  "kind": "daily",
+  "overdue_n": 0,
+  "actions_n": 5,
+  "researched_n": 2,
+  "notes": ""
+ },
+ {
+  "id": 9,
+  "run_date": "2026-11-22",
+  "kind": "sunday",
+  "overdue_n": 0,
+  "actions_n": 5,
+  "researched_n": 2,
+  "notes": ""
+ },
+ {
+  "id": 10,
+  "run_date": "2026-11-29",
+  "kind": "sunday",
+  "overdue_n": 4,
+  "actions_n": 5,
+  "researched_n": 2,
+  "notes": ""
+ },
+ {
+  "id": 11,
+  "run_date": "2026-12-06",
+  "kind": "sunday",
+  "overdue_n": 7,
+  "actions_n": 5,
+  "researched_n": 2,
+  "notes": ""
+ }
+]

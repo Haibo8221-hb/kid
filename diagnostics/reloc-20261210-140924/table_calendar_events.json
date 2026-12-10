@@ -1,0 +1,152 @@
+[
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EA880000|2026-11-25|1100",
+  "edate": "2026-11-25",
+  "start_time": "11:00",
+  "end_time": "11:30",
+  "subject": "【会议通知】 媒体事件",
+  "location": "GM meetingroom",
+  "all_day": 0,
+  "synced_at": "2026-11-26T01:11:04"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EA890000|2026-11-25|1100",
+  "edate": "2026-11-25",
+  "start_time": "11:00",
+  "end_time": "12:00",
+  "subject": "【会议通知】 Organizational & Manager & Talent KPIs for 2026 review，时间：11/25(周三) 11:00-12:00(UTC+03:00)Istanbul ",
+  "location": "",
+  "all_day": 0,
+  "synced_at": "2026-11-26T01:11:04"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EA8A0000|2026-11-25|1630",
+  "edate": "2026-11-25",
+  "start_time": "16:30",
+  "end_time": "17:00",
+  "subject": "【会议通知】 媒体事件及合规要求宣贯Briefing on Media Incidents and Compliance Requirements",
+  "location": "GM会议室&线上与会 GM Meeting Room & Online",
+  "all_day": 0,
+  "synced_at": "2026-11-26T01:11:04"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EA930000|2026-11-27|1000",
+  "edate": "2026-11-27",
+  "start_time": "10:00",
+  "end_time": "10:30",
+  "subject": "2026 NEO Outstanding Contribution - Excellent Trainer Award Ceremony",
+  "location": "A block 3rd Floor",
+  "all_day": 0,
+  "synced_at": "2026-11-27T19:00:04"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EA810000|2026-11-28|1400",
+  "edate": "2026-11-28",
+  "start_time": "14:00",
+  "end_time": "15:00",
+  "subject": "【会议通知】 土耳其代表处2026年11月ST会议 Turkiye Rep Office 2026 Nov. ST Meeting",
+  "location": "",
+  "all_day": 0,
+  "synced_at": "2026-11-27T19:00:04"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EA9B0000|2026-11-30|1600",
+  "edate": "2026-11-30",
+  "start_time": "16:00",
+  "end_time": "17:00",
+  "subject": "【Meeting Notification】 Audit Defence Meeting",
+  "location": "",
+  "all_day": 0,
+  "synced_at": "2026-11-30T19:05:07"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EA990000|2026-12-08|0740",
+  "edate": "2026-12-08",
+  "start_time": "07:40",
+  "end_time": "08:10",
+  "subject": "【午间正念练习】根据您的个人时间自愿参加：每周二、四、五中午12:40-13:10的正念冥想练习，谢谢！",
+  "location": "welink视频接入",
+  "all_day": 0,
+  "synced_at": "2026-12-08T19:05:35"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EAB20000|2026-12-08|0930",
+  "edate": "2026-12-08",
+  "start_time": "09:30",
+  "end_time": "11:00",
+  "subject": "【会议通知】 土耳其本地人才差异化管理优化方案讨论，时间：12/08(周二) 09:30-11:00(UTC+03:00)Istanbul ，地点：B座4-03GM Meeting room",
+  "location": "B座4-03GM Meeting room",
+  "all_day": 0,
+  "synced_at": "2026-12-08T19:05:35"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EAB30000|2026-12-08|1530",
+  "edate": "2026-12-08",
+  "start_time": "15:30",
+  "end_time": "16:30",
+  "subject": "【Meeting Notification】 External Workers Personnel Selection Training - Turkey Rep Office",
+  "location": "Online",
+  "all_day": 0,
+  "synced_at": "2026-12-08T19:05:35"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EAB40000|2026-12-08|1900",
+  "edate": "2026-12-08",
+  "start_time": "19:00",
+  "end_time": "20:00",
+  "subject": "【会议通知】 土耳其代表处干部作风与精气神建设“一体两翼”工作组月度例会，时间：12/08(周二) 19:00-20:00(UTC+03:00)Istanbul ，地点：GM会议室",
+  "location": "GM会议室",
+  "all_day": 0,
+  "synced_at": "2026-12-08T19:05:35"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EAB60000|2026-12-09|0930",
+  "edate": "2026-12-09",
+  "start_time": "09:30",
+  "end_time": "11:30",
+  "subject": "【会议通知】 土耳其本地人才差异化优化项目沟通会，时间：12/09(周三) 14:30-16:30(UTC+08:00)Beijing ，地点：坂田：H1-3B26R；土耳其：待定；其他地点：远程接入",
+  "location": "坂田：H1-3B26R；土耳其：待定；其他地点：远程接入",
+  "all_day": 0,
+  "synced_at": "2026-12-09T14:05:11"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EAB00000|2026-12-09|1530",
+  "edate": "2026-12-09",
+  "start_time": "15:30",
+  "end_time": "16:00",
+  "subject": "【会议通知】土耳其作战系统部联合AT2026年12月09日会议，请按时与会",
+  "location": "4th Floor GM Meeting Room",
+  "all_day": 0,
+  "synced_at": "2026-12-09T14:05:11"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EAA70000|2026-12-09|1600",
+  "edate": "2026-12-09",
+  "start_time": "16:00",
+  "end_time": "18:30",
+  "subject": "【会议通知】土耳其代表处AT2026年12月09日会议，请按时与会",
+  "location": "4th floor GM Meeting Room",
+  "all_day": 0,
+  "synced_at": "2026-12-09T14:05:11"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EA990000|2026-12-10|0740",
+  "edate": "2026-12-10",
+  "start_time": "07:40",
+  "end_time": "08:10",
+  "subject": "【午间正念练习】根据您的个人时间自愿参加：每周二、四、五中午12:40-13:10的正念冥想练习，谢谢！",
+  "location": "welink视频接入",
+  "all_day": 0,
+  "synced_at": "2026-12-09T14:05:11"
+ },
+ {
+  "uid": "00000000756C6793EF329949AF55D4C9549552B9070021E9307137EDB94E8D12B80414468CAF000000BD5EC2000070220FA69B9C3E48921F510A2E4C001D0005CF37EAB70000|2026-12-10|1600",
+  "edate": "2026-12-10",
+  "start_time": "16:00",
+  "end_time": "17:00",
+  "subject": "议题征集&会议预通知: 欧洲土耳其代表处综合&后勤采购联合评审组2026年12月2次会议(2026-12-10（周四） 16:00 -  17:00 )//Topic Collect and Meeting Notice for the 2nd Meeting in Dec 2026 of European Turkey Rep Office GP & Logistics JRT（2026-12-",
+  "location": "",
+  "all_day": 0,
+  "synced_at": "2026-12-09T14:05:11"
+ }
+]

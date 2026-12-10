@@ -1,0 +1,282 @@
+{
+ "date": "2026-12-06",
+ "sunday_review": true,
+ "overdue": [
+  {
+   "id": "P2-04",
+   "title": "Headington校历2026-27核对→女儿探亲窗口表",
+   "due": "2026-11-25",
+   "days": 11,
+   "owner": "Agent",
+   "status": "research"
+  },
+  {
+   "id": "P6-01",
+   "title": "托育需求定义：通勤半径/预算/语言/理念",
+   "due": "2026-11-25",
+   "days": 11,
+   "owner": "海波+爱人",
+   "status": "doing"
+  },
+  {
+   "id": "P6-05",
+   "title": "FS1 2027-09 直读可行性+目标学校申请截止(可能2027年1-3月,紧!)；nursery仅作过渡备选",
+   "due": "2026-11-28",
+   "days": 8,
+   "owner": "Agent",
+   "status": "research"
+  },
+  {
+   "id": "P0-08",
+   "title": "无犯罪/学历/体检等HR附加项对单",
+   "due": "2026-12-01",
+   "days": 5,
+   "owner": "海波",
+   "status": "todo"
+  },
+  {
+   "id": "P5-03",
+   "title": "每次探访checklist模板：访客医保+往返票+UK再入境证件+学校证明信",
+   "due": "2026-12-01",
+   "days": 5,
+   "owner": "Agent",
+   "status": "todo"
+  },
+  {
+   "id": "P6-06",
+   "title": "社区生活圈调研：Business Bay/Downtown儿科诊所+超市+公园+幼儿活动中心",
+   "due": "2026-12-01",
+   "days": 5,
+   "owner": "Agent",
+   "status": "research"
+  },
+  {
+   "id": "P6-10",
+   "title": "FS1申请推进：6校询问邮件已发(11-16)，等回复→积极者转正式申请(付费)",
+   "due": "2026-12-03",
+   "days": 3,
+   "owner": "海波+爱人",
+   "status": "doing"
+  }
+ ],
+ "critical_path": [
+  {
+   "id": "P5-14",
+   "title": "Musa nursery 2027-03入学:Blossom CH/BB询问空位+费表(Toddler 2y8m,3天/5天档),2月实地报名,3月入园",
+   "status": "doing",
+   "owner": "agent",
+   "due": "2027-02-15",
+   "risk": "high"
+  },
+  {
+   "id": "P5-15",
+   "title": "Musa FS1最终锁位:五校(NLCS/DIS/JPS/HorizonTS/Arcadia)回复汇总后2月实地打分,3月前定1主1备,付费锁位(human_gate=1)",
+   "status": "todo",
+   "owner": "agent",
+   "due": "2027-03-01",
+   "risk": "high"
+  },
+  {
+   "id": "P5-16",
+   "title": "家属签文件认证启动:结婚证+3娃出生证明 公证→外办→阿联酋使馆认证链(4-8周)",
+   "status": "doing",
+   "owner": "haibo",
+   "due": "2026-12-15",
+   "risk": "high"
+  },
+  {
+   "id": "P0-04",
+   "title": "中国端认证链：公证→外事认证→阿联酋驻华使馆领事认证（阿联酋不在海牙公约）",
+   "status": "research",
+   "owner": "爱人/中介",
+   "due": "2026-12-15",
+   "risk": "high"
+  },
+  {
+   "id": "P1-04",
+   "title": "爱人+幼儿：entry permit→居留签→EID→医保",
+   "status": "todo",
+   "owner": "海波担保",
+   "due": "2027-02-15",
+   "risk": "high"
+  },
+  {
+   "id": "P1-05",
+   "title": "家属签路径研究：境外entry permit vs 免签入境后境内status change",
+   "status": "research",
+   "owner": "Agent",
+   "due": "2026-12-15",
+   "risk": "high"
+  },
+  {
+   "id": "P1-07",
+   "title": "爱人签证材料包：认证结婚证+工资证明+Ejari+NOC+照片规格",
+   "status": "todo",
+   "owner": "海波",
+   "due": "2027-01-10",
+   "risk": "high"
+  },
+  {
+   "id": "P1-08",
+   "title": "幼儿签证材料包：认证出生证(英国FCDO链)+疫苗本翻译+护照",
+   "status": "todo",
+   "owner": "爱人",
+   "due": "2027-01-10",
+   "risk": "high"
+  }
+ ],
+ "actions": [
+  "[逾期11天] P2-04 Headington校历2026-27核对→女儿探亲窗口表 — 今天处置（Agent）",
+  "[逾期11天] P6-01 托育需求定义：通勤半径/预算/语言/理念 — 今天处置（海波+爱人）",
+  "[本周到期 2026-12-10] P0-06 幼儿出生证（英国签发）认证链：FCDO apostille→阿联酋驻伦敦使馆（海波/Agent）",
+  "[本周到期 2026-12-01] P0-08 无犯罪/学历/体检等HR附加项对单（海波）",
+  "[可启动] P5-15 Musa FS1最终锁位:五校(NLCS/DIS/JPS/HorizonTS/Arcadia)回复汇总后2月实地打分,3月前定1主1备,付费锁位(human_gate=1)（agent）"
+ ],
+ "researched": [
+  {
+   "task_id": "P6-02",
+   "title": "候选nursery清单+waitlist状态+名额（先排队）",
+   "conclusion": "Business Bay及周边共识别5家候选nursery，均接收2岁幼儿（最低45天起）。JINS Downtown与Kids Castle Business Bay位于Bay内；Blossom Nursery在Business Bay/DIFC/Downtown均有分园，采用EYFS+Montessori课程[1][2]；Canadian Kids Nursery位于Al Khaleej Commercial Tower[5]。所有机构均未公开费用及waitlist状态，需逐一联系排队。",
+   "confidence": "低",
+   "sources": [
+    {
+     "title": "Nurseries in Business Bay Dubai: 6 Compared, From 45 Days",
+     "url": "https://www.ohmydesk.com/blog-dubai-downtown/nurseries-business-bay-dubai"
+    },
+    {
+     "title": "Best Nurseries Dubai: 10 Top Picks for 2026 -",
+     "url": "https://casttio.com/best-nurseries-dubai"
+    },
+    {
+     "title": "Blossom Nursery DIFC, Downtown & Business Bay: Fees 2026-27",
+     "url": "https://bestnursery.ae/dubai/nurseries/downtown-business-bay/blossom-nursery-difc"
+    }
+   ],
+   "open_items": [
+    "各nursery 2026年具体学费标准待核实",
+    "各nursery当前waitlist排队状态及等待周期待核实",
+    "2岁幼儿可报名名额数量待核实",
+    "JINS Downtown、Kids Castle、Canadian Kids Nursery的具体课程体系待核实"
+   ]
+  },
+  {
+   "task_id": "P1-05",
+   "title": "家属签路径研究：境外entry permit vs 免签入境后境内status change",
+   "conclusion": "家属在境外时，需先申请入境许可（entry permit），签发后有效期60天，须在此期限内入境[2]。若家属已持旅游/访问签证在阿联酋境内，可直接申请身份变更（status change）转为居留，无需出境[1][3][4]。境内办理成本约为境外的两倍，因身份调整费单独约AED 500[5]，另有来源称ICP渠道费用约AED 640[1]。针对妻子与幼儿常驻、两女儿假期探访的场景：妻儿可走境外entry permit或免签入境后status change；女儿短期探访无需办居留签。",
+   "confidence": "高",
+   "sources": [
+    {
+     "title": "Family Visa Process in Dubai, UAE - Complete Guide 2026",
+     "url": "https://www.meydanfz.ae/blog/navigating-family-visa-uae"
+    },
+    {
+     "title": "UAE Family Visa Requirements 2026 Dubai Guide",
+     "url": "https://amercenters.ae/complete-guide-to-uae-family-visa-requirements-process-in-2026"
+    },
+    {
+     "title": "Dubai Family Visa Cost 2026: Sponsor Wife & Children Fees | Dubai Real Estate",
+     "url": "https://realestateclubdubai.com/blog/relocation/dubai-family-visa-cost-2026-sponsor-wife-children-requirements"
+    }
+   ],
+   "open_items": [
+    "土耳其护照持有人是否适用免签入境后直接办理status change待核实",
+    "幼儿（toddler）是否豁免18岁以上体检要求的具体年龄界限待核实",
+    "两名学龄女儿仅假期探访是否需办理任何签证或仅需旅游签待核实"
+   ]
+  }
+ ],
+ "review": {
+  "gaps": [
+   {
+    "title": "英国出生证阿提哈德认证",
+    "why": "英签文件需阿联酋使馆加签",
+    "suggest": "P0-06补充阿联酋驻伦敦使馆领事认证步骤"
+   },
+   {
+    "title": "女儿探亲家属签证路径",
+    "why": "两女儿非长住需明确入境方式",
+    "suggest": "新增任务：确认女儿用旅游签还是家属签入境"
+   },
+   {
+    "title": "伊斯坦布尔幼儿疫苗补种",
+    "why": "阿联酋入园要求特定疫苗齐备",
+    "suggest": "离境前核对迪拜DHA疫苗清单并补种"
+   },
+   {
+    "title": "Bay Gate Tower停车位申请",
+    "why": "办公地停车需提前向物业申请",
+    "suggest": "入职时向HR或大厦物业提交车位申请"
+   },
+   {
+    "title": "国际驾照换领阿联酋驾照",
+    "why": "中国/土耳其驾照不能直接自驾",
+    "suggest": "抵达后预约RTA换证或路考"
+   },
+   {
+    "title": "女儿假期接送机与住宿安排",
+    "why": "未成年独自往返英国需监护衔接",
+    "suggest": "规划假期机场接送及临时住宿方案"
+   },
+   {
+    "title": "海运家具到港清关与送货",
+    "why": "P2-02仅含报价无清关入屋节点",
+    "suggest": "新增清关+送货到新租公寓任务"
+   },
+   {
+    "title": "Ejari注册前置DEWA连接码",
+    "why": "无DEWA连接码无法完成Ejari",
+    "suggest": "明确签约后先拿DEWA Premise Number再办Ejari"
+   }
+  ],
+  "conflicts": [
+   {
+    "a": "P5-14 (3月入园)",
+    "b": "P1-04 (2月15日家属签)",
+    "desc": "若P1-04延误，幼儿无合法居留身份将无法在3月按时入园Blossom"
+   },
+   {
+    "a": "P0-04 (截止12-15)",
+    "b": "P5-15 (3月1日锁位)",
+    "desc": "中国结婚证认证链需4-8周，若12月中旬才启动，1月底方能完成，严重挤压2月实地看房和3月付费锁位窗口"
+   },
+   {
+    "a": "P1-07 (依赖P3-01 Ejari)",
+    "b": "P3-01 (依赖P1-01 Entry Permit)",
+    "desc": "妻子签证材料包需要Ejari，但租房决策又依赖海波先拿到Entry Permit，形成循环等待死锁"
+   },
+   {
+    "a": "P1-04 (依赖P3-01)",
+    "b": "P3-02 (依赖P1-03和P3-01)",
+    "desc": "妻子签证需Ejari(1月20日)，但DEWA开户(2月1日)又需妻子签证落地后才能作为家属关联，时序倒置风险"
+   },
+   {
+    "a": "P2-02 (海运6-8周)",
+    "b": "P3-01 (1月20日定房)",
+    "desc": "若12月15日才定海运，货物2月中下旬才到港，但1月20日已签年约起租，中间近一个月空房无家具"
+   },
+   {
+    "a": "P4-01 (12-15退租通知)",
+    "b": "P1-03 (1月25日海波入境)",
+    "desc": "12月15日发退租通知则1月15日伊斯坦布尔退房，但海波1月25日才飞迪拜，全家有10天无住所真空期"
+   },
+   {
+    "a": "P0-06 (FCDO Apostille)",
+    "b": "P0-04 (非海牙公约备注)",
+    "desc": "P0-04正确指出阿联酋不在海牙公约，但P0-06仅计划做FCDO apostille，缺少阿联酋驻伦敦使馆最终领事认证环节，会导致文件无效"
+   }
+  ]
+ },
+ "meta": {
+  "arrival_anchor": "2027-01-15（假设锚点，待HR确认）",
+  "work_location": "Bay Gate Tower, Business Bay, Dubai（通勤半径=选房/托儿所核心约束）",
+  "housing": "HR住房补贴≈房租 → 决策：直接签年约(Ejari)，放弃短租过渡（家属签需要Ejari年约）"
+ },
+ "counts": {
+  "todo": 25,
+  "research": 14,
+  "waiting_on": 2,
+  "blocked": 0,
+  "doing": 7,
+  "done": 11
+ }
+}

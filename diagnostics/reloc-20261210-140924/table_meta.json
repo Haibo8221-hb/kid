@@ -1,0 +1,90 @@
+[
+ {
+  "k": "schema_version",
+  "v": "1"
+ },
+ {
+  "k": "project",
+  "v": "伊斯坦布尔 → 迪拜 全家搬迁"
+ },
+ {
+  "k": "arrival_anchor",
+  "v": "2027-01-15（假设锚点，待HR确认）"
+ },
+ {
+  "k": "work_location",
+  "v": "Bay Gate Tower, Business Bay, Dubai（通勤半径=选房/托儿所核心约束）"
+ },
+ {
+  "k": "housing",
+  "v": "HR住房补贴≈房租 → 决策：直接签年约(Ejari)，放弃短租过渡（家属签需要Ejari年约）"
+ },
+ {
+  "k": "daughters_passport",
+  "v": "中国普通护照 → 免签90天/180窗（2025-04使馆新规），假期探访无需陪同签"
+ },
+ {
+  "k": "search_backend",
+  "v": "tavily"
+ },
+ {
+  "k": "residence_rule",
+  "v": "家属居留签离境>180天自动作废（u.ae）；幼儿与爱人走家属签链，女儿走免签探访"
+ },
+ {
+  "k": "created",
+  "v": "2026-11-15"
+ },
+ {
+  "k": "marriage_cert",
+  "v": "中国"
+ },
+ {
+  "k": "child_birth_cert",
+  "v": "英国"
+ },
+ {
+  "k": "lease_notice",
+  "v": "提前1个月通知"
+ },
+ {
+  "k": "file_inventory_date",
+  "v": "2026-11-16"
+ },
+ {
+  "k": "version",
+  "v": "19"
+ },
+ {
+  "k": "last_ingest",
+  "v": "2026-11-30T16:14:51"
+ },
+ {
+  "k": "last_ingest_by",
+  "v": "reloc-ai-ingest"
+ },
+ {
+  "k": "tracking_policy",
+  "v": "重跟踪=nursery/学校/社区(P6区)/家属签(P1-04..09)；轻跟踪=海波本人签证链(HR驱动,P1-01..03低权重,日报折叠)"
+ },
+ {
+  "k": "child_birthday",
+  "v": "2024-07-20"
+ },
+ {
+  "k": "fs1_eligibility",
+  "v": "2027-09 入读 FS1 合格（2027-07-20 满3岁 < 12-31 线）"
+ },
+ {
+  "k": "education_strategy",
+  "v": "(11-17海波定)迪拜只上幼儿园：FS1 2027-09起读2-3年(FS1/FS2/±Y1)，小学回中国上(2030-09入学,6岁合规)。直升/全学段/长通道卖点归零；选校权重=通勤近+费用低+FS段质量；有校车加分,无校车减分(DBF出局)"
+ },
+ {
+  "k": "confirmed_items",
+  "v": "[{\"key\": \"04ef73bebe17411b\", \"id\": \"P5-10\", \"item\": \"TOP5联合申请目标校排序\", \"ts\": \"2026-11-30T16:14:55\"}]"
+ },
+ {
+  "k": "school_mail_last",
+  "v": "2026-12-10"
+ }
+]

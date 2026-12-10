@@ -1,0 +1,50 @@
+===== when =====
+2026-12-10T22:09:05+08:00
+iZwz9gvygst9vqv4cqetruZ
+
+===== systemd plan-api =====
+ExecStart={
+DATA_DIR=/www/wwwroot/kid/data
+
+===== candidate reloc dirs =====
+--- /www/wwwroot/kid/data/reloc ---
+total 584
+drwxrwxr-x 2 www www   4096 Dec 10 16:41 .
+drwxr-xr-x 8 www www   4096 Dec 10 21:41 ..
+-rw------- 1 www www  10376 Dec  6 12:02 digest_latest.json
+-rw-r--r-- 1 www www   2776 Dec  6 12:02 digest_latest.txt
+-rw-rw-r-- 1 www www 569344 Dec 10 16:41 tasks.db
+--- /opt/plan-api-app/data/reloc ---
+ABSENT
+--- /var/www/plan/reloc ---
+total 44
+drwxr-xr-x  2 www  www   4096 Dec  8 19:39 .
+drwxr-xr-x 21 1001 1001  4096 Dec  8 19:39 ..
+-rw-r--r--  1 www  www  33862 Dec  8 19:39 index.html
+--- /www/wwwroot/kid/reloc ---
+total 44
+drwxr-xr-x  2 www www  4096 Dec  8 19:39 .
+drwxr-xr-x 20 www www  4096 Dec 10 22:07 ..
+-rw-r--r--  1 www www 33862 Dec  8 19:39 index.html
+
+===== find tasks.db / digest =====
+/root/reloc/digest_latest.json
+/www/wwwroot/kid/data/reloc/tasks.db
+/www/wwwroot/kid/data/reloc/digest_latest.json
+/tmp/restore-test/data/reloc/digest_latest.json
+/tmp/restore-test/data/reloc/tasks.db
+
+===== reloc source dirs =====
+/root/reloc
+/www/wwwroot/kid/v3/reloc
+/www/wwwroot/kid/reloc
+/www/wwwroot/kid/data/reloc
+/tmp/restore-test/data/reloc
+/var/www/plan/v3/reloc
+/var/www/plan/reloc
+RESOLVED_DB=/www/wwwroot/kid/data/reloc/tasks.db
+-rw-rw-r-- 1 www www 569344 Dec 10 16:41 /www/wwwroot/kid/data/reloc/tasks.db
+total 12
+drwxr-xr-x 2 root root    60 Dec 10 22:09 .
+drwxr-xr-x 3 root root   340 Dec 10 22:09 ..
+-rw------- 1 root root 10376 Dec 10 22:09 digest_latest.json

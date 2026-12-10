@@ -1,0 +1,137 @@
+{
+ "db_path": "/www/wwwroot/kid/data/reloc/tasks.db",
+ "tables": {
+  "calendar_dismissed": {
+   "count": 12,
+   "columns": [
+    "uid",
+    "dismissed_at"
+   ]
+  },
+  "calendar_events": {
+   "count": 15,
+   "columns": [
+    "uid",
+    "edate",
+    "start_time",
+    "end_time",
+    "subject",
+    "location",
+    "all_day",
+    "synced_at"
+   ]
+  },
+  "daily_log": {
+   "count": 11,
+   "columns": [
+    "id",
+    "run_date",
+    "kind",
+    "overdue_n",
+    "actions_n",
+    "researched_n",
+    "notes"
+   ]
+  },
+  "daily_reviews": {
+   "count": 1,
+   "columns": [
+    "id",
+    "rdate",
+    "mood",
+    "pass_text",
+    "cause_text",
+    "action_text",
+    "created",
+    "updated"
+   ]
+  },
+  "findings": {
+   "count": 184,
+   "columns": [
+    "id",
+    "task_id",
+    "topic",
+    "conclusion",
+    "source",
+    "checked",
+    "confidence",
+    "open_items",
+    "created"
+   ]
+  },
+  "meta": {
+   "count": 22,
+   "columns": [
+    "k",
+    "v"
+   ]
+  },
+  "school_mails": {
+   "count": 31,
+   "columns": [
+    "id",
+    "message_id",
+    "received",
+    "sender",
+    "subject",
+    "body_snip",
+    "created"
+   ]
+  },
+  "sqlite_sequence": {
+   "count": 5,
+   "columns": [
+    "name",
+    "seq"
+   ]
+  },
+  "tasks": {
+   "count": 62,
+   "columns": [
+    "id",
+    "phase",
+    "title",
+    "status",
+    "owner",
+    "due",
+    "depends_on",
+    "risk",
+    "human_gate",
+    "docs",
+    "source",
+    "checked",
+    "notes"
+   ]
+  },
+  "timebox_templates": {
+   "count": 2,
+   "columns": [
+    "id",
+    "slot",
+    "title",
+    "est_min",
+    "weekdays",
+    "enabled",
+    "last_applied",
+    "created"
+   ]
+  },
+  "timeboxes": {
+   "count": 72,
+   "columns": [
+    "id",
+    "tdate",
+    "slot",
+    "title",
+    "est_min",
+    "status",
+    "actual_min",
+    "task_ref",
+    "started_at",
+    "ended_at",
+    "created"
+   ]
+  }
+ }
+}

@@ -1,0 +1,22 @@
+[
+ {
+  "id": 1,
+  "slot": "10:00",
+  "title": "和迪雅，jemma通电话",
+  "est_min": 25,
+  "weekdays": "0,1,2,3,4",
+  "enabled": 1,
+  "last_applied": "2026-12-09",
+  "created": "2026-11-26T13:59:13"
+ },
+ {
+  "id": 2,
+  "slot": "14:00",
+  "title": "给迪雅/jemma发邮件",
+  "est_min": 30,
+  "weekdays": "2",
+  "enabled": 1,
+  "last_applied": "2026-12-09",
+  "created": "2026-11-26T13:59:53"
+ }
+]
