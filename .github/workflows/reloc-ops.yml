@@ -169,6 +169,12 @@ jobs:
             systemctl enable --now reloc-daily.timer
             systemctl restart reloc-daily.timer
             /opt/plan-api/bin/python /root/reloc/reloc_daily.py > /root/reloc/deploy_run.log 2>&1
+            # review 段按设计仅在周日自动跑；首次上线需真实执行一次以建立基线，
+            # 否则 health 会因“review段无有效时间戳”长期为红。此处不是伪造状态。
+            TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt)
+            curl -fsS --max-time 30 -X POST -H 'Content-Type: application/json' -H "X-HRD-Token: $TOK" \
+              -d '{"kind":"review"}' http://127.0.0.1:5000/api/hrd/reloc/run > /tmp/reloc-review.json
+            grep -q '"ok": true' /tmp/reloc-review.json
             test -s /www/wwwroot/kid/data/reloc/digest_latest.json
             TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt)
             curl -fsS --max-time 20 -H "X-HRD-Token: $TOK" http://127.0.0.1:5000/api/hrd/reloc/health > /tmp/reloc-health.json
