@@ -194,6 +194,14 @@ jobs:
             assert job['schedule']['expr']=='10 6 * * *' and job['origin']['platform']=='weixin', job
             print(json.dumps(result,ensure_ascii=False))
             PY
+            echo "==> delayed anti-rollback verification (210s, > api-guard cron interval)"
+            sleep 210
+            TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt)
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H "X-HRD-Token: $TOK" http://127.0.0.1:5000/api/hrd/reloc/health || true)
+            [ "$code" = "200" ] || { echo "FATAL: delayed health probe=$code"; exit 1; }
+            grep -q "'/api/hrd/reloc/health'" /opt/plan-api-app/api_server.py
+            if crontab -l 2>/dev/null | grep -q 'api_guard.sh'; then echo "FATAL: api-guard cron reappeared"; exit 1; fi
+            echo "==> delayed health probe=200, api-guard cron absent"
             trap - ERR
             rm -f /tmp/reloc_workbench.py /tmp/reloc_daily.py /tmp/reloc_watchdog.py /tmp/reloc_governance.py /tmp/reloc_hermes_job.py \
               /tmp/reloc-daily.service /tmp/reloc-daily.timer /tmp/kid_reloc_relay.sh /tmp/kid_reloc_watchdog.sh

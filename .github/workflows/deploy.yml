@@ -124,6 +124,19 @@ jobs:
               cp -f /tmp/reloc_workbench.py "${{ secrets.SITE_ROOT }}/reloc_workbench.py"
               chown www:www "${{ secrets.SITE_ROOT }}/reloc_workbench.py"
             fi
+            # 2026-12-10 根因修复：旧 api-guard 除 systemd timer 外还有 root crontab
+            # 每 3 分钟触发，曾在新后端部署后把文件还原成旧 HEAD 并重启 plan-api，
+            # 直接导致 /api/hrd/reloc/* 全部 404。先备份并移除这一条，保留其它 cron。
+            GUARD_CRON_BK=/root/reloc/backups/crontab-$(date +%Y%m%d-%H%M%S)
+            mkdir -p /root/reloc/backups
+            crontab -l > "$GUARD_CRON_BK" 2>/dev/null || true
+            if crontab -l 2>/dev/null | grep -q 'api_guard.sh'; then
+              crontab -l 2>/dev/null | grep -v 'api_guard.sh' | crontab -
+            fi
+            if crontab -l 2>/dev/null | grep -q 'api_guard.sh'; then
+              echo "FATAL: api-guard cron 未移除"; exit 1
+            fi
+            echo "==> api-guard cron 已移除，备份=$GUARD_CRON_BK"
             # plan-api 由 systemd 从 /opt/plan-api-app/api_server.py 启动（ExecStart），
             # 与 SITE_ROOT 不是同一路径：不同步这里，所有后端代码改动都不会生效。
             if [ -d /opt/plan-api-app ]; then
@@ -148,13 +161,17 @@ jobs:
             done
             # 退役过时的 api-guard.timer：它按已删除的 SCHOOL_BOARD_SNAPSHOT 标记判定，
             # 每 3 分钟把新后端还原成旧快照（2026-12-08 /llm/ 404/401 反复复发的根因）。
-            systemctl stop api-guard.timer 2>/dev/null || true
-            systemctl disable api-guard.timer 2>/dev/null || true
-            echo "==> api-guard.timer 已停用（旧版 schoolboard 快照守卫）"
+            systemctl stop api-guard.timer api-guard.service 2>/dev/null || true
+            systemctl disable api-guard.timer api-guard.service 2>/dev/null || true
+            echo "==> api-guard.timer/service 已停用（旧版 schoolboard 快照守卫）"
             rm -f /tmp/api_server.py /tmp/reloc_workbench.py
             systemctl restart plan-api
             sleep 2
             systemctl is-active --quiet plan-api || { echo "FATAL: plan-api重启后未active"; exit 1; }
+            TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt 2>/dev/null || true)
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 -H "X-HRD-Token: $TOK" http://127.0.0.1:5000/api/hrd/reloc/health || true)
+            echo "==> reloc health probe after restart -> $code"
+            [ "$code" = "200" ] || { echo "FATAL: 新后端重启后 health 路由不可用"; exit 1; }
             echo "==> deploy done"
 
       # ── HRD 工作台页面部署（2026-11-24）────────────────────────────────
