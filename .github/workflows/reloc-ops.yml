@@ -64,6 +64,27 @@ jobs:
             for F in /root/.hermes/cron/*.json /root/.hermes/cron/*/*.json; do
               if [ -f "$F" ]; then echo "--- $F"; head -120 "$F"; fi
             done
+            echo '=== relocation API runtime probe (read-only) ==='
+            systemctl show plan-api -p ExecStart --no-pager 2>/dev/null
+            ps -ef | grep -E '[g]unicorn|[a]pi_server' | head -20
+            for F in /www/wwwroot/kid/api_server.py /opt/plan-api-app/api_server.py; do
+              if [ -f "$F" ]; then
+                echo "--- $F"
+                md5sum "$F"
+                echo "health_route=$(grep -c "'/api/hrd/reloc/health'" "$F" 2>/dev/null || true)"
+                echo "school_snapshot=$(grep -c 'SCHOOL_BOARD_SNAPSHOT' "$F" 2>/dev/null || true)"
+              fi
+            done
+            echo "api_guard_timer_active=$(systemctl is-active api-guard.timer 2>/dev/null || true)"
+            echo "api_guard_timer_enabled=$(systemctl is-enabled api-guard.timer 2>/dev/null || true)"
+            tail -30 /root/reloc/api_guard.log 2>/dev/null || true
+            TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt 2>/dev/null || true)
+            for P in /api/hrd/state /api/hrd/reloc/health /api/hrd/reloc/decisions; do
+              code=$(curl -s -o /tmp/reloc-probe.out -w '%{http_code}' --max-time 10 -H "X-HRD-Token: $TOK" "http://127.0.0.1:5000$P" 2>/dev/null || true)
+              echo "PROBE $P -> $code"
+              head -c 240 /tmp/reloc-probe.out 2>/dev/null || true
+              echo
+            done
             echo '=== web runtime (read-only; no config changes) ==='
             nginx -t 2>&1
             systemctl status nginx --no-pager -l 2>&1 | tail -30
