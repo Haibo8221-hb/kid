@@ -1,0 +1,128 @@
+name: Reloc data dump (read-only)
+
+# 只读采集：把 ECS 上迪拜搬迁台（reloc）的数据文件完整抓回仓库分支。
+# 触发：推送到 diag/reloc-dump 分支
+on:
+  push:
+    branches: ['diag/reloc-dump']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Collect reloc data on ECS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.ECS_HOST }}
+          port: ${{ secrets.ECS_PORT }}
+          username: ${{ secrets.ECS_USER }}
+          key: ${{ secrets.ECS_SSH_KEY }}
+          script_stop: false
+          script: |
+            set -u
+            OUT=/tmp/reloc-dump
+            rm -rf "$OUT"; mkdir -p "$OUT"
+            SR="${{ secrets.SITE_ROOT }}"
+            {
+              echo "===== when ====="; date -Is; hostname
+              echo
+              echo "===== systemd plan-api ====="
+              systemctl show plan-api -p ExecStart -p Environment 2>/dev/null | tr ' ' '\n' | grep -iE "ExecStart|DATA_DIR|DATA" | head -20
+              echo
+              echo "===== candidate reloc dirs ====="
+              for d in "${SR}/data/reloc" /opt/plan-api-app/data/reloc /var/www/plan/reloc /www/wwwroot/kid/reloc; do
+                echo "--- $d ---"
+                ls -la "$d" 2>/dev/null || echo "ABSENT"
+              done
+              echo
+              echo "===== find tasks.db / digest ====="
+              find / -maxdepth 8 \( -name "tasks.db" -o -name "digest_latest.json" -o -name "reloc*.json" \) -type f 2>/dev/null | head -40
+              echo
+              echo "===== reloc source dirs ====="
+              find / -maxdepth 8 -type d -name "reloc" 2>/dev/null | head -20
+            } > "$OUT/_locate.txt" 2>&1
+
+            DB=""
+            for p in "${SR}/data/reloc/tasks.db" /opt/plan-api-app/data/reloc/tasks.db /var/www/plan/data/reloc/tasks.db; do
+              if [ -f "$p" ]; then DB="$p"; break; fi
+            done
+            if [ -z "$DB" ]; then
+              DB=$(find / -maxdepth 8 -name "tasks.db" -type f 2>/dev/null | head -1)
+            fi
+            echo "RESOLVED_DB=$DB" >> "$OUT/_locate.txt"
+            echo "RESOLVED_DB=$DB"
+
+            if [ -n "$DB" ]; then
+              cp "$DB" "$OUT/tasks.db"
+              ls -la "$DB" >> "$OUT/_locate.txt"
+              python3 - "$DB" "$OUT" <<'PY'
+            import sqlite3, json, sys, os
+            db, out = sys.argv[1], sys.argv[2]
+            con = sqlite3.connect(db)
+            con.row_factory = sqlite3.Row
+            tables = [r[0] for r in con.execute("select name from sqlite_master where type='table' order by name")]
+            meta = {"db_path": db, "tables": {}}
+            for t in tables:
+                try:
+                    rows = [dict(r) for r in con.execute("select * from %s" % t)]
+                    cols = list(rows[0].keys()) if rows else []
+                    if not cols:
+                        cols = [d[1] for d in con.execute("pragma table_info(%s)" % t)]
+                    meta["tables"][t] = {"count": len(rows), "columns": cols}
+                    with open(os.path.join(out, "table_%s.json" % t), "w", encoding="utf-8") as f:
+                        json.dump(rows, f, ensure_ascii=False, indent=1, default=str)
+                except Exception as e:
+                    meta["tables"][t] = {"error": str(e)}
+            with open(os.path.join(out, "_meta.json"), "w", encoding="utf-8") as f:
+                json.dump(meta, f, ensure_ascii=False, indent=1)
+            print(json.dumps({k: v.get("count") for k, v in meta["tables"].items()}, ensure_ascii=False))
+            PY
+            else
+              echo "NO_DB_FOUND" > "$OUT/_error.txt"
+            fi
+
+            # 附带采集 reloc 目录下的非 db 文件（digest / seed / 日志）
+            RD=$(dirname "$DB" 2>/dev/null)
+            if [ -n "${RD:-}" ] && [ -d "$RD" ]; then
+              mkdir -p "$OUT/files"
+              for f in "$RD"/*.json "$RD"/*.md "$RD"/*.log "$RD"/*.sql; do
+                [ -f "$f" ] && cp "$f" "$OUT/files/" 2>/dev/null
+              done
+              ls -la "$OUT/files" >> "$OUT/_locate.txt" 2>&1
+            fi
+
+            echo "===== collected files ====="
+            ls -la "$OUT"
+            du -sh "$OUT"
+
+      - name: Pull dump back to repo
+        env:
+          KEY: ${{ secrets.ECS_SSH_KEY }}
+          ECS_HOST: ${{ secrets.ECS_HOST }}
+          ECS_PORT: ${{ secrets.ECS_PORT }}
+          ECS_USER: ${{ secrets.ECS_USER }}
+        run: |
+          echo "$KEY" > key.pem
+          chmod 600 key.pem
+          TS=$(date -u +%Y%m%d-%H%M%S)
+          mkdir -p "diagnostics/reloc-$TS"
+          rsync -az -e "ssh -p $ECS_PORT -i key.pem -o StrictHostKeyChecking=no" \
+            "$ECS_USER@$ECS_HOST:/tmp/reloc-dump/" "diagnostics/reloc-$TS/" || echo "RSYNC FAILED"
+          echo "TS=$TS" >> "$GITHUB_ENV"
+          ls -R "diagnostics/reloc-$TS" | head -40
+
+      - name: Push dump to timestamped branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "actions@github.com"
+          git checkout -B "reloc-$TS"
+          git add -f "diagnostics/reloc-$TS"
+          git commit -m "reloc dump $TS" || echo "nothing to commit"
+          git push -f origin "reloc-$TS"
