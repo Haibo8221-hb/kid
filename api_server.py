@@ -4,6 +4,7 @@ import base64, hashlib, hmac, json, logging, os, re, sys, tempfile, time, uuid
 from datetime import datetime, timedelta
 from flask import Flask, request, jsonify, Response, stream_with_context
 import httpx
+import reloc_workbench as reloc_core
 
 log = logging.getLogger('kid-api')
 
@@ -167,6 +168,10 @@ def _auth_gate():
     if request.path.startswith('/api/hrd/'):
         if request.method == 'OPTIONS':
             return None                      # CORS 预检放行，凭据在正式请求里校验
+        # ICS 订阅：日历客户端只带专用只读令牌 ?t=<sub_token>，无法设置自定义头，
+        # 且令牌由主令牌派生而非主令牌本身，故在此精确豁免后由路由二次校验。
+        if request.path == '/api/hrd/calendar/ics' and _ics_token_valid():
+            return None
         if _hrd_token_valid():
             return None
         return _hrd_unauthorized()
@@ -4026,25 +4031,14 @@ def api_research_weekly():
 RELOC_DB = os.path.join(DATA_DIR, 'reloc', 'tasks.db')
 RELOC_DIGEST = os.path.join(DATA_DIR, 'reloc', 'digest_latest.json')
 
-RELOC_BRIEF_V2 = (
- '【行为规范 v2·必须遵守】'
- '1 跟踪粒度：只跟踪6条主线(GATE-01工作签闸门/FAM-01家属签3状态/HOUSE-01住房/CAR-01用车/'
- 'KIDS-01孩子教育/DOCS-01文件签署)。海波本人工作签由公司办理，除"居留签/Emirates ID是否已下发"'
- '一个状态外不拆解；家属签只记材料齐备→递交→获批；4类主事项只保留里程碑，不拆子任务。'
- '2 自动化：信息搜集/比价/筛选/去重/打分排序/材料清单生成并复用已有证件/表格邮件草稿/跟进催办/'
- '排期倒计时/依赖检查/风险预警/每周汇总 全部自动完成，不问海波。'
- '3 仅五类情形请确认：A付款/押金/定金/不可退费用；B签字/合同/法律承诺；C提交身份证件或敏感信息给第三方；'
- 'D≥2选项得分差<10%且取舍取决于个人偏好；E信息缺失且无法检索或用已有文件补全。'
- '每次只问一个问题，格式：【需确认】事项｜推荐方案｜理由(一句话)｜截止时间｜回复"1"即同意；'
- '每周确认请求≤3条，同类合并。'
- '4 输出规范(每个调研主题)：①结论≤3行(推荐哪个/为什么/需海波做什么，没有则"无需操作")'
- '②对比表≤5候选、每候选≤6维度 ③评分规则一行 ④数据来源与日期(查不到标"未核实"，禁止编造)'
- '⑤风险与不确定点≤3条 ⑥下一步(自动执行/需确认分开列)。先结论后依据，能表格不段落，一主题一页，细节放附录折叠。'
- '5 节奏：每周1条汇总≤15行=①已完成(自动)②需确认(0-3条)③关键路径倒计时与风险；'
- '无待办只报"无需操作"；距搬迁锚点剩余周数变化时自动重排优先级。'
- '6 约束：价格/政策/费用标查询日期，重要结论≥2来源交叉核对；不确定就写"不确定"并说明如何核实，不猜；'
- '房租/学费/押金金额一律保留原币种并附折算。'
-)
+# 规范单点维护：root 定时器与 Flask 共用 reloc_workbench.py。
+RELOC_BRIEF_V3 = reloc_core.RELOC_BRIEF_V3
+RELOC_BRIEF_V2 = RELOC_BRIEF_V3  # 旧测试/外部导入兼容别名；内容已升级双轨 v3
+
+
+def _rw():
+    # 运行时读取路径，兼容既有测试对 RELOC_DB/RELOC_DIGEST 的临时替换。
+    return reloc_core.Workbench(RELOC_DB, RELOC_DIGEST)
 
 
 
@@ -4126,6 +4120,10 @@ def reloc_task_update_api():
     tid = str(body.get('id') or '')
     if not tid:
         return _reloc_resp({'ok': False, 'error': 'id required'})
+    if 'status' in body:
+        guard = _rw().safe_task_update(tid, str(body.get('status') or ''), body.get('confirm') is True)
+        if not guard.get('ok'):
+            return _reloc_resp(guard)
     try:
         con = _reloc_con()
         cur = con.execute('SELECT * FROM tasks WHERE id=?', (tid,))
@@ -4349,6 +4347,120 @@ def calendar_get_api():
         return _hrd_cors(jsonify({'ok': True, 'date': d, 'events': evs, 'all_day': allday}))
     except Exception as e:
         return _hrd_cors(jsonify({'ok': False, 'error': str(e)[:200]}))
+
+# ── ICS 订阅源（2026-12-09）：时间盒 → 外部日历（只读订阅）────────────────────
+# 背景：工作台 → 腾讯日历等外部日历没有官方连接器，用标准 ICS/webcal 订阅最稳。
+# 鉴权：订阅客户端发不出 X-HRD-Token 头，故走 ?t=<sub_token>；
+#   sub_token = HMAC-SHA256(主同步令牌, 'hrd-calendar-ics-v1')，与主令牌不同，
+#   泄露也只能读日历订阅，不能读写 state / timebox。
+# 令牌由 /api/hrd/calendar/ics/token 下发（该接口仍走主令牌校验）。
+_ICS_SALT = b'hrd-calendar-ics-v1'
+
+
+def _ics_sub_token():
+    try:
+        with open(_hrd_token_path(), 'r', encoding='utf-8') as f:
+            main = f.read().strip()
+    except OSError:
+        return ''
+    if not main:
+        return ''
+    return hmac.new(main.encode('utf-8'), _ICS_SALT, hashlib.sha256).hexdigest()
+
+
+def _ics_token_valid():
+    expect = _ics_sub_token()
+    got = (request.args.get('t', '') or '').strip()
+    return bool(expect) and hmac.compare_digest(expect, got)
+
+
+def _ics_escape(s):
+    return (str(s if s is not None else '')
+            .replace('\\', '\\\\').replace(';', '\\;').replace(',', '\\,')
+            .replace('\r', '').replace('\n', '\\n'))
+
+
+def _ics_fold(line):
+    """RFC 5545 折行：UTF-8 字节数超 73 时续行以空格开头。"""
+    out, cur = [], ''
+    for ch in line:
+        if len(cur.encode('utf-8')) + len(ch.encode('utf-8')) > 73 and cur:
+            out.append(cur)
+            cur = ' ' + ch
+        else:
+            cur += ch
+    if cur:
+        out.append(cur)
+    return out
+
+
+@app.route('/api/hrd/calendar/ics/token', methods=['GET', 'OPTIONS'])
+def calendar_ics_token_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    return _hrd_cors(jsonify({'ok': True, 'token': _ics_sub_token()}))
+
+
+@app.route('/api/hrd/calendar/ics', methods=['GET', 'OPTIONS'])
+def calendar_ics_api():
+    """只读 ICS 订阅：默认未来 30 天时间盒。
+    用浮动本地时间（DTSTART 不带 Z），避免服务器与时区设置不一致造成错位。"""
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    if not _ics_token_valid():
+        return _hrd_unauthorized()
+    try:
+        days = max(1, min(90, int(request.args.get('days', '30') or 30)))
+    except (TypeError, ValueError):
+        days = 30
+    today = datetime.now().date()
+    until = today + timedelta(days=days - 1)
+    import sqlite3
+    try:
+        con = sqlite3.connect(RELOC_DB, timeout=10)
+        rows = con.execute(
+            'SELECT id,tdate,slot,title,est_min,status,task_ref FROM timeboxes'
+            ' WHERE tdate>=? AND tdate<=? AND status<>? ORDER BY tdate,slot',
+            (today.isoformat(), until.isoformat(), 'dropped')).fetchall()
+        con.close()
+    except Exception as e:
+        return _hrd_cors(jsonify({'ok': False, 'error': str(e)[:200]})), 500
+    stamp = datetime.utcnow().strftime('%Y%m%dT%H%M%SZ')
+    lines = ['BEGIN:VCALENDAR', 'VERSION:2.0',
+             'PRODID:-//HRD Workbench//Timebox ICS//CN',
+             'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+             'X-WR-CALNAME:HRD 今日时间盒',
+             'X-WR-CALDESC:工作台时间盒只读订阅（浮动本地时间）']
+    for r in rows:
+        try:
+            d = datetime.strptime(str(r[1])[:10], '%Y-%m-%d').date()
+            t = datetime.strptime(str(r[2] or '09:00')[:5], '%H:%M').time()
+        except (TypeError, ValueError):
+            continue
+        try:
+            est = max(5, min(1440, int(r[4] or 50)))
+        except (TypeError, ValueError):
+            est = 50
+        st = datetime.combine(d, t)
+        en = st + timedelta(minutes=est)
+        desc = '状态：%s\n预估：%d 分钟' % (str(r[5] or 'planned'), est)
+        if r[6]:
+            desc += '\n关联待办：' + str(r[6])
+        lines += ['BEGIN:VEVENT',
+                  'UID:hrd-timebox-%s@workbench' % r[0],
+                  'DTSTAMP:' + stamp,
+                  'DTSTART:' + st.strftime('%Y%m%dT%H%M%S'),
+                  'DTEND:' + en.strftime('%Y%m%dT%H%M%S'),
+                  'SUMMARY:' + _ics_escape(r[3] or '时间盒'),
+                  'DESCRIPTION:' + _ics_escape(desc),
+                  'END:VEVENT']
+    lines.append('END:VCALENDAR')
+    body = '\r\n'.join(x for ln in lines for x in _ics_fold(ln)) + '\r\n'
+    resp = Response(body, content_type='text/calendar; charset=utf-8')
+    resp.headers['Cache-Control'] = 'no-cache, max-age=0'
+    return _hrd_cors(resp)
 
 # ── Outlook 日历「页面刷新触发同步」标记（2026-11-30）────────────────────────
 # 浏览器无法直接调用本机 Outlook COM，用服务端标记做桥：
@@ -4804,8 +4916,9 @@ def reloc_ingest_api():
         compact_findings = '\n'.join(
             f"- {f['task_id']} | {str(f['topic'] or '')[:80]} | {str(f['conclusion'] or '')[:160]}"
             for f in findings[:25])
-        # 闸门+家属签+周数上下文（行为规范 v2：作为前置条件注入，不展开为任务）
-        gates = [t for t in tasks if t['id'] in ('GATE-01', 'FAM-01')]
+        # 双轨 v3：闸门上下文只取真实任务，杜绝引用不存在的 GATE-01/FAM-01。
+        gates = [t for t in tasks if re.search(r'工作签|就业签|家属签|entry permit|Emirates|居留签',
+                                               str(t.get('title') or ''), re.I)][:8]
         compact_gates = '\n'.join(f"- {t['id']} | {t['title'][:60]} | 状态={t['status']}" for t in gates)
         def _weeks_left():
             a = str(meta.get('arrival_anchor') or '')
@@ -4817,7 +4930,7 @@ def reloc_ingest_api():
         _wl = _weeks_left()
         week_ctx = (f"距搬迁锚点约 {_wl} 周；优先级档 {meta.get('priority_tier','?')}。" if _wl is not None else "锚点未设。")
         system = (
-            RELOC_BRIEF_V2 +
+            RELOC_BRIEF_V3 +
             '你是搬迁项目经理助理(伊斯坦布尔→迪拜 2027-01/02)。只依据提供的任务与已核实研究结论。'
             '输出严格 JSON：'
             '{"actions":["本周已自动完成或下一步该做的，≤3件，每件一句"],'
@@ -4856,15 +4969,7 @@ def reloc_ingest_api():
                                       'why': str(c.get('why') or '')[:120], 'deadline': str(c.get('deadline') or '')[:40]})
         # AI 判定"已核实/已完成"的任务 -> 自动执行状态更新（闭环，不再只写建议）
         known = {t['id'] for t in tasks}
-        status_updates = []
-        for _u in (parsed.get('status_updates') or [])[:5]:
-            if not isinstance(_u, dict):
-                continue
-            _sid = str(_u.get('id') or '')[:24]
-            _sst = str(_u.get('status') or '')[:16].lower()
-            if _sid in known and _sst == 'done':
-                status_updates.append({'id': _sid, 'status': 'done',
-                                       'why': str(_u.get('why') or '家长已确认')[:120]})
+        status_updates = reloc_core.validated_status_updates(parsed.get('status_updates') or [], tasks)
         # 兜底：LLM 只在 actions 文本里写了"更新P4-06为done"也能执行
         import re as _re2
         for _a in actions:
@@ -4929,9 +5034,10 @@ def reloc_ingest_api():
         for x in focus:
             item = dict(old_cp.get(x, {'id': x, 'risk': 'med', 'status': 'pending'}))
             new_cp.append(item)
-        digest.update({
+        ai_fields = {
             'actions': actions,
             'critical_path': new_cp,
+            'ai_focus': focus,
             'note': note,
             'confirmations': confirmations,
             'countdown': countdown,
@@ -4940,9 +5046,10 @@ def reloc_ingest_api():
             'updated': now,
             'by': 'reloc-ai-ingest',
             'degraded': not bool(parsed),
-            'rules_version': '2',
-        })
-        atomic_write(RELOC_DIGEST, digest, ensure_ascii=False, indent=2)
+            'rules_version': '3',
+        }
+        _rw().write_section('ai', ai_fields, by='reloc-ai-ingest', degraded=not bool(parsed))
+        digest = _rw().digest()
 
         con = _reloc_con()
         # 执行 AI 判定：只改非红线、非闸门/家属签、且尚未完成的任务
@@ -4954,6 +5061,8 @@ def reloc_ingest_api():
             _row = con.execute('SELECT status,human_gate FROM tasks WHERE id=?', (_sid,)).fetchone()
             if not _row or _row['human_gate'] or _row['status'] in ('done', 'dropped'):
                 continue                      # 红线任务/已完成不再改
+            if not _rw().safe_task_update(_sid, 'done', confirm=False).get('ok'):
+                continue                      # 第二道红线：备注含付款/签字/证件同样禁止AI关闭
             con.execute("UPDATE tasks SET status='done' WHERE id=?", (_sid,))
             applied.append({'id': _sid, 'why': _u.get('why') or ''})
         if applied:
@@ -4964,7 +5073,8 @@ def reloc_ingest_api():
             if isinstance(digest.get('weekly'), dict):
                 digest['weekly']['done_auto'] = actions[:5]
             digest['auto_closed'] = applied
-            atomic_write(RELOC_DIGEST, digest, ensure_ascii=False, indent=2)
+            _rw().write_section('ai', {'actions': actions[:5], 'weekly': digest.get('weekly'),
+                                       'auto_closed': applied}, by='reloc-ai-ingest')
         if user_input:
             con.execute('INSERT INTO findings(task_id,topic,conclusion,source,checked,confidence,open_items,created) '
                         'VALUES(?,?,?,?,?,?,?,?)',
@@ -4973,6 +5083,7 @@ def reloc_ingest_api():
         _reloc_meta_set(con, 'version', ver + 1)
         _reloc_meta_set(con, 'last_ingest', now)
         _reloc_meta_set(con, 'last_ingest_by', 'reloc-ai-ingest')
+        _rw().append_run(con, 'ai', now[:10] + ':ai', 'degraded' if digest['degraded'] else 'ok')
         con.commit()
         con.close()
         return _reloc_resp({'ok': True, 'version': ver + 1, 'updated': now,
@@ -5011,22 +5122,16 @@ def reloc_confirm_api():
         _reloc_meta_set(con, 'confirmed_items', json.dumps(_confirmed[-100:], ensure_ascii=False))
         con.commit()
         con.close()
-        dg = {}
-        try:
-            with open(RELOC_DIGEST, encoding='utf-8') as f:
-                _x = json.load(f)
-            if isinstance(_x, dict):
-                dg = _x
-        except Exception:
-            pass
-        dg['confirmations'] = [c for c in (dg.get('confirmations') or [])
-                               if _hl.sha256((str(c.get('id') or '') + '|' +
-                                              str(c.get('item') or '')).encode('utf-8')).hexdigest()[:16] != _key]
-        if isinstance(dg.get('weekly'), dict):
-            dg['weekly']['confirmations'] = dg['confirmations']
-        dg['version'] = int(dg.get('version') or 0) + 1
-        dg['updated'] = datetime.now().isoformat(timespec='seconds')
-        atomic_write(RELOC_DIGEST, dg, ensure_ascii=False, indent=2)
+        def _remove_confirmed(dg):
+            dg['confirmations'] = [c for c in (dg.get('confirmations') or [])
+                                   if _hl.sha256((str(c.get('id') or '') + '|' +
+                                                  str(c.get('item') or '')).encode('utf-8')).hexdigest()[:16] != _key]
+            if isinstance(dg.get('weekly'), dict):
+                dg['weekly']['confirmations'] = dg['confirmations']
+            dg['version'] = int(dg.get('version') or 0) + 1
+            dg['updated'] = datetime.now().isoformat(timespec='seconds')
+        _rw().mutate_digest(_remove_confirmed)
+        dg = _rw().digest()
         con2 = _reloc_con()
         _reloc_meta_set(con2, 'version', dg['version'])
         con2.commit()
@@ -5042,6 +5147,155 @@ def reloc_auto_api():
     if request.method == 'OPTIONS':
         return _hrd_cors(jsonify({}))
     return reloc_ingest_api()
+
+
+# ── Relocation Workbench v3：健康/决策/选址/邮件/复核/时间盒 ──
+def _reloc_v3_error(exc, status=400):
+    return _reloc_resp({'ok': False, 'error': str(exc)[:300]}), status
+
+
+@app.route('/api/hrd/reloc/health', methods=['GET', 'OPTIONS'])
+def reloc_health_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    try:
+        return _reloc_resp({'ok': True, **_rw().health()})
+    except Exception as exc:
+        return _reloc_v3_error(exc, 500)
+
+
+@app.route('/api/hrd/reloc/decisions', methods=['GET', 'OPTIONS'])
+def reloc_decisions_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    try:
+        return _reloc_resp(_rw().decisions(limit=request.args.get('limit', 8)))
+    except Exception as exc:
+        return _reloc_v3_error(exc, 500)
+
+
+@app.route('/api/hrd/reloc/run', methods=['POST', 'OPTIONS'])
+def reloc_run_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    body = request.get_json(silent=True) or {}
+    kind = str(body.get('kind') or 'daily')
+    try:
+        if kind == 'ai':
+            return reloc_ingest_api()
+        return _reloc_resp(_rw().run(kind, force=body.get('force') is True))
+    except Exception as exc:
+        return _reloc_v3_error(exc, 500)
+
+
+@app.route('/api/hrd/reloc/housing/compare', methods=['GET', 'OPTIONS'])
+def reloc_housing_compare_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    try:
+        weights = {k: request.args.get(k) for k in ('commute', 'school', 'cost', 'life') if request.args.get(k) is not None}
+        return _reloc_resp(_rw().housing_compare(weights))
+    except Exception as exc:
+        return _reloc_v3_error(exc, 500)
+
+
+@app.route('/api/hrd/reloc/housing/lock', methods=['POST', 'OPTIONS'])
+def reloc_housing_lock_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    body = request.get_json(silent=True) or {}
+    try:
+        return _reloc_resp(_rw().lock_housing(str(body.get('scheme') or ''), body.get('confirm') is True))
+    except Exception as exc:
+        return _reloc_v3_error(exc)
+
+
+@app.route('/api/hrd/reloc/findings/stale', methods=['GET', 'OPTIONS'])
+def reloc_stale_findings_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    try:
+        return _reloc_resp(_rw().stale_findings())
+    except Exception as exc:
+        return _reloc_v3_error(exc, 500)
+
+
+@app.route('/api/hrd/reloc/findings/recheck', methods=['POST', 'OPTIONS'])
+def reloc_recheck_finding_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    body = request.get_json(silent=True) or {}
+    try:
+        return _reloc_resp(_rw().recheck_finding(body.get('id'), str(body.get('mode') or 'checked')))
+    except Exception as exc:
+        return _reloc_v3_error(exc)
+
+
+@app.route('/api/hrd/reloc/schools/matrix', methods=['GET', 'OPTIONS'])
+def reloc_school_matrix_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    try:
+        wb = _rw()
+        suggestions = reloc_core.json_load(wb.meta().get('mail_suggestions', '[]'), [])
+        applied = [x for x in suggestions if x.get('status') == 'applied']
+        return _reloc_resp({'ok': True, 'schools': wb.school_matrix(suggestions=applied)})
+    except Exception as exc:
+        return _reloc_v3_error(exc, 500)
+
+
+@app.route('/api/hrd/reloc/mail/parse', methods=['POST', 'OPTIONS'])
+def reloc_mail_parse_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    body = request.get_json(silent=True) or {}
+    def _mail_llm(prompt):
+        return _reloc_llm([{'role': 'system', 'content': reloc_core.RELOC_BRIEF_V3},
+                           {'role': 'user', 'content': prompt}], timeout=90)
+    try:
+        return _reloc_resp(_rw().parse_mails(force=body.get('force') is True,
+                                             llm=_mail_llm if body.get('llm', True) else None))
+    except Exception as exc:
+        return _reloc_v3_error(exc, 500)
+
+
+@app.route('/api/hrd/reloc/mail/apply', methods=['POST', 'OPTIONS'])
+def reloc_mail_apply_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    body = request.get_json(silent=True) or {}
+    try:
+        return _reloc_resp(_rw().apply_mail(str(body.get('id') or ''), body.get('confirm') is True))
+    except Exception as exc:
+        return _reloc_v3_error(exc)
+
+
+@app.route('/api/hrd/reloc/governance', methods=['GET', 'POST', 'OPTIONS'])
+def reloc_governance_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    try:
+        if request.method == 'POST':
+            body = request.get_json(silent=True) or {}
+            if body.get('confirm') is not True:
+                return _reloc_resp({'ok': False, 'error': '数据治理需confirm=true；执行前自动备份并生成diff'})
+            return _reloc_resp(_rw().governance_apply())
+        return _reloc_resp({'ok': True, **_rw().governance_report()})
+    except Exception as exc:
+        return _reloc_v3_error(exc, 500)
+
+
+@app.route('/api/hrd/reloc/timebox', methods=['GET', 'POST', 'OPTIONS'])
+def reloc_timebox_link_api():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    try:
+        if request.method == 'POST':
+            body = request.get_json(silent=True) or {}
+            return _reloc_resp(_rw().ensure_timebox(str(body.get('task_id') or '') or None))
+        return _reloc_resp({'ok': True, **_rw().timebox_stats()})
+    except Exception as exc:
+        return _reloc_v3_error(exc, 500)
 
 
 # ── Competition Calendar（竞赛/活动日历，官方源核验 2026-11-16）──

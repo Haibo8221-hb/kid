@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta
 
 sys.path.insert(0, '/www/wwwroot/kid/pipeline')
 from common import load_env, llm_json, atomic_write_json  # 复用已验证的LLM链(含thinking-off+退避)
+from reloc_workbench import Workbench, trigger_ai_via_local_api  # v3单一编排器/分段写/健康
 
 load_env()
 DB = '/www/wwwroot/kid/data/reloc/tasks.db'
@@ -180,8 +181,8 @@ def weekly_review(con, tasks, meta):
         '"conflicts":[{"a":"任务A","b":"任务B","desc":"矛盾描述"}]}', max_tokens=1000)
     return out or {}
 
-def main():
-    sunday = TODAY.weekday() == 6
+def produce_daily(wb):
+    """Legacy researcher producer; core owns locking, section health and idempotency."""
     con = db()
     tasks, meta = load_state(con)
     overdue = compute_overdue(tasks)
@@ -189,52 +190,75 @@ def main():
     cp = critical_path(tasks, meta)
     researched = []
     for t in pick_research_tasks(con):
-        r = research_one(con, t['id'], t['title'])
-        if r:
-            researched.append(r)
-            time.sleep(1)
-    review = weekly_review(con, tasks, meta) if sunday else None
-    digest = {
-        'date': TODAY.isoformat(), 'sunday_review': bool(sunday),
+        try:
+            r = research_one(con, t['id'], t['title'])
+            if r:
+                researched.append(r)
+                time.sleep(1)
+        except Exception as exc:
+            print('[research] degraded', t['id'], str(exc)[:120])
+    con.execute('INSERT INTO daily_log(run_date,kind,overdue_n,actions_n,researched_n,notes) VALUES(?,?,?,?,?,?)',
+                (TODAY.isoformat(), 'sunday' if TODAY.weekday() == 6 else 'daily', len(overdue), len(actions), len(researched), 'v3'))
+    con.commit()
+    con.close()
+    return {
+        'date': TODAY.isoformat(), 'sunday_review': TODAY.weekday() == 6,
         'overdue': overdue, 'critical_path': cp, 'actions': actions,
-        'researched': researched, 'review': review,
+        'researched': researched, 'decisions': wb.decisions(), 'streams': wb.streams(tasks),
         'meta': {k: meta.get(k, '') for k in ('arrival_anchor', 'work_location', 'housing')},
         'counts': {s: sum(1 for t in tasks if t['status'] == s) for s in
                    ('todo', 'research', 'waiting_on', 'blocked', 'doing', 'done')},
+        'stale_findings': {'count': wb.stale_findings()['stale_count'], 'queue': wb.stale_findings()['queue']},
+        'timebox': wb.timebox_stats(), 'governance': wb.governance_report(),
+        'by': 'reloc-daily-v3'
     }
-    atomic_write_json(os.path.join(OUT_DIR, 'digest_latest.json'), digest)
-    # TXT for WeChat
-    L = [f"📍 迪拜搬迁周报 · {TODAY.isoformat()}" + ("（含反向审查）" if sunday else ""),
-         f"⏰ 逾期 {len(overdue)} 项" + ("".join(f"\n  · {o['id']} {o['title']}（拖{o['days']}天）" for o in overdue[:3]) if overdue else "")]
-    cp_join = '；'.join(f"{c['id']}({c['status']})" for c in cp[:4])
-    L.append(f"🎯 关键路径: {cp_join}")
-    L += [f"  {i+1}. {a}" for i, a in enumerate(actions)]
-    if researched:
-        L.append("🔎 今日研究:")
-        for r in researched:
-            L.append(f"  · {r['task_id']} {r['title'][:30]}：{r['conclusion'][:120]}（置信{r['confidence']}，来源见工作台）")
-    if review:
-        g = review.get('gaps') or []; c = review.get('conflicts') or []
-        L.append(f"🧭 周日反审: 遗漏{len(g)}项 / 矛盾{len(c)}处")
-        for x in g[:3]:
-            L.append(f"  · 缺失:{x.get('title','')} — {x.get('suggest','')}")
-        for x in c[:3]:
-            L.append(f"  · 矛盾:{x.get('a','')} vs {x.get('b','')} — {x.get('desc','')}")
-    L.append("↩️ 回复「完成/卡住/改期+任务号」我来更新任务图；重大动作(签约/付款)永远等你确认。")
-    txt = '\n'.join(L)
-    tp = os.path.join(OUT_DIR, 'digest_latest.txt')
-    open(tp, 'w').write(txt)
+
+
+def produce_review(wb):
+    con = db()
+    tasks, meta = load_state(con)
+    con.close()
+    review = weekly_review(con, tasks, meta) or {}
+    review['governance'] = wb.governance_report()
+    review['generated_at'] = datetime.now().isoformat(timespec='seconds')
+    return {'review': review, 'by': 'sunday-review-v3'}
+
+
+def main():
+    wb = Workbench(DB, os.path.join(OUT_DIR, 'digest_latest.json'))
+    errors = []
+    for kind, producer in (('daily', produce_daily), ('mail', None)):
+        try:
+            result = wb.run(kind, producer=producer)
+            print('[orchestrator]', kind, json.dumps(result, ensure_ascii=False)[:800])
+        except Exception as exc:
+            errors.append((kind, str(exc)))
+            print('[orchestrator] FAILED', kind, str(exc)[:200])
+    if TODAY.weekday() == 6:
+        try:
+            print('[orchestrator] review', wb.run('review', producer=produce_review))
+        except Exception as exc:
+            errors.append(('review', str(exc)))
+    try:
+        # 服务端定时器触发AI，不再依赖浏览器在线；Flask仍是唯一AI写入口。
+        print('[orchestrator] ai', json.dumps(trigger_ai_via_local_api(DB), ensure_ascii=False)[:800])
+    except Exception as exc:
+        errors.append(('ai', str(exc)))
+        try:
+            wb.dead_letter('ai', TODAY.isoformat() + ':ai', exc)
+        except Exception:
+            pass
+    wb.render_text()
     try:
         import pwd, grp
-        os.chown(tp, pwd.getpwnam('www').pw_uid, grp.getgrnam('www').gr_gid)
-        os.chown(os.path.join(OUT_DIR, 'digest_latest.json'), pwd.getpwnam('www').pw_uid, grp.getgrnam('www').gr_gid)
+        for path in (wb.digest_path, os.path.splitext(wb.digest_path)[0] + '.txt'):
+            os.chown(path, pwd.getpwnam('www').pw_uid, grp.getgrnam('www').gr_gid)
     except Exception:
         pass
-    con.execute('INSERT INTO daily_log(run_date,kind,overdue_n,actions_n,researched_n,notes) VALUES(?,?,?,?,?,?)',
-                (TODAY.isoformat(), 'sunday' if sunday else 'daily', len(overdue), len(actions), len(researched), ''))
-    con.commit(); con.close()
-    print(txt)
-    print(f"\n[digest] written to {OUT_DIR}/digest_latest.{{json,txt}} | researched={len(researched)} overdue={len(overdue)}")
+    print('[orchestrator] health', json.dumps(wb.health(), ensure_ascii=False)[:1200])
+    if errors:
+        raise RuntimeError('segments failed: ' + json.dumps(errors, ensure_ascii=False))
+
 
 if __name__ == '__main__':
     main()
