@@ -1,0 +1,66 @@
+{
+  "child": "diya",
+  "updated": "2026-12-14",
+  "reports": [
+    {
+      "period": "December 2026",
+      "label": "Autumn Term Report",
+      "year": "Year 11",
+      "form": "11RLB",
+      "subjects": [
+        {"name": "Chemistry", "teacher": "Mrs Rossington", "oct_effort": "meeting", "oct_score": "6", "effort": "above", "performance": "7", "change": "up",
+         "target": "Catch up with the start of the equilibria topic - a lot of lessons were missed.",
+         "note": "Working hard and more proactive asking questions when unsure. This is what moved the grade from 6 to 7."},
+        {"name": "Mathematics", "teacher": "Mrs O'Flaherty", "oct_effort": "meeting", "oct_score": "7", "effort": "above", "performance": "8/7", "change": "up",
+         "target": "Keep the current standard; continue Independent Learning and Personal Practice on Sparx.",
+         "note": "95% in the surds, algebra and circle theorems test. Bronze Award in the UKMT Senior Maths Challenge. Natural flair."},
+        {"name": "Further Maths", "teacher": "Mr Channer", "oct_effort": "meeting", "oct_score": "-", "effort": "above", "performance": null, "change": "up",
+         "target": "Keep applying new techniques to longer, multi-stage problems.",
+         "note": "Adapted seamlessly to Year 11 pace and algebraic rigour. Very impressive start to the course."},
+        {"name": "Art", "teacher": "Mrs Dalgleish", "oct_effort": "meeting", "oct_score": "6/5", "effort": "meeting", "performance": "6", "change": "same",
+         "target": "Creative statement, outcome and sketchbook all ready to submit by 6 January.",
+         "note": "Strong plan for the outcome; sketchbook needs more evidence - trials and test compositional studies."},
+        {"name": "Drama", "teacher": "Mr Rogers", "oct_effort": "meeting", "oct_score": "8/7", "effort": "meeting", "performance": "7", "change": "down",
+         "target": "Make sure the Live Theatre essay is clearly evaluating, not describing.",
+         "note": "Strong devised performance in the autumn and a high standard of written work since."},
+        {"name": "English", "teacher": "Dr Westwood", "oct_effort": "meeting", "oct_score": "6", "effort": "meeting", "performance": "6", "change": "same",
+         "target": "Technical side: know what is assessed in each question, practise by assessment objective, be precise and clear. Proofreading support would help.",
+         "note": "Confidence in class contributions has grown; impressive grasp of Jekyll and Hyde. Engaged with the optional wider reading booklet."},
+        {"name": "English Literature", "teacher": "Dr Westwood", "oct_effort": "meeting", "oct_score": "5", "effort": "meeting", "performance": "5", "change": "same",
+         "target": "Same technical focus as English Language: assessment objectives plus precise expression.",
+         "note": "Understanding is there; marks are lost on technique and exactness of expression."},
+        {"name": "Physics", "teacher": "Mrs Streule", "oct_effort": "above", "oct_score": "7", "effort": "meeting", "performance": "6", "change": "down",
+         "target": "Practise explanations including the most relevant key terms, and fully review all Year 9 topics using class notes and question packs.",
+         "note": "Numerical problem solving is a clear strength and equations are handled confidently. Explanations are the weak point."},
+        {"name": "History", "teacher": "Mrs Compton", "oct_effort": "meeting", "oct_score": "5", "effort": null, "performance": null, "change": "none",
+         "target": "No December data reported.",
+         "note": "October grade 5; no comment in the December report."},
+        {"name": "Learning Development", "teacher": "Mrs Maybank", "oct_effort": "meeting", "oct_score": "-", "effort": "meeting", "performance": null, "change": "same",
+         "target": "Paper 2 Q2 inference and Q4 attitudes practice; embed quotes frequently; revise all taught poetry; practise comparative paragraphs.",
+         "note": "Secure progress. Inference and attitudes questions are not intuitive yet - needs volume of practice."},
+        {"name": "P.S.H.E.", "teacher": "Mrs Batchelar", "oct_effort": "meeting", "oct_score": "-", "effort": "meeting", "performance": null, "change": "same",
+         "target": "Continue engaging in PSHE discussions.",
+         "note": "Meeting standards."}
+      ],
+      "highlights": [
+        "Chemistry moved 6 to 7 - the target set in November is done, driven by asking questions when unsure.",
+        "Mathematics rose to 8/7 with 95% in the surds, algebra and circle theorems test and a Bronze Award in the UKMT Senior Maths Challenge.",
+        "Further Maths first grading is Above Standard - adapted seamlessly to the faster pace.",
+        "Physical effort grade slipped from Above to Meeting, and the grade fell 7 to 6 - the one red flag.",
+        "Art project is due for final submission on 6 January when the exam project begins."
+      ],
+      "focus": [
+        {"subject": "Art", "issue": "Final submission 6 January; sketchbook needs more evidence of the journey.", "action": "Add trials and compositional studies this week. Non-negotiable deadline."},
+        {"subject": "Physics", "issue": "Grade 7 to 6 and effort Above to Meeting. Explanations lack key terms; Year 9 topics not secure.", "action": "Review all Year 9 notes and question packs, then drill explanation questions in the exam style."},
+        {"subject": "Chemistry", "issue": "Missed a lot of lessons; equilibria topic start not covered.", "action": "Catch up equilibria before mocks. Ask Rossington to check understanding."},
+        {"subject": "English / English Literature", "issue": "Stuck at 6 and 5 - understanding is fine, technique and precision are not.", "action": "Learn the assessment objectives per question, practise Q2 inference and Q4 attitudes, get proofreading support."}
+      ],
+      "housemistress": {
+        "house": "Hillstow",
+        "text": "A fantastic Autumn term with so much growth and maturity. Very welcoming to the new girls, offering support and guidance as well as friendship. Approached the term with determination and a positive manner, busy with Guys and Dolls and the Art mock. Popular among her peers, always polite, a great communicator and relied on to help.",
+        "flag": null
+      },
+      "activities": ["Guys and Dolls (school play)", "Art mock exam", "UKMT Senior Maths Challenge - Bronze"]
+    }
+  ]
+}

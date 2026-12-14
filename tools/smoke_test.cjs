@@ -459,19 +459,23 @@ function runPage(page) {
 
             // ── R8：目标台内嵌 + 物理奥赛页内化 + Subject Analysis 数据形状兼容 ──
             try {
-              // ① 侧栏：Dashboard 正下方是「目标台 Goal Desk」
+              // ① 侧栏 v2（导航精简 2026-11-15）：7 项固定顺序 + More 区
               const navLis = [...doc.querySelectorAll('.sidebar-nav li')].map(li => li.textContent.trim());
-              const dashIdx = navLis.findIndex(t => /Dashboard/.test(t));
-              const goalIdx = navLis.findIndex(t => /Goal Desk/i.test(t));
-              if (dashIdx >= 0 && goalIdx === dashIdx + 1)
-                pass.push('R8：侧栏「目标台」紧跟在 Dashboard 下方（第 ' + (goalIdx + 1) + ' 项）');
-              else fail.push('R8：侧栏顺序不对 dashboard=' + dashIdx + ' goals=' + goalIdx + ' → ' + navLis.slice(0, 4).join(' / '));
+              const expectNav = ['Home', 'My Week', 'Error Book', 'My Grades', 'Goals & Routes', 'Ask AI', 'My Library'];
+              const navOk = navLis.length === expectNav.length && expectNav.every((t, i) => navLis[i].indexOf(t) !== -1);
+              if (navOk) pass.push('R8：侧栏 v2 精简为 7 项且顺序正确（Home→My Library）');
+              else fail.push('R8：侧栏 v2 顺序不对 → ' + navLis.join(' / '));
+              const moreTxt = (doc.querySelector('.sidebar-bottom') || {}).textContent || '';
+              if (['Upload Grades', 'Settings', 'Log Out'].every(t => moreTxt.indexOf(t) !== -1))
+                pass.push('R8：More 区含 Upload Grades / Settings / Log Out');
+              else fail.push('R8：More 区缺项 → ' + moreTxt.replace(/\s+/g, ' ').slice(0, 80));
 
-              // ② Physics Olympiad 改为页内 tab，不再是新开窗口
-              const bphoLink = doc.querySelector('.sidebar-nav a[href="/bpho_resources.html"][target="_blank"]');
-              const bphoTab = doc.querySelector('.sidebar-nav a[data-tab="bpho"]');
-              if (!bphoLink && bphoTab) pass.push('R8：Physics Olympiad 已改为页内 tab（不再是新开窗口）');
-              else fail.push('R8：Physics Olympiad 仍是新窗口链接，或缺少 data-tab="bpho"');
+              // ② Physics Olympiad v2：撤出侧栏，Dashboard 卡片入口 + 页内面板保留
+              const bphoInNav = doc.querySelector('.sidebar-nav a[data-tab="bpho"]');
+              const bphoCard = [...doc.querySelectorAll('#tab-dashboard button')].find(b => /switchTab\('bpho'\)/.test(b.getAttribute('onclick') || ''));
+              const bphoPanel = doc.getElementById('tab-bpho');
+              if (!bphoInNav && bphoCard && bphoPanel) pass.push('R8：Physics Olympiad 已撤出侧栏，Dashboard 卡片入口+页内面板在位');
+              else fail.push('R8：Physics Olympiad 入口不对 nav=' + !!bphoInNav + ' card=' + !!bphoCard + ' panel=' + !!bphoPanel);
 
               // ③ 两个嵌入面板存在且 iframe 指向正确地址
               const gf = doc.getElementById('goalsFrame');
@@ -493,6 +497,23 @@ function runPage(page) {
               else fail.push('R8：switchTab("goals") 未激活 tab-goals');
               if (typeof window.reloadEmbed === 'function') pass.push('R8：reloadEmbed 已提供（嵌入页可手动刷新）');
               else fail.push('R8：缺少 reloadEmbed');
+
+              // ④b v2 分组子标签：My Week（Plan/Review）切换与旧名兼容映射
+              window.switchTab('myweek');
+              const wp = doc.getElementById('tab-planner');
+              const wr = doc.getElementById('tab-weekly-review');
+              const myWeekNav = doc.querySelector('.sidebar-nav a[data-tab="myweek"]');
+              if (wp && wp.classList.contains('active') && myWeekNav && myWeekNav.classList.contains('active'))
+                pass.push('R8：switchTab("myweek") 默认打开 Plan 子页并高亮导航');
+              else fail.push('R8：myweek 分组默认子页不对');
+              window.switchSub('myweek', 'review');
+              if (wr && wr.classList.contains('active') && !(wp && wp.classList.contains('active')))
+                pass.push('R8：switchSub("myweek","review") 切到 Review 子页（Plan 收起）');
+              else fail.push('R8：review 子页切换失败');
+              window.switchTab('planner');
+              if (wp && wp.classList.contains('active'))
+                pass.push('R8：旧名 switchTab("planner") 经兼容映射回到 Plan 子页');
+              else fail.push('R8：旧 tab 名兼容映射失败');
 
               // ⑤ Subject Analysis：真实数据里 tags 是**数组**，旧代码 .split() 会抛错 → "Load failed"
               //    这里用数组 tags + 字符串 tags 两种形状都必须能渲染
@@ -700,6 +721,73 @@ function runMobileAdaptation() {
   return { pass, fail };
 }
 
+// ── H1：HRD 工作台模块点击回归（2026-11-28）─────────────────────────────
+// 背景：viewModule 里 tExp[r.tid] 无空安全，notes/prompts 等非 tasks 模块渲染时
+// tExp 为 null -> TypeError -> 页面卡在总览（笔记/提示词打不开）。此类「点击切页崩溃」
+// 只有运行时冒烟能抓到，源码级扫描无效。本段真实点击侧边栏各模块按钮并断言：
+//   ① 无未捕获 JS 错误  ② #content 内容随模块切换变化（真的渲染出了新页面）
+function runHrdWorkbench() {
+  const pass = [], fail = [];
+  const file = path.resolve(__dirname, '..', 'internal', 'hrd-workbench', 'index.html');
+  if (!fs.existsSync(file)) {
+    return { pass, fail: ['H1：找不到 internal/hrd-workbench/index.html（真源文件缺失）'] };
+  }
+  const vc = new VirtualConsole();
+  const errors = [];
+  vc.on('jsdomError', (e) => errors.push('[jsdomError] ' + (e.detail?.stack || e.message)));
+  vc.on('error', (...a) => errors.push('[console.error] ' + a.join(' ')));
+  const dom = new JSDOM(fs.readFileSync(file, 'utf8'), {
+    runScripts: 'dangerously',
+    url: 'https://xgrow.me/hrd/',
+    pretendToBeVisual: true,
+    virtualConsole: vc,
+  });
+  const { window } = dom;
+  // fetch 打桩：在线版启动会拉 /api/hrd/state 与 RAG 统计，jsdom 环境不可达
+  window.fetch = () => Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({}) });
+
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const doc = window.document;
+      const content = doc.querySelector('#content');
+      if (!content) { fail.push('H1：#content 容器不存在'); window.close(); resolve({ pass, fail }); return; }
+      const overviewLen = content.innerHTML.length;
+      if (overviewLen > 500) pass.push('H1：总览页正常渲染（' + overviewLen + ' 字符）');
+      else fail.push('H1：总览页疑似空白（' + overviewLen + ' 字符）');
+
+      // 依次点击全部侧边栏模块：断言无 JS 错误 + 内容确实切换
+      const btns = [...doc.querySelectorAll('#sbNav .sb-item')];
+      if (btns.length >= 5) pass.push('H1：侧边栏模块按钮齐全（' + btns.length + ' 个）');
+      else fail.push('H1：侧边栏模块按钮过少（' + btns.length + ' 个，导航渲染可能已崩）');
+
+      const visited = [];
+      for (const btn of btns) {
+        const key = btn.getAttribute('data-page') || '(none)';
+        // 总览是初始页：点击它内容本就不变，跳过「内容必须切换」断言（只查 JS 错误）
+        const isInitial = btn.classList.contains('active');
+        errors.length = 0;
+        const before = content.innerHTML;
+        btn.click();
+        const after = content.innerHTML;
+        const label = (btn.textContent || '').trim().slice(0, 12);
+        visited.push(key);
+        if (errors.length) fail.push('H1：点击「' + label + '」抛 JS 错误 ' + errors[0].slice(0, 160));
+        else if (!isInitial && after === before) fail.push('H1：点击「' + label + '」内容未切换（渲染中断？）');
+        else pass.push('H1：模块「' + label + '」点击渲染正常');
+      }
+
+      // 关键回归点：曾崩溃的 notes / prompts 必须在 visited 里且当前渲染含模块标题
+      for (const must of ['notes', 'prompts']) {
+        if (visited.includes(must)) pass.push('H1：回归模块 ' + must + ' 已覆盖');
+        else fail.push('H1：回归模块 ' + must + ' 未被遍历（侧边栏缺该按钮）');
+      }
+
+      window.close();
+      resolve({ pass, fail });
+    }, 1200);
+  });
+}
+
 (async () => {
   console.log('\n===== 子女教育工作台 冒烟测试（双页回归）=====\n');
   let totalPass = 0, totalFail = 0;
@@ -734,6 +822,16 @@ function runMobileAdaptation() {
   if (m1.fail.length) {
     console.log(`失败 ${m1.fail.length} 项：`);
     m1.fail.forEach((f) => console.log('  ❌ ' + f));
+  }
+  const h1 = await runHrdWorkbench();
+  totalPass += h1.pass.length;
+  totalFail += h1.fail.length;
+  console.log('---- HRD 工作台模块点击回归（H1）----');
+  console.log(`通过 ${h1.pass.length} 项：`);
+  h1.pass.forEach((p) => console.log('  ✅ ' + p));
+  if (h1.fail.length) {
+    console.log(`失败 ${h1.fail.length} 项：`);
+    h1.fail.forEach((f) => console.log('  ❌ ' + f));
   }
   console.log('\n-----------------------------------');
   console.log(totalFail === 0 ? `RESULT: ALL PASS ✅ (${totalPass} 项)` : `RESULT: FAILED ❌ (${totalFail} 项失败)`);
