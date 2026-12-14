@@ -433,3 +433,7 @@ jobs:
             chown -R www:www /var/www/plan/assets /var/www/plan/v3
             chown www:www /var/www/plan/*.html 2>/dev/null || true
             echo "==> IP mirror done: http://112.74.40.8/app.html · http://112.74.40.8/jemma.html · http://112.74.40.8/v3/app.html"
+            echo "== 登录/会话探针（HTTP 公网入口）=="
+            TMPJAR=$(mktemp)
+            curl -s -D - -o /dev/null -c "$TMPJAR" -H 'Content-Type: application/json' --data '{"password":"__WRONG__"}' http://112.74.40.8/api/auth/login | sed -n '1,12p' || true
+            rm -f "$TMPJAR"

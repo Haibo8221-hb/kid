@@ -61,11 +61,26 @@ if not PASSWORD_CONFIGURED:
                  APP_STRICT_PASSWORD)
 
 # ── Cookie 安全属性 ───────────────────────────────────────────────────
-# 默认 Secure（站点经 https 提供）；本地 http 调试时设 COOKIE_SECURE=0
-COOKIE_SECURE = os.environ.get('COOKIE_SECURE', '1') != '0'
+# 默认按请求协议自适应：HTTPS 请求加 Secure；HTTP 请求不加 Secure，
+# 避免公网唯一入口 http://112.74.40.8 下 Secure Cookie 被浏览器拒收导致
+# “登录成功 → 回跳 → API 401 → 再回登录页”的循环。
+# 显式 COOKIE_SECURE=0/1 可强制关闭/开启（本地调试或反向代理测试用）。
+_COOKIE_SECURE_ENV = os.environ.get('COOKIE_SECURE')
+COOKIE_SECURE = (_COOKIE_SECURE_ENV != '0') if _COOKIE_SECURE_ENV is not None else None
+# 兼容旧测试/外部脚本：读取事件时为 None 表示“按请求协议自适应”
+
+def _cookie_secure_now():
+    """当前请求是否应签发 Secure cookie：显式环境变量优先，否则跟随请求协议。"""
+    if COOKIE_SECURE is not None:
+        return bool(COOKIE_SECURE)
+    try:
+        proto = (request.headers.get('X-Forwarded-Proto') or request.scheme or '').split(',')[0].strip().lower()
+        return proto == 'https'
+    except Exception:
+        return False
 
 def _cookie_kwargs(extra=None):
-    kw = dict(httponly=True, samesite='Lax', path='/', secure=COOKIE_SECURE)
+    kw = dict(httponly=True, samesite='Lax', path='/', secure=_cookie_secure_now())
     if extra:
         kw.update(extra)
     return kw

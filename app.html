@@ -1294,10 +1294,13 @@ ERROR BOOK
       return res;
     });
   };
-  // 页面加载探活：已登录则顺带完成滚动续期；未登录立即跳登录页
+  // 页面加载探活：已登录则顺带完成滚动续期；仅当 /api/auth/status 明确返回 401
+  // 且没有正在写入会话时才跳登录页，避免登录后回跳时被并发请求误判。
   try{
-    _origFetch('/api/auth/status', {credentials:'same-origin'})
-      .then(function(r){ if(r.status === 401) toLogin(); })
+    _origFetch('/api/auth/status', {credentials:'same-origin', cache:'no-store'})
+      .then(function(r){
+        if(r.status === 401){ return r.json().catch(function(){return {};}).then(function(d){ if(!d || d.authenticated !== true) toLogin(); }); }
+      })
       .catch(function(){ /* 后端不可达时不拦截页面（离线查看场景） */ });
   }catch(_){}
 })();

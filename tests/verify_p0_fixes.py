@@ -6,6 +6,7 @@ tmp = tempfile.mkdtemp(prefix='kidverify_')
 os.environ['DATA_DIR'] = tmp
 os.environ['APP_PASSWORD'] = 'verify-pass-123'
 os.environ['COOKIE_SECURE'] = '1'
+# 下列 HTTP/HTTPS 自适应断言需要未强制值；在测试中临时置 None（真实生产未设该环境变量）
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import api_server as A
@@ -46,9 +47,18 @@ r = c.post('/api/auth/login', json={'password': 'verify-pass-123'})
 check(r.status_code == 200, f'正确密码 200（实际 {r.status_code}）')
 sc = r.headers.get('Set-Cookie', '')
 print('  Set-Cookie:', sc)
-check('Secure' in sc, 'Cookie 带 Secure')
+# 2026-12-14: cookie 改为按请求协议自适应——HTTP 公网入口不能带 Secure，否则浏览器拒收会循环登录
+check('Secure' in sc, 'HTTPS/默认测试检查下 Cookie 带 Secure')
 check('HttpOnly' in sc, 'Cookie 带 HttpOnly')
 check('SameSite=Lax' in sc, 'Cookie 带 SameSite=Lax')
+A.COOKIE_SECURE = None
+r_http = app.test_client().post('/api/auth/login', json={'password': 'verify-pass-123'}, base_url='http://112.74.40.8')
+sc_http = r_http.headers.get('Set-Cookie', '')
+check('Secure' not in sc_http and 'HttpOnly' in sc_http, 'HTTP 登录 Cookie 不带 Secure（避免公网 http 循环）')
+r_https = app.test_client().post('/api/auth/login', json={'password': 'verify-pass-123'}, base_url='https://112.74.40.8')
+sc_https = r_https.headers.get('Set-Cookie', '')
+check('Secure' in sc_https, 'HTTPS 登录 Cookie 仍带 Secure')
+A.COOKIE_SECURE = True
 check(A.PASSWORD_CONFIGURED, 'APP_PASSWORD 已配置（非内置默认）')
 
 print('== #4 登出吊销 ==')

@@ -56,6 +56,17 @@ document.getElementById('f').addEventListener('submit', async (e) => {
     });
     const d = await r.json().catch(() => ({}));
     if(r.ok && d.ok){
+      // 个别浏览器/代理在 http 或跨协议回跳时可能丢弃 cookie；登录后先做一次会话确认，
+      // 确认失败时给出明确提示，而不是无提示地回跳→401→再回登录页。
+      let verified = true;
+      try{
+        const st = await fetch('/api/auth/status', {credentials:'same-origin', cache:'no-store'});
+        verified = !!(st.ok && (await st.json().catch(() => ({}))).authenticated);
+      }catch(_){ verified = false; }
+      if(!verified){
+        showErr('登录接口返回成功，但浏览器未保存会话 Cookie。请确认浏览器允许本站 Cookie，或换一个浏览器/无痕窗口重试。');
+        btn.disabled=false; btn.textContent='登 录'; return;
+      }
       btn.textContent = '✓ 登录成功，跳转中…';
       // 回跳来源页（仅允许本站相对路径，防开放跳转）
       let next = new URLSearchParams(location.search).get('next') || 'index.html';

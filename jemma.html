@@ -996,9 +996,11 @@ English confidence takes time — it is a "do I dare speak up" question, not a "
     });
   };
   try{
-    _origFetch('/api/auth/status', {credentials:'same-origin'})
-      .then(function(r){ if(r.status === 401) toLogin(); })
-      .catch(function(){});
+    _origFetch('/api/auth/status', {credentials:'same-origin', cache:'no-store'})
+      .then(function(r){
+        if(r.status === 401){ return r.json().catch(function(){return {};}).then(function(d){ if(!d || d.authenticated !== true) toLogin(); }); }
+      })
+      .catch(function(){ /* 后端不可达时不拦截页面（离线查看场景） */ });
   }catch(_){}
 })();
 // Error Book
