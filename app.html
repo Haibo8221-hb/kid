@@ -513,9 +513,16 @@ canvas.radar{width:240px!important;height:240px!important}
 .twp-week .tw-goal{font-size:11.5px;color:var(--text);margin-top:6px;line-height:1.5}
 .twp-week .tw-focus{font-size:11px;color:var(--text2);margin-top:6px;line-height:1.6}
 .twp-week .tw-focus b{color:var(--orange)}
+/* Holiday mode（2026-12-17 — 2027-01-05） */
+.twp-holiday-banner{margin:0 0 14px;padding:12px 16px;border-radius:12px;border:1px solid var(--border);border-left:4px solid var(--accent2);background:rgba(16,185,129,0.07);font-size:13px;line-height:1.7}
+.twp-holiday-banner b{font-size:14px}
+.twp-holiday-banner .holiday-days{font-weight:700;color:var(--accent2)}
+.twp-holiday-banner .holiday-rest{margin-top:6px;font-size:12px;color:var(--text2)}
+.kid-holiday-rest{opacity:.82;border-style:dashed}
+.kid-holiday-tag{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:rgba(245,158,11,.15);color:var(--orange);font-size:10px;font-weight:700}
 </style>
 <!-- 儿童友好高亮与互动组件层（与 Jemma 页面共用同一套，保证高亮逻辑一致） -->
-<link rel="stylesheet" href="/assets/kid.css?v=20261115">
+<link rel="stylesheet" href="/assets/kid.css?v=20261214">
 </head>
 <body data-kid-page="diya">
 
@@ -604,6 +611,9 @@ canvas.radar{width:240px!important;height:240px!important}
 
 <!-- 今日任务全部完成后的「停止提示」：完成就收工，不过度学习（与 Jemma 同款交互） -->
 <div id="today-stop" class="kid-stop-hint" hidden>🎉 All three done for today! That is it for today — go and rest.</div>
+
+<!-- 假期模式（2026-12-17 — 2027-01-05）：展示当天的 3 条与空白日；非假期自动隐藏 -->
+<div id="diya-holiday-banner" class="twp-holiday-banner" hidden></div>
 
 <!-- 今天三件事（R3）：当前周三条日粒度行动，勾选即打卡并同步服务端（twp-* 单源） -->
 <div class="section" style="border-left:4px solid var(--accent)">
@@ -1259,7 +1269,7 @@ ERROR BOOK
 <div id="ver-badge" style="position:fixed;left:6px;bottom:6px;z-index:400;font-size:10px;color:var(--text2);opacity:0.5;pointer-events:none;font-family:monospace"></div>
 
 <script>window.KID_CHILD='diya';</script>
-<script src="assets/kid-common.js?v=20261103"></script>
+<script src="assets/kid-common.js?v=20261214"></script>
 <script>
 // ── 应用层登录守卫：任何 /api 响应 401 时跳登录页（含页面加载探活）──
 (function(){
@@ -2072,9 +2082,20 @@ const SUB_LOADERS={plan:()=>loadPlannerView(),review:()=>{loadReviewWizard();loa
 let curSub={};
 function switchSub(group,sub){curSub[group]=sub;switchTab(group);}
 function switchTab(tab){
+ /*
+  * v2 修正（2026-12-14）：
+  * 旧 TAB_LEGACY 映射（weekly-review/resources/notes/...）在旧实现里只改了局部
+  * 变量 group/sub，判断 TAB_GROUPS[group] 时仍按原 tab 名，导致面板不激活、
+  * SUB_LOADERS 不执行。这里先把映射写回实际 group/sub，再统一走分组激活。
+  */
  let group=tab,sub=null;
- if(TAB_LEGACY[tab]){group=TAB_LEGACY[tab][0];sub=TAB_LEGACY[tab][1];}
- else if(TAB_GROUPS[tab]){sub=curSub[tab]||TAB_GROUPS[tab].def;}
+ if(TAB_LEGACY[tab]){
+  group=TAB_LEGACY[tab][0];
+  sub=TAB_LEGACY[tab][1];
+  curSub[group]=sub;
+ }else if(TAB_GROUPS[tab]){
+  sub=curSub[tab]||TAB_GROUPS[tab].def;
+ }
  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
  document.querySelectorAll('.sidebar-nav a').forEach(a=>a.classList.remove('active'));
  if(TAB_GROUPS[group]){
@@ -3886,16 +3907,79 @@ function logout(){
 // 断网/接口异常时静默用缓存，页面永不空窗。
 const TWP_CACHE_KEY = 'twp_diya_cache';
 let THREE_WEEK_PLAN = { weeks: [] };
+function _holidayDateKey(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function _holidayMeta(){
+  const h = (THREE_WEEK_PLAN && THREE_WEEK_PLAN.holiday) || null;
+  if(!h || !h.start || !h.end) return null;
+  return h;
+}
+function _holidayIsActive(today){
+  const h = _holidayMeta();
+  return !!(h && today >= h.start && today <= h.end);
+}
+function _holidayIsRest(today){
+  const h = _holidayMeta();
+  return !!(h && Array.isArray(h.restDays) && h.restDays.indexOf(today) >= 0);
+}
+function _writeHolidayGrace(today){
+  try{
+    const h=_holidayMeta();
+    if(h && today>=h.start && today<=h.end && _holidayIsRest(today)){
+      localStorage.setItem('kid-holiday-grace-diya', JSON.stringify({date:today, until:h.end}));
+    }
+  }catch(_){}
+}
+function _holidayDay(today){
+  const d = (THREE_WEEK_PLAN && THREE_WEEK_PLAN.days) || [];
+  return d.find(x => x.date === today) || null;
+}
+function _holidayDayNumber(today){
+  const h = _holidayMeta();
+  if(!h) return 0;
+  const a = new Date(h.start + 'T00:00:00'); const b = new Date(today + 'T00:00:00');
+  return Math.max(1, Math.round((b - a) / 86400000) + 1);
+}
+function _holidayCardHtml(day, week){
+  const rest = !!day.rest;
+  const tag = rest ? '<span class="kid-holiday-tag">Rest day</span>' : '<span class="kid-holiday-tag">Holiday</span>';
+  const title = day.label || (week && week.label) || 'Holiday day';
+  const actions = (day.items || []).map(a => `
+    <div class="kid-task-card${rest?' kid-holiday-rest':''}" data-task-id="twp-${a.id}" data-sync="server" data-task-label="${title} · ${a.label}" title="One tap to tick it off">
+      <span class="kid-task-label">${a.label}</span>
+      <span class="kid-sub" style="font-size:11px;color:var(--text2)">${a.sub||''}</span>
+    </div>`).join('');
+  return `<div style="font-size:12px;color:var(--text2);margin-bottom:2px">${title} · ${rest ? '不用打卡，空白日连签不中断' : 'tick one as you finish it'} ${tag}</div>` + actions;
+}
+function renderHolidayBanner(){
+  const box = document.getElementById('diya-holiday-banner');
+  if(!box) return;
+  const h = _holidayMeta();
+  const today = _holidayDateKey();
+  if(!h || !(today >= h.start && today <= h.end)){
+    box.hidden = true; return;
+  }
+  const n = _holidayDayNumber(today);
+  const end = new Date(h.end + 'T00:00:00');
+  const now = new Date(today + 'T00:00:00');
+  const left = Math.max(1, Math.ceil((end - now) / 86400000) + 1);
+  const rest = _holidayIsRest(today);
+  box.hidden = false;
+  box.innerHTML = `<b>🎄 ${h.label || 'Holiday mode'}</b> · <span class="holiday-days">Day ${n}/${h.days||20}</span> · 距 1/5 还有 ${left} 天` +
+    `<div class="holiday-rest">${rest ? '今天是空白日：不用打卡，连签不中断；只做你想做的 1 件，或完全休息。' : (h.note || '每天最多 1 个 60–90 分钟深度块；下午和晚上休息。')}</div>`;
+}
 function renderThreeWeekPlan(elId){
   const el = document.getElementById(elId);
   if(!el) return;
   if(!THREE_WEEK_PLAN.weeks.length){ el.innerHTML=''; return; }
-  const today = new Date().toISOString().slice(0,10);
+  const today = _holidayDateKey();
   el.innerHTML = THREE_WEEK_PLAN.weeks.map(w=>{
     const state = today > w.end ? 'past' : (today >= w.start ? 'current' : '');
     const badge = state==='current' ? '<span class="tw-badge">This week</span>' : '';
     const actions = (w.actions||[]).map(a=>`
-      <div class="kid-task-card" data-task-id="diya-${a.id}" data-sync="server" data-task-label="${w.label} · ${a.label}" title="One tap to tick it off" style="margin-top:6px">
+      <div class="kid-task-card" data-task-id="twp-${a.id}" data-sync="server" data-task-label="${w.label} · ${a.label}" title="One tap to tick it off" style="margin-top:6px">
         <span class="kid-task-label" style="font-size:13px">${a.label}${a.sub?` <span style="font-size:11px;color:var(--text2)">· ${a.sub}</span>`:''}</span>
       </div>`).join('');
     const sumLabel = (w.actions&&w.actions.length) ? 'Week summary: tick it when all three are done' : `Tick it when this week's "${w.goal}" is done`;
@@ -3904,7 +3988,7 @@ function renderThreeWeekPlan(elId){
      <div class="tw-goal">${w.goal}</div>
      <div class="tw-focus">${w.focus}</div>
      ${actions}
-     <div class="kid-task-card" data-task-id="diya-${w.start}" data-sync="server" data-task-label="${w.label}">
+     <div class="kid-task-card" data-task-id="twp-${w.start}" data-sync="server" data-task-label="${w.label}">
        <span class="kid-toggle"></span>
        <span class="kid-task-label">${sumLabel}</span>
      </div>
@@ -3916,7 +4000,7 @@ function renderThreeWeekPlan(elId){
 function currentTwpWeekDiya(){
  const weeks=THREE_WEEK_PLAN.weeks||[];
  if(!weeks.length) return null;
- const today=new Date().toISOString().slice(0,10);
+ const today=_holidayDateKey();
  let w=weeks.find(x=>today>=x.start&&today<=x.end);
  if(!w) w=weeks.filter(x=>x.end>=today).sort((a,b)=>a.start<b.start?-1:1)[0]||weeks[weeks.length-1];
  return w;
@@ -3926,9 +4010,20 @@ function renderToday3Diya(){
  if(!el) return;
  const w=currentTwpWeekDiya();
  if(!w){ el.innerHTML='<div class="empty-state">Loading plan…</div>'; return; }
+ const today=_holidayDateKey();
+ if(_holidayIsActive(today)){
+   _writeHolidayGrace(today);
+   const hd=_holidayDay(today);
+   if(hd){
+     el.innerHTML=_holidayCardHtml(hd, w);
+     try{ KidCheck.init('#diya-today-3'); }catch(_){}
+     return;
+   }
+   // 假期窗口内但某天无细粒度数据时，回退到当前周 actions（不会空窗）
+ }
  el.innerHTML=`<div style="font-size:12px;color:var(--text2);margin-bottom:2px">${w.label} · tick one as you finish it</div>`+
  (w.actions||[]).map(a=>`
-  <div class="kid-task-card" data-task-id="diya-${a.id}" data-sync="server" data-task-label="${w.label} · ${a.label}" title="One tap to tick it off">
+  <div class="kid-task-card" data-task-id="twp-${a.id}" data-sync="server" data-task-label="${w.label} · ${a.label}" title="One tap to tick it off">
    <span class="kid-task-label">${a.label}</span>
    <span class="kid-sub" style="font-size:11px;color:var(--text2)">${a.sub||''}</span>
   </div>`).join('');
@@ -3936,9 +4031,12 @@ function renderToday3Diya(){
 }
 function showTwpCycleHint(nextCycleEnd){
   // 到期提示：周期结束前 7 天内（或已过期）在 Dashboard 顶部提示家长更新计划
+  // 假期窗口内不出“已结束 / 准备下一周期”的循环催促；由 holiday banner 接管。
   try{
     const box = document.getElementById('twp-cycle-hint');
     if(!box || !nextCycleEnd) return;
+    const todayKey=_holidayDateKey();
+    if(_holidayIsActive(todayKey)){ box.hidden=true; return; }
     const today = new Date(); today.setHours(0,0,0,0);
     const end = new Date(nextCycleEnd + 'T00:00:00');
     const days = Math.ceil((end - today) / 86400000);
@@ -3948,16 +4046,22 @@ function showTwpCycleHint(nextCycleEnd){
 }
 async function loadThreeWeekPlan(){
   // R2 对账钩子：loadTasks 把服务端 twp-* 状态写回渲染缓存后，重渲染三周卡 + 今天三件事（幂等）
-  window.onTwpReconciled = function(){ renderThreeWeekPlan('twp-diya'); renderToday3Diya(); };
+  window.onTwpReconciled = function(){ renderThreeWeekPlan('twp-diya'); renderToday3Diya(); renderHolidayBanner(); };
+  const apply=(plan)=>{
+    THREE_WEEK_PLAN = plan || {weeks:[]};
+    const todayKey=_holidayDateKey();
+    if(_holidayIsActive(todayKey) && _holidayIsRest(todayKey)){
+      try{ localStorage.setItem('kid-holiday-grace-diya', JSON.stringify({date:todayKey, until:THREE_WEEK_PLAN.holiday && THREE_WEEK_PLAN.holiday.end || '2027-01-05'})); }catch(_){}
+    }
+    renderHolidayBanner();
+    renderThreeWeekPlan('twp-diya');
+    renderToday3Diya();
+    showTwpCycleHint(THREE_WEEK_PLAN.nextCycleEnd);
+  };
   // 1) 缓存先行
   try{
     const cached = JSON.parse(localStorage.getItem(TWP_CACHE_KEY) || 'null');
-    if(cached && cached.weeks && cached.weeks.length){
-      THREE_WEEK_PLAN = cached;
-      renderThreeWeekPlan('twp-diya');
-      renderToday3Diya();
-      showTwpCycleHint(cached.nextCycleEnd);
-    }
+    if(cached && cached.weeks && cached.weeks.length){ apply(cached); }
   }catch(_){}
   // 2) 服务端真源
   try{
@@ -3965,11 +4069,9 @@ async function loadThreeWeekPlan(){
     if(!r.ok) return;
     const d = await r.json();
     if(d.weeks && d.weeks.length){
-      THREE_WEEK_PLAN = { weeks: d.weeks, nextCycleEnd: d.nextCycleEnd };
-      localStorage.setItem(TWP_CACHE_KEY, JSON.stringify(THREE_WEEK_PLAN));
-      renderThreeWeekPlan('twp-diya');
-      renderToday3Diya();
-      showTwpCycleHint(d.nextCycleEnd);
+      const plan = { weeks: d.weeks, nextCycleEnd: d.nextCycleEnd, holiday: d.holiday || null, days: d.days || [] };
+      localStorage.setItem(TWP_CACHE_KEY, JSON.stringify(plan));
+      apply(plan);
     }
   }catch(_){ /* 断网：保持缓存渲染 */ }
 }
@@ -4024,7 +4126,7 @@ try{ setupUploadZone(); refreshUploadList(); }catch(_){}
  }catch(_){}
 });
 </script>
-<script src="/assets/kid.js?v=20261115"></script>
+<script src="/assets/kid.js?v=20261214"></script>
 <script>
 // ═══ Metacognition trainer: weekly strategy + score calibration (2026-11-03) ═══
 // Storage: /api/metacog/<child> → payload {predictions:[], weekly:{ISOweek:{strategy,worked,didnt}}}

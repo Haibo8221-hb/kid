@@ -2311,6 +2311,30 @@ def _twp_path(child):
 def _twp_seed_path(child):
     return os.path.join(TWP_SEED_DIR, f'twp_{child}.json')
 
+def _twp_holiday_seed_path(child):
+    return os.path.join(TWP_SEED_DIR, f'twp_{child}_holiday.json')
+
+def _twp_should_upgrade_holiday(child, path, data):
+    """运行时 TWP 是否仍是“旧种子复制品”（首次访问时从 data-seed 复制出来的 10-11 月计划）。
+
+    判定依据不是单纯的日期，而是「是否还带着旧种子标记」：
+      - 旧种子/旧运行时：没有 holiday 字段，且 weeks 与 data-seed/twp_<child>.json 相同 → 升级假期版
+      - 任何通过 PUT 写入的新周期：没有这两个旧种子特征 → 原样保留
+    这样 GET 不会覆盖家长更新的计划，同时旧线上文件首次打开即变假期。
+    """
+    seed = _twp_holiday_seed_path(child)
+    if not (os.path.exists(seed) and isinstance(data, dict) and data.get('weeks')):
+        return False
+    if data.get('holiday'):
+        return False
+    old_seed = _twp_seed_path(child)
+    try:
+        with open(old_seed, encoding='utf-8') as f:
+            old_data = json.load(f)
+    except Exception:
+        return False
+    return data.get('weeks') == old_data.get('weeks')
+
 def _twp_valid(data):
     """结构校验：weeks 至少 1 周，每周含 label/start/end（YYYY-MM-DD）；actions 若有须为 list。"""
     if not isinstance(data, dict) or not isinstance(data.get('weeks'), list) or not data['weeks']:
@@ -2337,9 +2361,11 @@ def twp_api(child):
 
     if request.method == 'GET':
         data = _cached_json_read(path, ttl=10)
-        if not isinstance(data, dict) or not data.get('weeks'):
-            # 运行时文件不存在/为空：从种子复制一份（首次访问自动初始化）
-            seed = _twp_seed_path(child)
+        # 假期窗口优先：运行时文件若还是 10-11 月旧周期，则用 *_holiday.json 覆盖返回并落盘
+        holiday_seed = _twp_holiday_seed_path(child)
+        if (not isinstance(data, dict) or not data.get('weeks')
+                or _twp_should_upgrade_holiday(child, path, data)):
+            seed = holiday_seed if os.path.exists(holiday_seed) else _twp_seed_path(child)
             if os.path.exists(seed):
                 try:
                     with open(seed, encoding='utf-8') as f:
@@ -2356,6 +2382,8 @@ def twp_api(child):
             'nextCycleEnd': data.get('nextCycleEnd') or '',
             'version': data.get('version') or 0,
             'weeks': data.get('weeks') if isinstance(data.get('weeks'), list) else [],
+            'holiday': data.get('holiday') or None,
+            'days': data.get('days') if isinstance(data.get('days'), list) else [],
             'seeded': not os.path.exists(path) or not data.get('weeks'),
         })
         _set_cors(resp)

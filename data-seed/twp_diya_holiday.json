@@ -1,0 +1,132 @@
+{
+  "child": "diya",
+  "version": 1,
+  "updatedAt": "2026-12-14T18:30:00+03:00",
+  "holiday": {
+    "label": "Holiday mode · 17 Dec – 5 Jan",
+    "start": "2026-12-17",
+    "end": "2027-01-05",
+    "days": 20,
+    "restDays": ["2026-12-20", "2026-12-30"],
+    "note": "20 天假期：每天最多 1 个 60–90 分钟深度块；空白日不打卡、不断签。"
+  },
+  "nextCycleEnd": "2027-01-05",
+  "weeks": [
+    {
+      "id": "hol-w1-wrap",
+      "label": "Holiday Week 1 · 收口与补弱",
+      "start": "2026-12-17",
+      "end": "2026-12-23",
+      "goal": "Art sketchbook 证据补齐；Physics 解释题与 English 技术面各推进一小步。",
+      "focus": "<b>12/20</b> 空白休息日 · 每天最多 1 个 60–90 分钟块；Art 12/23 前补齐证据 · 12/24 平安夜留白。",
+      "actions": [
+        { "id": "hol-w1-d1", "label": "Art sketchbook — 2 trials / test compositions", "sub": "目标：补足 5 页证据，直接服务 1/6 截止" },
+        { "id": "hol-w1-d2", "label": "Physics Year 9 explain 3 题", "sub": "每题写题干关键词 + 因果链，不求速度" },
+        { "id": "hol-w1-d3", "label": "English Q2/Q4：1 段 PETAL", "sub": "15 分钟；圈出 AO，标一个词级 Zoom" }
+      ]
+    },
+    {
+      "id": "hol-w2-low",
+      "label": "Holiday Week 2 · 低负荷保持",
+      "start": "2026-12-24",
+      "end": "2026-12-30",
+      "goal": "圣诞节不排新知识点：每天只做 1 个 ≤30 分钟迷你块，其余时间彻底休息。",
+      "focus": "<b>12/25、12/26、12/30</b> 完全休息 · 只在想学的时候从下面选 1 条；不补进度、不刷整卷。",
+      "actions": [
+        { "id": "hol-w2-d1", "label": "Error Book 1 条：先遮答案重做", "sub": "只写「错在哪 + 正确第一句」" },
+        { "id": "hol-w2-d2", "label": "English 1 段 PETAL（8 分钟）", "sub": "可从 Macbeth 或 Jekyll & Hyde 选 1 句" },
+        { "id": "hol-w2-d3", "label": "Chemistry equilibria：3 个问句", "sub": "只列出你还说不清的 3 个点，留给返校问 Rossington" }
+      ]
+    },
+    {
+      "id": "hol-w3-return",
+      "label": "Holiday Week 3 · 返校前校准",
+      "start": "2026-12-31",
+      "end": "2027-01-05",
+      "goal": "1/5 前收口：Art 终检、Physics/Chemistry 自查、1 套轻卷；1/6 以稳定状态提交 Art。",
+      "focus": "<b>1/1</b> 新年休息 · <b>1/5</b> 只做收口与回看，不临时开新题；<b>1/6</b> Art final submission。",
+      "actions": [
+        { "id": "hol-w3-d1", "label": "Art final submission checklist", "sub": "1/5 核对 sketchbook / outcome / creative statement；1/6 截止" },
+        { "id": "hol-w3-d2", "label": "Physics 30 分钟解释题 + 标关键词", "sub": "优先 Year 9 topic；错题只记概念缺口" },
+        { "id": "hol-w3-d3", "label": "FMaths / Maths 限时小卷 + 归因", "sub": "限时 30–45 分钟；做完只分 careless / gap / time" }
+      ]
+    }
+  ],
+  "days": [
+    { "date": "2026-12-17", "label": "Day 1 · 先做最小的一步", "items": [
+      { "id": "hol-d1217-1", "label": "Art sketchbook：1 次 trial / test composition", "sub": "给 1/6 截止开始积累证据" },
+      { "id": "hol-d1217-2", "label": "Physics Year 9 explain 1 题", "sub": "只做 1 题，写关键词" },
+      { "id": "hol-d1217-3", "label": "English 1 段 PETAL（10 分钟）", "sub": "不用写满，先动笔" }
+    ] },
+    { "date": "2026-12-18", "items": [
+      { "id": "hol-d1218-1", "label": "Art sketchbook：2 页试验记录", "sub": "补上 compositional studies" },
+      { "id": "hol-d1218-2", "label": "Physics explain 1 题 + 口述 30 秒", "sub": "讲不下去的地方标出来" },
+      { "id": "hol-d1218-3", "label": "Error Book 1 条：遮答案重做", "sub": "写完只写一句错因" }
+    ] },
+    { "date": "2026-12-19", "items": [
+      { "id": "hol-d1219-1", "label": "Art sketchbook：final check 前补齐证据", "sub": "看一遍 submission checklist" },
+      { "id": "hol-d1219-2", "label": "English Q4 attitudes 练习 1 题", "sub": "关注技术面与精确表达" },
+      { "id": "hol-d1219-3", "label": "Chemistry equilibria：看 1 页笔记", "sub": "只标不懂的 3 个点" }
+    ] },
+    { "date": "2026-12-20", "rest": true, "label": "Rest day · 不用打卡", "items": [] },
+    { "date": "2026-12-21", "items": [
+      { "id": "hol-d1221-1", "label": "Art sketchbook：1 个 final composition 小稿", "sub": "只做 1 页；保留探索过程" },
+      { "id": "hol-d1221-2", "label": "Physics explain 2 题", "sub": "每题 3 句：起因—过程—结果" },
+      { "id": "hol-d1221-3", "label": "Maths 限时 20 分钟小卷", "sub": "不追求满分，标 pace" }
+    ] },
+    { "date": "2026-12-22", "items": [
+      { "id": "hol-d1222-1", "label": "Art creative statement 3 句", "sub": "写出 outcome 与 journey" },
+      { "id": "hol-d1222-2", "label": "English Q2 inference 1 题", "sub": "先写一句判断 + 一个引文" },
+      { "id": "hol-d1222-3", "label": "Error Book 1 条", "sub": "优先 Chemistry / Physics 未掌握" }
+    ] },
+    { "date": "2026-12-23", "items": [
+      { "id": "hol-d1223-1", "label": "Art sketchbook 证据终检", "sub": "不足的页面列成 12/24 前的 1 个清单" },
+      { "id": "hol-d1223-2", "label": "Physics explain 1 题", "sub": "录音 1 分钟回听是否漏关键词" },
+      { "id": "hol-d1223-3", "label": "English 1 段 PETAL", "sub": "15 分钟" }
+    ] },
+    { "date": "2026-12-24", "items": [
+      { "id": "hol-d1224-1", "label": "今天只做 1 件：English 1 段 PETAL", "sub": "其余可选；祝平安夜放松" },
+      { "id": "hol-d1224-2", "label": "可选：Error Book 1 条", "sub": "不做也完全可以" }
+    ] },
+    { "date": "2026-12-25", "rest": true, "label": "Christmas Day · 完全休息", "items": [] },
+    { "date": "2026-12-26", "rest": true, "label": "Boxing Day · 完全休息", "items": [] },
+    { "date": "2026-12-27", "items": [
+      { "id": "hol-d1227-1", "label": "English 1 段 PETAL（8 分钟）", "sub": "只做 1 段，不写整篇" },
+      { "id": "hol-d1227-2", "label": "Physics Year 9 复习 20 分钟", "sub": "翻 1 个 topic 笔记" }
+    ] },
+    { "date": "2026-12-28", "items": [
+      { "id": "hol-d1228-1", "label": "Error Book 1 条", "sub": "重做 1 条即可" },
+      { "id": "hol-d1228-2", "label": "Chemistry equilibria 3 问句", "sub": "留给返校问老师" }
+    ] },
+    { "date": "2026-12-29", "items": [
+      { "id": "hol-d1229-1", "label": "English Q4 技术面 1 段", "sub": "标一个技巧 + 一个效果" },
+      { "id": "hol-d1229-2", "label": "FMaths 新技巧 1 题", "sub": "只做 1 题，别加量" }
+    ] },
+    { "date": "2026-12-30", "rest": true, "label": "Rest day · 不用打卡", "items": [] },
+    { "date": "2026-12-31", "items": [
+      { "id": "hol-d1231-1", "label": "Art submission checklist 通读", "sub": "标出 1/5 前要补的 1 项" },
+      { "id": "hol-d1231-2", "label": "Physics explain 1 题", "sub": "限时 5 分钟" },
+      { "id": "hol-d1231-3", "label": "回看这 3 周：写 2 行", "sub": "哪件事让你轻松、哪件事要减量" }
+    ] },
+    { "date": "2027-01-01", "rest": true, "label": "New Year rest · 新年休息", "items": [] },
+    { "date": "2027-01-02", "items": [
+      { "id": "hol-d0102-1", "label": "Art sketchbook final pass", "sub": "只补 1 页证据" },
+      { "id": "hol-d0102-2", "label": "Physics explain 2 题", "sub": "关键词优先" },
+      { "id": "hol-d0102-3", "label": "Chemistry equilibria 自测 3 题", "sub": "看能否口头解释" }
+    ] },
+    { "date": "2027-01-03", "items": [
+      { "id": "hol-d0103-1", "label": "FMaths / Maths 限时小卷", "sub": "30–45 分钟；不超时" },
+      { "id": "hol-d0103-2", "label": "English 1 段 PETAL", "sub": "10 分钟" },
+      { "id": "hol-d0103-3", "label": "Error Book 1 条", "sub": "三分类" }
+    ] },
+    { "date": "2027-01-04", "items": [
+      { "id": "hol-d0104-1", "label": "Art final submission checklist", "sub": "最终核对；1/6 截止" },
+      { "id": "hol-d0104-2", "label": "Physics 30 分钟解释题 + 标关键词", "sub": "只看 Year 9 核心" },
+      { "id": "hol-d0104-3", "label": "English Q2/Q4 各 1 题", "sub": "限时 20 分钟" }
+    ] },
+    { "date": "2027-01-05", "items": [
+      { "id": "hol-d0105-1", "label": "Art final check 只整理不新做", "sub": "确认 1/6 提交路线" },
+      { "id": "hol-d0105-2", "label": "开学前收口：1 页假期回看", "sub": "写 1 个返校第一周要带走的重点" }
+    ] }
+  ]
+}

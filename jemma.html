@@ -387,6 +387,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 /* Today 打勾卡内的任务主行/副行间距（kid.css 的 kid-task-label/kid-sub 复用） */
 #today-3 .kid-task-label{font-size:15.5px}
 #today-3 .kid-sub{display:block;margin-top:2px;font-size:13px;color:var(--text2)}
+
+/* Holiday mode（2026-12-17 — 2027-01-05） */
+.twp-holiday-banner{margin:0 0 14px;padding:12px 16px;border-radius:12px;border:1px solid var(--border);border-left:4px solid var(--accent2);background:rgba(56,217,169,0.08);font-size:13px;line-height:1.7}
+.twp-holiday-banner b{font-size:14px}
+.twp-holiday-banner .holiday-days{font-weight:700;color:var(--accent2)}
+.twp-holiday-banner .holiday-rest{margin-top:6px;font-size:12px;color:var(--text2)}
+.kid-holiday-rest{opacity:.82;border-style:dashed}
+.kid-holiday-tag{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;background:rgba(245,158,11,.16);color:var(--yellow);font-size:10px;font-weight:700}
 </style>
 <!-- 移动端适配：本页原有布局无媒体查询，窄屏下压缩间距与字号 -->
 <style>
@@ -405,7 +413,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 }
 </style>
 <!-- 儿童友好高亮与互动组件层（共享样式表，两个孩子的页面各自独立渲染） -->
-<link rel="stylesheet" href="/assets/kid.css?v=20261022">
+<link rel="stylesheet" href="/assets/kid.css?v=20261214">
 </head>
 <body data-kid-page="jemma">
 
@@ -475,6 +483,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 
 <!-- R5：三周计划到期提示（周期末 7 天 / 已过期时显示） -->
 <div id="twp-cycle-hint" class="kid-stop-hint" hidden style="border-color:var(--orange);background:rgba(255,169,77,0.08)"></div>
+<!-- 假期模式（2026-12-17 — 2027-01-05） -->
+<div id="jemma-holiday-banner" class="twp-holiday-banner" hidden></div>
 
 <!-- ② 今天打勾卡 Today's 3：一屏内完成主要任务 -->
 <div class="section" style="border-left:4px solid var(--accent2)">
@@ -961,7 +971,7 @@ English confidence takes time — it is a "do I dare speak up" question, not a "
 <div id="toast"></div>
 
 <script>window.KID_CHILD='jemma';</script>
-<script src="assets/kid-common.js?v=20261103"></script>
+<script src="assets/kid-common.js?v=20261214"></script>
 <script>
 // ── 应用层登录守卫：任何 /api 响应 401 时跳登录页（含页面加载探活）──
 (function(){
@@ -2644,6 +2654,8 @@ function renderCountdown(){
 // 加载顺序与 Diya 相同：缓存先行渲染 → 服务端真源覆盖 → 渲染后恢复组件绑定（幂等）
 const TWP_CACHE_KEY = 'twp_jemma_cache';
 let TWP_JEMMA = [];
+let TWP_JEMMA_HOLIDAY = null;
+let TWP_JEMMA_DAYS = [];
 const TWP_JEMMA_SEED = [
  {id:'w1-errors', taskLabel:'Week 1 · Getting into the error-book habit', label:'Week 1 · Starting and habits', start:'2026-10-15', end:'2026-10-21',
   goal:'Build the error-book habit: one mistake a day into the Error Book (two lines: what went wrong, and the right approach)',
@@ -2678,15 +2690,76 @@ function currentTwpWeek(){
  if(!w) w=TWP_JEMMA.filter(x=>x.end>=today).sort((a,b)=>a.start<b.start?-1:1)[0]||TWP_JEMMA[TWP_JEMMA.length-1];
  return w;
 }
-// Today #2：今天打勾卡（当前周的 3 个小行动）
+// Holiday helpers（2026-12-17 — 2027-01-05）
+function _jHolidayDateKey(){
+ const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function _jHolidayIsActive(today){
+ const h=TWP_JEMMA_HOLIDAY;
+ return !!(h&&h.start&&h.end&&today>=h.start&&today<=h.end);
+}
+function _jHolidayIsRest(today){
+ const h=TWP_JEMMA_HOLIDAY;
+ return !!(h&&Array.isArray(h.restDays)&&h.restDays.indexOf(today)>=0);
+}
+function _jHolidayDay(today){
+ return (TWP_JEMMA_DAYS||[]).find(x=>x.date===today)||null;
+}
+function _jHolidayDayNumber(today){
+ const h=TWP_JEMMA_HOLIDAY; if(!h) return 0;
+ const a=new Date(h.start+'T00:00:00'), b=new Date(today+'T00:00:00');
+ return Math.max(1,Math.round((b-a)/86400000)+1);
+}
+function _writeJHolidayGrace(today){
+ try{
+  const h=TWP_JEMMA_HOLIDAY;
+  if(h&&today>=h.start&&today<=h.end&&_jHolidayIsRest(today)){
+   localStorage.setItem('kid-holiday-grace-jemma',JSON.stringify({date:today,until:h.end}));
+  }
+ }catch(_){}
+}
+function renderJemmaHolidayBanner(){
+ const box=document.getElementById('jemma-holiday-banner');
+ if(!box) return;
+ const h=TWP_JEMMA_HOLIDAY;
+ const today=_jHolidayDateKey();
+ if(!h||!(today>=h.start&&today<=h.end)){ box.hidden=true; return; }
+ const n=_jHolidayDayNumber(today);
+ const end=new Date(h.end+'T00:00:00'), now=new Date(today+'T00:00:00');
+ const left=Math.max(1,Math.ceil((end-now)/86400000)+1);
+ const rest=_jHolidayIsRest(today);
+ box.hidden=false;
+ box.innerHTML=`<b>🎄 ${h.label||'Holiday mode'}</b> · <span class="holiday-days">Day ${n}/${h.days||20}</span> · ${left} days left until 1/5`+
+  `<div class="holiday-rest">${rest?'Rest day: no check-in needed; streak stays safe. Do just one thing you feel like — or rest completely.':(h.note||'At most one 30–45 minute block a day: explore first, then practise IMC gently.')}</div>`;
+}
+// Today #2：今天打勾卡（假期优先显示当天；否则当前周 3 个小行动）
 function renderToday3(){
  const el=document.getElementById('today-3');
  if(!el) return;
  const w=currentTwpWeek();
  if(!w){ el.innerHTML='<div class="empty-state">Loading the plan…</div>'; return; }
+ const today=_jHolidayDateKey();
+ if(_jHolidayIsActive(today)){
+  _writeJHolidayGrace(today);
+  const hd=_jHolidayDay(today);
+  if(hd){
+   const rest=!!hd.rest;
+   const tag=rest?'<span class="kid-holiday-tag">Rest day</span>':'<span class="kid-holiday-tag">Holiday</span>';
+   const title=hd.label||w.label||'Holiday day';
+   const cards=(hd.items||[]).map(a=>`
+    <div class="kid-task-card${rest?' kid-holiday-rest':''}" data-task-id="twp-${a.id}" data-sync="server" data-task-label="${title} · ${a.label}" title="Tap to tick it off">
+     <span class="kid-task-label">${a.label}</span>
+     <span class="kid-sub">${a.sub||''}</span>
+    </div>`).join('');
+   el.innerHTML=`<div style="font-size:12px;color:var(--text2);margin-bottom:2px">${title} · ${rest?'no check-in needed - streak stays safe':'tick one as you finish it'} ${tag}</div>`+cards;
+   if(typeof initKidLayer==='function'){ try{ initKidLayer(); }catch(_){} }
+   return;
+  }
+ }
  el.innerHTML=`<div style="font-size:12px;color:var(--text2);margin-bottom:2px">${w.label} · tick one as you finish it</div>`+
  (w.actions||[]).map(a=>`
-  <div class="kid-task-card" data-task-id="${a.id}" data-sync="server" data-task-label="${w.taskLabel||w.label} · ${a.label}" title="Tap to tick it off">
+  <div class="kid-task-card" data-task-id="twp-${a.id}" data-sync="server" data-task-label="${w.taskLabel||w.label} · ${a.label}" title="Tap to tick it off">
    <span class="kid-task-label">${a.label}</span>
    <span class="kid-sub">${a.sub||''}</span>
   </div>`).join('');
@@ -2696,7 +2769,7 @@ function renderTwpJemma(){
   const el=document.getElementById('twp-jemma');
   if(!el) return;
   if(!TWP_JEMMA.length){ el.innerHTML='<div class="empty-state">Loading the plan…</div>'; return; }
-  const today=new Date().toISOString().slice(0,10);
+  const today=_jHolidayDateKey();
   const base='background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;';
   el.innerHTML=TWP_JEMMA.map(w=>{
     let extra='';
@@ -2704,7 +2777,7 @@ function renderTwpJemma(){
     else if(today>=w.start) extra='border-left:3px solid var(--accent2);background:rgba(56,217,169,0.08);';
     const badge=today>=w.start&&today<=w.end?'<span style="float:right;font-size:9px;font-weight:700;padding:1px 8px;border-radius:8px;background:var(--accent2);color:#fff">This week</span>':'';
     const acts=(w.actions||[]).map(a=>`
-     <div class="kid-task-card" data-task-id="${a.id}" data-sync="server" data-task-label="${w.taskLabel||w.label} · ${a.label}" title="Tap to tick it off" style="margin-bottom:8px">
+     <div class="kid-task-card" data-task-id="twp-${a.id}" data-sync="server" data-task-label="${w.taskLabel||w.label} · ${a.label}" title="Tap to tick it off" style="margin-bottom:8px">
       <span class="kid-task-label" style="font-size:13.5px">${a.label}</span>
      </div>`).join('');
     return `<div style="${base}${extra}">
@@ -2721,36 +2794,49 @@ function showTwpCycleHint(nextCycleEnd){
   try{
     const box=document.getElementById('twp-cycle-hint');
     if(!box||!nextCycleEnd) return;
+    const todayKey=_jHolidayDateKey();
+    if(_jHolidayIsActive(todayKey)){ box.hidden=true; return; }
     const today=new Date(); today.setHours(0,0,0,0);
     const end=new Date(nextCycleEnd+'T00:00:00');
     const days=Math.ceil((end-today)/86400000);
     if(days<0){ box.hidden=false; box.innerHTML='📌 This plan cycle has ended. Time for your parents to prepare the next one.'; }
-    else if(days<=7){ box.hidden=false; box.innerHTML='📌 This plan cycle has '+days+' That is the day. Done.'; }
+    else if(days<=7){ box.hidden=false; box.innerHTML='📌 This plan cycle ends in '+Math.max(0,days)+' days ('+nextCycleEnd+'). Time for your parents to prepare the next one.'; }
   }catch(_){}
 }
 async function loadTwpJemma(){
   // R2 对账钩子：loadTasks 把服务端 twp-* 状态写回渲染缓存后，重渲染两处卡片（幂等）
-  window.onTwpReconciled = function(){ renderToday3(); renderTwpJemma(); initKidLayer(); };
+  window.onTwpReconciled = function(){ renderJemmaHolidayBanner(); renderToday3(); renderTwpJemma(); initKidLayer(); };
+  const apply=(plan)=>{
+    TWP_JEMMA=plan.weeks||[];
+    TWP_JEMMA_HOLIDAY=plan.holiday||null;
+    TWP_JEMMA_DAYS=plan.days||[];
+    const todayKey=_jHolidayDateKey();
+    if(_jHolidayIsActive(todayKey)&&_jHolidayIsRest(todayKey)){
+      try{ localStorage.setItem('kid-holiday-grace-jemma',JSON.stringify({date:todayKey,until:(TWP_JEMMA_HOLIDAY&&TWP_JEMMA_HOLIDAY.end)||'2027-01-05'})); }catch(_){}
+    }
+    renderJemmaHolidayBanner();
+    renderToday3(); renderTwpJemma(); initKidLayer();
+    showTwpCycleHint(plan.nextCycleEnd);
+  };
   // 1) 缓存先行（种子兜底：首次访问且无缓存时用页面内种子，保证离线也有内容）
   try{
     const cached=JSON.parse(localStorage.getItem(TWP_CACHE_KEY)||'null');
     if(cached&&cached.weeks&&cached.weeks.length){
-      TWP_JEMMA=cached.weeks;
+      apply(cached);
     }else{
       TWP_JEMMA=TWP_JEMMA_SEED;
+      renderToday3(); renderTwpJemma(); initKidLayer();
     }
-  }catch(_){ TWP_JEMMA=TWP_JEMMA_SEED; }
-  renderToday3(); renderTwpJemma(); initKidLayer();
+  }catch(_){ TWP_JEMMA=TWP_JEMMA_SEED; renderToday3(); renderTwpJemma(); initKidLayer(); }
   // 2) 服务端真源
   try{
     const r=await fetch('/api/twp/jemma');
     if(!r.ok) return;
     const d=await r.json();
     if(d.weeks&&d.weeks.length){
-      TWP_JEMMA=d.weeks;
-      localStorage.setItem(TWP_CACHE_KEY,JSON.stringify({weeks:d.weeks,nextCycleEnd:d.nextCycleEnd}));
-      renderToday3(); renderTwpJemma(); initKidLayer();
-      showTwpCycleHint(d.nextCycleEnd);
+      const plan={weeks:d.weeks,nextCycleEnd:d.nextCycleEnd,holiday:d.holiday||null,days:d.days||[]};
+      localStorage.setItem(TWP_CACHE_KEY,JSON.stringify(plan));
+      apply(plan);
     }
   }catch(_){ /* 断网：保持缓存渲染 */ }
 }
@@ -3038,7 +3124,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 </div>
 </div>
 
-<script src="/assets/kid.js?v=20261022"></script>
+<script src="/assets/kid.js?v=20261214"></script>
 <script>
 // ═══ Metacognition trainer: weekly strategy + score calibration (2026-11-03) ═══
 // Storage: /api/metacog/<child> → payload {predictions:[], weekly:{ISOweek:{strategy,worked,didnt}}}

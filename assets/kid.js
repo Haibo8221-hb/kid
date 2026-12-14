@@ -636,7 +636,21 @@ var KidStamp = {
         else if (diff === 2 && st.restWeek !== KidStreak._weekKey(today)) {
           st.count += 1;                                /* 漏一天：用掉本周休息日，不断签 */
           st.restWeek = KidStreak._weekKey(today);
-        } else st.count = 1;                            /* 断签，重新开始 */
+        } else if (diff > 1 && diff <= 8) {
+          // 假期空白日（页面写入 kid-holiday-grace-<pageId>）或普通休息日：
+          // 允许跨 1-8 天的空档不断签，避免 12/20、12/30 这类 rest day 把连签打断。
+          try {
+            var grace = JSON.parse(load('kid-holiday-grace-' + pageId()) || '{}');
+            var inHoliday = !!(grace && grace.until && today <= grace.until && grace.date && grace.date <= today);
+            if (inHoliday) {
+              st.count += 1;
+            } else {
+              st.count = 1;
+            }
+          } catch (e) { st.count = 1; }
+        } else {
+          st.count = 1;                            /* 断签，重新开始 */
+        }
         st.lastDate = today;
       }
       KidStreak._write(st);

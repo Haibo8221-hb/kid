@@ -182,28 +182,35 @@ async function saveTasks(child){
      有未同步的本地勾选时跳过对账（本地优先，防离线勾选被服务端旧值覆盖）
    - tasksData 未就绪时的早期点击挂入 twp_prewrite_ 队列，replay 时回放（防 PUT 清空任务） */
 window.KidTasksBridge = {
+ _twpId: function(taskId){
+  // 服务端以 twp-<logical id> 为唯一键；兼容旧写法：diya-w1-d1 / w1-d1 / twp-w1-d1
+  var id = String(taskId || '').replace(/^twp-/, '');
+  id = id.replace(/^diya-/, '');
+  return id;
+ },
  setDone: function(taskId, done){
   const child = (window.KID_CHILD || 'diya');
+  const tid = this._twpId(taskId);
   try{
    if (tasksData && tasksData[child]) {
-    this._apply(child, taskId, done);
+    this._apply(child, tid, done);
     saveTasks(child);
    } else {
     const q = JSON.parse(localStorage.getItem('twp_prewrite_' + child) || '{}');
-    q[taskId] = !!done;
+    q[tid] = !!done;
     localStorage.setItem('twp_prewrite_' + child, JSON.stringify(q));
    }
   }catch(e){}
  },
  _apply: function(child, taskId, done){
-  const key = 'twp-' + taskId;
+  const key = 'twp-' + this._twpId(taskId);
   const cur = tasksData[child][key];
   if (cur && typeof cur === 'object') cur.done = !!done;
   else tasksData[child][key] = !!done;
  },
  replay: function(child){
   try{
-   // 1) 回放：tasks 未就绪时的挂起勾选
+   // 1) 回放：tasks 未就绪时的挂起勾选（旧队列里的 diya-* / w1-* 也归一化）
    const pre = JSON.parse(localStorage.getItem('twp_prewrite_' + child) || '{}');
    if (Object.keys(pre).length && tasksData && tasksData[child]) {
     const self = this;
@@ -220,9 +227,14 @@ window.KidTasksBridge = {
      if (typeof k !== 'string' || k.indexOf('twp-') !== 0) return;
      const v = tasksData[child][k];
      const done = (v && typeof v === 'object') ? !!v.done : !!v;
-     const lkey = 'kid-check-' + pid + '-' + k.slice(4);
-     const cur = localStorage.getItem(lkey);
-     if ((cur === '1') !== done) localStorage.setItem(lkey, done ? '1' : '0');
+     const logical = k.slice(4);
+     // 同时兼容新键（不带 diya-）与旧 HTML 曾用的 diya-* 渲染缓存
+     var keys = ['kid-check-' + pid + '-' + logical];
+     if (pid === 'diya') keys.push('kid-check-' + pid + '-diya-' + logical);
+     keys.forEach(function(lkey){
+      const cur = localStorage.getItem(lkey);
+      if ((cur === '1') !== done) localStorage.setItem(lkey, done ? '1' : '0');
+     });
     });
    }
   }catch(e){}
