@@ -1,8 +1,8 @@
 [Unit]
-Description=Relocation weekly loop (Monday 12:00 CST = 07:00 Istanbul) · rules v2
+Description=Relocation server orchestrator (daily 12:00 CST = 07:00 Istanbul) · rules v3
 
 [Timer]
-OnCalendar=Mon *-*-* 12:00:00
+OnCalendar=*-*-* 12:00:00
 Persistent=true
 RandomizedDelaySec=120
 

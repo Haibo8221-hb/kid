@@ -35,6 +35,80 @@ jobs:
               echo "===== when ====="
               date -Is
               echo
+              echo "===== HRD 工作台页面 timebox 函数核查（2026-11-24）====="
+              HP=/var/www/plan/hrd/index.html
+              if [ -f "$HP" ]; then
+                ls -la "$HP"; md5sum "$HP"
+                echo -n "tbFetch 定义: ";          grep -c "function tbFetch" "$HP" || echo 0
+                echo -n "tbState 定义: ";          grep -c "var tbState" "$HP" || echo 0
+                echo -n "tbStopTimer 定义: ";      grep -c "function tbStopTimer" "$HP" || echo 0
+                echo -n "renderTimeboxView 定义: "; grep -c "function renderTimeboxView" "$HP" || echo 0
+                echo -n "今日时间盒出现次数: ";     grep -c "今日时间盒" "$HP" || echo 0
+                echo -n "esc() 转义调用(tbRenderList 内): "; grep -c "esc(b.title)" "$HP" || echo 0
+                cp "$HP" /tmp/kid-diag-hrd.html
+                echo "live page copied to /tmp/kid-diag-hrd.html ($(stat -c %s /tmp/kid-diag-hrd.html) bytes)"
+              else
+                echo "$HP NOT present"
+                ls -la /var/www/plan/hrd 2>/dev/null || echo "/var/www/plan/hrd dir NOT present"
+              fi
+              echo
+              echo "===== 域名 vhost python_kid.conf 全文（定位 /hrd/ 实际服务路径）====="
+              cat /www/server/panel/vhost/nginx/python_kid.conf 2>/dev/null | head -140
+              echo
+              echo "===== /www/wwwroot/kid/hrd/ 状态 ====="
+              ls -la /www/wwwroot/kid/hrd 2>/dev/null || echo "/www/wwwroot/kid/hrd NOT present"
+              if [ -f /www/wwwroot/kid/hrd/index.html ]; then
+                md5sum /www/wwwroot/kid/hrd/index.html /var/www/plan/hrd/index.html 2>/dev/null
+                echo -n "域名侧 tbFetch: ";  grep -c "function tbFetch" /www/wwwroot/kid/hrd/index.html || echo 0
+                echo -n "域名侧 tbState: ";  grep -c "var tbState" /www/wwwroot/kid/hrd/index.html || echo 0
+              fi
+              echo
+              echo "===== 服务健康核查（2026-11-24 Failed to fetch 排查）====="
+              systemctl is-active plan-api nginx || true
+              ss -tlnp 2>/dev/null | grep -E ":5000|:443|:80 " | head -6
+              echo "--- plan-api 近期日志（错误） ---"
+              journalctl -u plan-api --since "2 hours ago" -p err --no-pager 2>/dev/null | tail -15
+              echo "--- plan-api 近期日志（尾部） ---"
+              journalctl -u plan-api --since "2 hours ago" --no-pager 2>/dev/null | tail -8
+              echo "--- nginx 自检 ---"
+              nginx -t 2>&1 | tail -2
+              echo "--- 本机 curl 域名入口（带 Host） ---"
+              curl -s -o /dev/null -w "hrd page: %{http_code}\n" -m 10 -H "Host: xgrow.me" "https://127.0.0.1/hrd/" -k
+              echo
+              echo "===== 后端 API 冒烟（localhost:5000，GET timebox）====="
+              TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt 2>/dev/null | tr -d '\n')
+              if [ -n "$TOK" ]; then
+                curl -s -m 10 -H "X-HRD-Token: $TOK" "http://127.0.0.1:5000/api/hrd/timebox" | head -c 400
+                echo
+                echo "===== 每日重复模板端点（GET /templates + 周视图 week=）====="
+                echo "-- templates:"; curl -s -m 10 -H "X-HRD-Token: $TOK" "http://127.0.0.1:5000/api/hrd/timebox/templates" | head -c 300; echo
+                echo "-- week:"; curl -s -m 10 -H "X-HRD-Token: $TOK" "http://127.0.0.1:5000/api/hrd/timebox?week=$(date +%F)" | python3 -c "import sys,json; d=json.load(sys.stdin); print('ok:',d.get('ok'),'| week:',d.get('week_start'),'~',d.get('week_end'),'| boxes:',len(d.get('boxes') or []))" || echo "week parse FAIL"
+              else
+                echo "hrd_token.txt ABSENT"
+              fi
+              echo
+              echo "===== 主待办真源核查（GET /api/hrd/state 的 tasks）====="
+              TOK=$(cat /www/wwwroot/kid/data/hrd_token.txt 2>/dev/null | tr -d '\n')
+              if [ -n "$TOK" ]; then
+                curl -s -m 15 -H "X-HRD-Token: $TOK" "http://127.0.0.1:5000/api/hrd/state" | python3 -c "import sys,json; d=json.load(sys.stdin); ts=((d.get('data') or {}).get('tasks')) or []; op=[r for r in ts if not r.get('_deleted') and r.get('状态') not in ('已完成','已取消','暂停')]; man=[r for r in op if r.get('_src')=='manual']; print('server tasks total:',len(ts),'| open:',len(op),'| open&manual:',len(man)); [print('  -',str(r.get('标题'))[:36],'| due:',r.get('截止'),'| st:',r.get('状态'),'| src:',r.get('_src')) for r in op[:12]]"
+              else
+                echo "hrd_token.txt ABSENT"
+              fi
+              echo
+              echo "===== 任务树链路核查（hrd.json：同名祖先链诊断）====="
+              echo "IyAtKi0gY29kaW5nOiB1dGYtOCAtKi0KaW1wb3J0IGpzb24sIG9zLCB0aW1lLCBoYXNobGliCnAgPSBvcy5wYXRoLmpvaW4ob3MuZW52aXJvbi5nZXQoJ0RBVEFfRElSJywgJy93d3cvd3d3cm9vdC9raWQvZGF0YScpLCAnaHJkLmpzb24nKQp0cnk6CiAgICBkID0ganNvbi5sb2FkKG9wZW4ocCwgZW5jb2Rpbmc9J3V0Zi04JykpCiAgICB0YXNrcyA9IChkLmdldCgnZGF0YScpIG9yIHt9KS5nZXQoJ3Rhc2tzJykgb3IgW10KICAgIHRvbWJzID0gKGQuZ2V0KCd0b21icycpIG9yIHt9KS5nZXQoJ3Rhc2tzJykgb3Ige30KICAgIGRlYWQgPSBbciBmb3IgciBpbiB0YXNrcyBpZiByIGFuZCByLmdldCgnX2RlbGV0ZWQnKV0KICAgIHByaW50KCdhbGl2ZTonLCBzdW0oMSBmb3IgciBpbiB0YXNrcyBpZiByIGFuZCBub3Qgci5nZXQoJ19kZWxldGVkJykpLCAnZGVsZXRlZDonLCBsZW4oZGVhZCksICd0b21iczonLCBsZW4odG9tYnMpKQogICAga2V5ID0gdSflt6XotYTmoYbmnrbliLfmlrAnCiAgICBoaXRzID0gW3IgZm9yIHIgaW4gZGVhZCBpZiBrZXkgaW4gKHIuZ2V0KHUn5qCH6aKYJykgb3IgJycpXQogICAgcHJpbnQoJ2dvbmd6aSBkZWxldGVkIHJvd3M6JywgbGVuKGhpdHMpKQogICAgZm9yIHIgaW4gaGl0c1s6MTBdOgogICAgICAgIGZwID0gci5nZXQoJ19mcCcpCiAgICAgICAgcHJpbnQoJy0nLCByLmdldCgndGlkJyksICd8JywgKHIuZ2V0KHUn5qCH6aKYJykgb3IgJycpWzo0MF0sICd8IGZwPScsIGZwLCAnfCBpbl90b21icz0nLCBmcCBpbiB0b21icyBpZiBmcCBlbHNlICdub19mcCcsICd8IHBhcmVudD0nLCByLmdldCgncGFyZW50X3RpZCcpKQogICAgbWlzc2luZyA9IFtyIGZvciByIGluIGRlYWQgaWYgci5nZXQoJ19mcCcpIGFuZCByWydfZnAnXSBub3QgaW4gdG9tYnNdCiAgICBwcmludCgnZGVsZXRlZCByb3dzIG1pc3NpbmcgdG9tYiBmcDonLCBsZW4obWlzc2luZykpCiAgICBmb3IgciBpbiBtaXNzaW5nWzoxMF06CiAgICAgICAgcHJpbnQoJyAgbWlzc2luZzonLCByLmdldCgndGlkJyksICd8JywgKHIuZ2V0KHUn5qCH6aKYJykgb3IgJycpWzozMF0sICd8IGZwPScsIHIuZ2V0KCdfZnAnKSkKZXhjZXB0IEV4Y2VwdGlvbiBhcyBlOgogICAgcHJpbnQoJ2RpYWcgZXJyb3I6JywgcmVwcihlKSkK" | base64 -d | python3
+              echo
+              echo "===== hrd_put 写入审计（近2小时：来源IP/UA/嵌套数，定位推旧树的客户端）====="
+              journalctl -u plan-api --since "2 hours ago" --no-pager 2>/dev/null | grep "hrd_put" | tail -40
+              echo "(若无输出：本行属于新版本后端，需 deploy 生效后才有审计日志)"
+              echo
+              echo "===== nginx 域名入口实际服务的 /hrd/ 页面（带 Host 头自测）====="
+              curl -sk -m 10 -H "Host: xgrow.me" "https://127.0.0.1/hrd/" 2>/dev/null | grep -c "function tbFetch" || echo "0 (tbFetch not in served page)"
+              curl -sk -m 10 -H "Host: xgrow.me" "https://127.0.0.1/hrd/" 2>/dev/null | grep -c "function tbStopTimer" || echo "0"
+              curl -sk -m 10 -H "Host: xgrow.me" "https://127.0.0.1/hrd/" 2>/dev/null | grep -c "tbCalPendingUid" || echo "0 (转盒自动移除 not in served page)"
+              curl -sk -m 10 -H "Host: xgrow.me" "https://127.0.0.1/hrd/" 2>/dev/null | grep -c "tbEditStart" || echo "0 (行内改盒 not in served page)"
+              curl -sk -m 10 -H "Host: xgrow.me" "https://127.0.0.1/hrd/" 2>/dev/null | python3 -c "import sys; s=sys.stdin.read(); print('typo: t-flex=%d tnum=%d | colw: due=%d owner=%d | removed(should=0): btnRep=%d smart=%d | nav=%d week150=%d' % (s.count('class=\"t-flex'), s.count('class=\"tnum'), s.count('data-col=\"截止\"'), s.count('min-width:120px'), s.count('btnRep'), s.count('智能排序'), s.count('sbCollapsed'), s.count('minmax(150px')))" 2>/dev/null || echo "feature check skipped"
+              echo
               echo "===== site root ====="
               ls -la "${{ secrets.SITE_ROOT }}" | head -30
               echo
@@ -141,6 +215,8 @@ jobs:
           TS=$(date -u +%Y%m%d-%H%M%S)
           rsync -az -e "ssh -p $ECS_PORT -i key.pem -o StrictHostKeyChecking=no" \
             "$ECS_USER@$ECS_HOST:/tmp/kid-diag.txt" "diagnostics/server-$TS.txt" || echo "RSYNC FAILED"
+          rsync -az -e "ssh -p $ECS_PORT -i key.pem -o StrictHostKeyChecking=no" \
+            "$ECS_USER@$ECS_HOST:/tmp/kid-diag-hrd.html" "diagnostics/hrd-live-$TS.html" || echo "HRD PAGE RSYNC SKIPPED (not collected)"
           cp "diagnostics/server-$TS.txt" diagnostics/latest.txt
           ls -la diagnostics
           echo "TS=$TS" >> "$GITHUB_ENV"

@@ -1,9 +1,30 @@
 # Relocation Agent（迪拜搬迁）服务器侧资产备份
 
 2026-11-16 入库，2026-11-15 升级到行为规范 v2。这些文件运行时位于 ECS 服务器（不在 web 部署路径），此处为版本化备份；
-`internal/` 目录被 CI 拦截策略排除部署（fc9b240），仅作源码存档。**改动这些文件不会随 GitHub Actions 自动上线，须按下方步骤手动同步到服务器。**
+`internal/` 目录被 CI 拦截策略排除部署（fc9b240），仅作源码存档。**改动这些文件不会随主 deploy.yml 自动上线；v3 起由独立的 `Relocation workbench operations` 工作流同步，禁止手工直接覆盖。**
 
-## 行为规范 v2（2026-11-15 Bo 确认）
+## 双轨规范 v3（2026-12-10 实施）
+
+- **对外六主线 / 对内真实任务图**：页面保留 62 项细粒度执行数据，汇报映射工作签、家属签、住房、用车、孩子教育、文件签署；不再引用数据库里不存在的 `GATE-01/FAM-01`。
+- **单一写入核心**：仓库根 `reloc_workbench.py` 是 Flask 与 root 定时器共用真源；digest 按 daily/ai/review/mail 分段，文件锁 + 原子写 + `.bak`，禁止旧脚本整份覆盖。
+- **服务端主触发**：`reloc-daily.timer` 每日 12:00 CST 执行 daily、mail，周日 review，并经本机 Flask 触发 ai；浏览器辅助默认关闭。
+- **健康与告警**：daily >26h 黄、>50h 红；ai >72h 黄；mail >26h 黄。独立 Actions 每日 06:00 CST 巡检和修复，Hermes 每日 06:10 CST 复用现有微信 origin 投递异常/恢复，告警每日去重，连续 3 天升级 SMTP 邮件；恢复后死信保留但标记 resolved。健康运行不向微信输出巡检 JSON。
+- **人工红线**：付款、签字、交证件、政府提交、锁位、对外发邮件永不自动执行。邮件只产建议，人工采纳只更新学校矩阵；选址锁定只回写 meta 与后续任务备注。
+- **数据治理**：只合并语义完全重复的 `P0-04 → P5-16`，其余 4 组双轨仅关联；phase 按审定映射补齐；备份、before/after diff、不删行、无孤儿依赖。
+- **上线命令**：先跑主 `Deploy to Alibaba ECS`，成功后再手动运行 `Relocation workbench operations → deploy`。后者自动备份 `/root/reloc/backups/<ts>/tasks.db`、同步脚本、验证 systemd、执行治理和一次真实日循环，失败自动还原。
+
+### v3 文件与运行时位置
+
+| 仓库真源 | 服务器位置 | 用途 |
+|---|---|---|
+| `reloc_workbench.py` | `/opt/plan-api-app/`、`/root/reloc/` | 单点规范、分段健康、决策、选址、邮件、复核、时间盒 |
+| `internal/reloc-server/reloc_daily.py` | `/root/reloc/reloc_daily.py` | 研究 producer + 服务端编排入口 |
+| `internal/reloc-server/reloc_watchdog.py` | `/root/reloc/reloc_watchdog.py` | 巡检、修复、告警去重、3天升级邮件 |
+| `internal/reloc-server/reloc_governance.py` | `/root/reloc/reloc_governance.py` | 只读报告或备份后治理 |
+| `internal/reloc-server/kid_reloc_watchdog.sh` | `/root/.hermes/scripts/` | Hermes 告警 relay，仅输出异常/恢复/升级失败 |
+| `internal/reloc-server/reloc_hermes_job.py` | `/root/reloc/` | 备份后幂等写入 `reloc-watchdog-wechat`，复用现有微信 origin，不修复 Hermes 本体 |
+
+## 历史：行为规范 v2（2026-11-15 Bo 确认；已被 v3 取代）
 
 - **跟踪粒度**：只跟踪 6 条主线——1 个工作签闸门 `GATE-01`（居留签/Emirates ID 是否下发，每周确认或家长主动告知时更新，下游租房登记/车辆上牌/孩子入学以其为前置条件，不展开）+ 1 个家属签 `FAM-01`（只记 3 状态：材料齐备→递交→获批，用 status 表达 todo/doing/done）+ 4 类主事项（住房 HOUSE / 用车 CAR / 孩子教育 KIDS / 文件签署 DOCS），每类只保留关键路径里程碑，不拆子任务。海波本人工作签由公司办理，不单独拆解。
 - **自动化默认开**：信息搜集/比价/筛选/去重/打分/材料清单生成并复用已有证件/表格邮件草稿/跟进催办/排期倒计时/依赖检查/风险预警/每周汇总——全部自动，不问家长。

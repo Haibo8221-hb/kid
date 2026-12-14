@@ -63,6 +63,15 @@ check(r.status_code == 401, f'登出后旧 token 401（实际 {r.status_code}）
 r = Authed(A._make_token()).get('/api/auth/status')
 check(r.status_code == 200, f'登出后新登录 token 有效（实际 {r.status_code}）')
 
+print('== #4b 登出→重签 毫秒截断竞态（iat 截断后必须严格晚于水位线）==')
+from unittest.mock import patch
+A._mark_logout(now=1000.000123)
+with patch.object(A.time, 'time', return_value=1000.000456):
+    check(A._verify_token(A._make_token()), '登出同毫秒窗口内重签的 token 有效')
+with patch.object(A.time, 'time', return_value=1000.000123):
+    check(A._verify_token(A._make_token()), 'now==epoch 时重签的 token 有效')
+A._mark_logout(now=0.0)   # 还原水位线，避免污染后续用例
+
 print('== #2 child/user 白名单（路径穿越）==')
 cc = Authed(A._make_token())
 for ep, payload in [('/api/planner', {'user': '../../evil', 'plan': {'a': 1}}),
@@ -526,6 +535,88 @@ finally:
     A._load_config = _cfg2
     A.httpx.Client = _hx2
 
+
+print('== Reloc ingest 降级分支（human_gate 缺列不得崩）==')
+try:
+    import sqlite3 as _sq, json as _js
+    # 用旧 schema（无 human_gate 列）验证兼容：SELECT * + .get 都要稳
+    _rdb = A.RELOC_DB
+    import os as _os
+    _os.makedirs(_os.path.dirname(_rdb), exist_ok=True)
+    _rc = _sq.connect(_rdb)
+    _rc.execute('CREATE TABLE IF NOT EXISTS tasks (id TEXT PRIMARY KEY,phase TEXT,title TEXT,status TEXT,owner TEXT,due TEXT,depends_on TEXT,risk TEXT,notes TEXT)')
+    _rc.execute("INSERT OR REPLACE INTO tasks(id,phase,title,status,due,risk) VALUES('GATE-01','GATE','居留签','todo','2027-01-02','high')")
+    _rc.execute('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)')
+    _rc.execute('CREATE TABLE IF NOT EXISTS findings (id INTEGER PRIMARY KEY AUTOINCREMENT,task_id TEXT,topic TEXT,conclusion TEXT,source TEXT,checked TEXT,confidence TEXT,open_items TEXT DEFAULT "",created TEXT)')
+    _rc.commit(); _rc.close()
+    with open(A._hrd_token_path(), 'w', encoding='utf-8') as _f:
+        _f.write('p0reloc_token_123')
+    _orig_llm = A._reloc_llm
+    A._reloc_llm = lambda messages, timeout=120: _js.dumps({'actions': ['p0 action'], 'focus': [], 'countdown': []})
+    try:
+        _rh = {'X-HRD-Token': 'p0reloc_token_123'}
+        _rr = c.post('/api/hrd/reloc/ingest', json={'force': True, 'input': 'p0测试'}, headers=_rh)
+        _rd = _rr.get_json() or {}
+        check(_rr.status_code == 200 and _rd.get('ok') is True,
+              'ingest 降级分支（LLM 无 confirmations）正常返回（实际 %s %s）' % (_rr.status_code, str(_rd.get('error') or '')))
+        check('human_gate' not in str(_rd.get('error') or ''),
+              '旧库无 human_gate 列时不再抛 KeyError')
+        check(bool(_rd.get('confirmations')), '降级分支仍产出闸门确认项')
+    finally:
+        A._reloc_llm = _orig_llm
+except Exception as _e:
+    check(False, 'Reloc ingest 降级分支自检异常：%s' % _e)
+
+print('== Reloc ingest 自动闭环（已核实→改状态→销账）==')
+try:
+    import sqlite3 as _sq, json as _js, tempfile as _tf, os as _os
+    # 隔离临时 DATA_DIR，重建模块级路径常量
+    _tmp = _tf.mkdtemp(prefix='p0close_')
+    _old_db, _old_dg, _old_ht = A.RELOC_DB, A.RELOC_DIGEST, A._HRD_TOKEN_FILE
+    A.RELOC_DB = _os.path.join(_tmp, 'reloc', 'tasks.db')
+    A.RELOC_DIGEST = _os.path.join(_tmp, 'reloc', 'digest_latest.json')
+    _os.makedirs(_os.path.dirname(A.RELOC_DB), exist_ok=True)
+    with open(A._hrd_token_path(), 'w', encoding='utf-8') as _f:
+        _f.write('p0close_token')
+    _co = _sq.connect(A.RELOC_DB)
+    _co.execute('CREATE TABLE tasks (id TEXT PRIMARY KEY,phase TEXT,title TEXT,status TEXT,owner TEXT,due TEXT,depends_on TEXT,risk TEXT,human_gate INTEGER DEFAULT 0,docs TEXT,source TEXT DEFAULT "",checked TEXT DEFAULT "",notes TEXT DEFAULT "")')
+    _co.execute('CREATE TABLE meta (k TEXT PRIMARY KEY, v TEXT)')
+    _co.execute('CREATE TABLE findings (id INTEGER PRIMARY KEY AUTOINCREMENT,task_id TEXT,topic TEXT,conclusion TEXT,source TEXT,checked TEXT,confidence TEXT,open_items TEXT DEFAULT "",created TEXT)')
+    _co.executemany('INSERT INTO tasks(id,phase,title,status,due,risk,human_gate) VALUES(?,?,?,?,?,?,?)', [
+        ('X-01','X','普通任务','research','2026-11-30','med',0),
+        ('X-02','X','红线任务','todo','2026-12-10','high',1),
+        ('GATE-01','GATE','闸门','todo','2027-01-02','high',1)])
+    _co.commit(); _co.close()
+    _orig_llm = A._reloc_llm
+    A._reloc_llm = lambda messages, timeout=120: _js.dumps({
+        'actions': ['更新X-01为done：已核实'],
+        'status_updates': [{'id':'X-01','status':'done','why':'家长已确认'},
+                           {'id':'X-02','status':'done','why':'尝试改红线'},
+                           {'id':'GATE-01','status':'done','why':'尝试改闸门'}],
+        'confirmations': [{'id':'X-02','item':'需签字','recommend':'签字','why':'红线','deadline':'x'}],
+        'focus': [], 'countdown': [], 'note': ''})
+    try:
+        _rh = {'X-HRD-Token': 'p0close_token'}
+        _r = c.post('/api/hrd/reloc/ingest', json={'force':True,'input':'X-01已确认'}, headers=_rh)
+        _d = _r.get_json() or {}
+        check(_d.get('ok') is True, 'ingest 闭环正常返回')
+        _co = _sq.connect(A.RELOC_DB)
+        _st = dict(_co.execute('SELECT id,status FROM tasks').fetchall())
+        _co.close()
+        check(_st.get('X-01') == 'done', 'AI 判定已核实 → 普通任务自动改 done')
+        check(_st.get('X-02') == 'todo', 'human_gate 红线任务不被自动改')
+        check(_st.get('GATE-01') == 'todo', '闸门任务不被自动改')
+        check(any(x['id']=='X-01' for x in (_d.get('auto_closed') or [])), '返回 auto_closed 含已关闭任务')
+        _r2 = c.post('/api/hrd/reloc/confirm', json={'id':'X-02','item':'需签字'}, headers=_rh)
+        check((_r2.get_json() or {}).get('ok') is True, '确认销账端点正常')
+        _r3 = c.post('/api/hrd/reloc/ingest', json={'force':True}, headers=_rh)
+        _cf = (_r3.get_json() or {}).get('confirmations') or []
+        check(not any(x['id']=='X-02' for x in _cf), '销账后确认项不再生成')
+    finally:
+        A._reloc_llm = _orig_llm
+        A.RELOC_DB, A.RELOC_DIGEST = _old_db, _old_dg
+except Exception as _e:
+    check(False, 'Reloc 自动闭环自检异常：%s' % _e)
 
 print('\n结果:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAILED -> {FAILS}')
 if FAILS:
