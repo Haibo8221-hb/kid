@@ -60,6 +60,24 @@ data/notes_*.json
 data/decide_*.json
 data/*.log
 
+# ── 家庭/孩子个人数据（服务器为唯一真源，仓库不留痕）──
+data/goals.json
+data/twp_*.json
+data/weekly_drafts/
+data/reloc/digest_*
+data/reloc/governance_*
+data/reloc/*.bak-*
+data/hrd.json
+data/hrd_imgs/
+data/uploads_index.json
+data/calendar_sync_request.json
+data/.deploy-probe
+gunicorn.pid
+
+# ── 旧版本副本 / 本地专用脚本（不入库、不部署）──
+v3/
+local/
+
 # ── CI 手动触发器：仅供一次性诊断用，不要入库 ──
 # 原因：这三个 .txt 被 GitHub Actions 用 paths 过滤监听，改内容即触发一次工作流；
 # 入库会导致每次提交都附带触发文件变更，进而引发多余的工作流运行。
