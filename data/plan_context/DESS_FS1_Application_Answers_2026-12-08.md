@@ -14,7 +14,7 @@
 | Surname | Hai |
 | Relation to Child | Father |
 | E-mail Address | bo.hai@foxmail.com |
-| Mobile Number | +86 1802875**** |
+| Mobile Number | +86 180**** |
 | Home Telephone / Work Telephone | 留空 |
 | Profession | Human Resource Manager |
 | Country of Residence | Turkey |
@@ -36,7 +36,7 @@
 | Surname | Ma |
 | Relation to Child | Mother |
 | E-mail Address | mayilian325@gmail.com |
-| Mobile Number | +86 1802875**** |
+| Mobile Number | +86 180**** |
 | Country of Residence | Turkey |
 | Profession | Full Time Mother |
 | Address | 下拉选 "Huawei Technology, PO Box 1234, Istanbul"（自动引用第一家长地址） |
