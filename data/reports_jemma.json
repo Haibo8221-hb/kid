@@ -1,0 +1,88 @@
+{
+  "child": "jemma",
+  "updated": "2026-12-14",
+  "reports": [
+    {
+      "period": "December 2026",
+      "label": "Autumn Term Report",
+      "year": "Year 9",
+      "form": "9MS",
+      "scales": {
+        "effort": ["exceptional", "above", "meeting", "below"],
+        "performance": ["exceptional", "above", "meeting", "below"]
+      },
+      "subjects": [
+        {"name": "Philosophy & RS", "teacher": "Mr Drew", "oct_effort": "meeting", "effort": "above", "performance": "exceptional", "change": "up",
+         "target": "Consider whether the objections raised might still apply to your own position.",
+         "note": "10/10 on assisted dying essay - explained the distinction from euthanasia with admirable clarity."},
+        {"name": "Art", "teacher": "Mrs Sherwood", "oct_effort": "exceptional", "effort": "above", "performance": "above", "change": "same",
+         "target": "Keep including as much detail as possible and ask for support whenever you are uncertain.",
+         "note": "Excelling in Portraits. Real skill with graphite pencil, inventive wire sculpture, accomplished final portrait from a challenging angle."},
+        {"name": "Biology", "teacher": "Mrs Mawdesley", "oct_effort": "exceptional", "effort": "above", "performance": "above", "change": "same",
+         "target": "Plan longer answers before writing so you include enough distinct points for the marks available.",
+         "note": "Excellent understanding in written work, meticulous attention to scientific language."},
+        {"name": "English", "teacher": "Dr McKendry", "oct_effort": "exceptional", "effort": "above", "performance": "above", "change": "same",
+         "target": "Balance references to the text with exploration of wider ideas; keep reading widely and ambitiously.",
+         "note": "A flair for Literature. Analytical writing is strong - analyses effects of methods with fluency and precision."},
+        {"name": "German", "teacher": "Mrs McVean", "oct_effort": "exceptional", "effort": "above", "performance": "above", "change": "same",
+         "target": "Use a wider range of conjunctions to extend your sentences.",
+         "note": "14/15 in the holidays assessment. Potential to achieve very highly."},
+        {"name": "History", "teacher": "Mr Davies", "oct_effort": "exceptional", "effort": "above", "performance": "above", "change": "same",
+         "target": "Keep bringing well-reasoned contributions to debates.",
+         "note": "Strong curriculum mastery in start-of-lesson recall quizzes; never afraid to share reasoned contributions."},
+        {"name": "Mathematics", "teacher": "Ms Cave", "oct_effort": "exceptional", "effort": "above", "performance": "above", "change": "same",
+         "target": "Continue to challenge yourself with extension tasks and harder problem-solving questions.",
+         "note": "Performed very strongly in the recent GCSE content test - excellent understanding and application."},
+        {"name": "Classical Civilisation", "teacher": "Mrs Workman", "oct_effort": "meeting", "effort": "above", "performance": "above", "change": "up",
+         "target": "Link your points to produce a cohesive piece.",
+         "note": "Source questions 17/22 and 18/18. First essay-style attempt had a good array of fact and analysis."},
+        {"name": "Chemistry", "teacher": "Mrs Campbell", "oct_effort": "meeting", "effort": "above", "performance": "above", "change": "up",
+         "target": "More experience of exam questions to build confidence in applying understanding.",
+         "note": "Keen and focused; high quality prep; sound grasp of atomic structure."},
+        {"name": "3D Design", "teacher": "Mr Hudson", "oct_effort": "meeting", "effort": "above", "performance": "above", "change": "up",
+         "target": "Add annotation to your drawings and decide the colour scheme for your concept.",
+         "note": "Strong sketchy style; research pages on footwear designers, orthographic drawings, own shoe design underway."},
+        {"name": "Computing", "teacher": "Mr Howe", "oct_effort": "meeting", "effort": "above", "performance": "meeting", "change": "watch",
+         "target": "Write detailed self reflections and evaluations for all project tutorials.",
+         "note": "Outstanding technical work in GameMaker. Still undecided on GCSE Computer Science."},
+        {"name": "Geography", "teacher": "Dr Prata", "oct_effort": "exceptional", "effort": "above", "performance": "meeting", "change": "watch",
+         "target": "Apply precise key terms and specific evidence consistently to substantiate your judgements.",
+         "note": "Very strong understanding of globalisation, interdependence and sustainability; confident contributions."},
+        {"name": "Physics", "teacher": "Mrs Streule", "oct_effort": "meeting", "effort": "above", "performance": "meeting", "change": "watch",
+         "target": "Write method descriptions in more detail - independent variable, range and interval of values.",
+         "note": "Enjoys experiments and numerical problems; good understanding of wave properties in the recent test."},
+        {"name": "Spanish", "teacher": "Miss Campos Rodriguez", "oct_effort": "meeting", "effort": "above", "performance": "meeting", "change": "watch",
+         "target": "Develop translation and written production; revise grammar and vocabulary regularly.",
+         "note": "53% in listening and reading assessment. Positive attitude and strong class participation."},
+        {"name": "Drama", "teacher": "Mr Rogers", "oct_effort": "meeting", "effort": "meeting", "performance": "meeting", "change": "same",
+         "target": "Tackle higher status, bossier and more assertive characters.",
+         "note": "Works steadily and collaborates well in devised scenarios."},
+        {"name": "PE", "teacher": "Mrs Lamb", "oct_effort": "meeting", "effort": "above", "performance": "meeting", "change": "same",
+         "target": "Keep building the Headington 6 Cs through invasion games and swimming.",
+         "note": "Excellent engagement, enthusiasm and teamwork."},
+        {"name": "Business (HAFL)", "teacher": "Mrs Workman", "oct_effort": "meeting", "effort": "meeting", "performance": null, "change": "same",
+         "target": "Unit assessment at the halfway point in February.",
+         "note": "Completed Unit 1 The Nature of Money and Unit 2 Budgeting, Spending and Payments."}
+      ],
+      "highlights": [
+        "Effort grade rose from 7 subjects at Above in October to 14 at Above in December.",
+        "Philosophy & RS is the only Exceptional grade on the report (10/10 essay).",
+        "STEM effort gap closed: Physics, Computing and Chemistry all moved from Meeting to Above.",
+        "Classical Civilisation confirms the Latin swap was right: 17/22 and 18/18 on source questions.",
+        "German 14/15 - a clear signal for GCSE language choice over Spanish (53%)."
+      ],
+      "focus": [
+        {"subject": "Spanish", "issue": "53% in listening and reading; translation and written production weakest.", "action": "Decide: commit to weekly grammar/vocabulary revision, or treat German as the GCSE language."},
+        {"subject": "Computing", "issue": "Strong technical work but no self-reflection or evaluation written.", "action": "Add a written reflection to every GameMaker tutorial."},
+        {"subject": "Physics", "issue": "Method descriptions lack independent variable, range and interval.", "action": "Practise writing full method sections for required practicals."},
+        {"subject": "Geography", "issue": "Judgements not backed by precise key terms and evidence.", "action": "Every judgement gets a key term plus a specific fact."}
+      ],
+      "housemistress": {
+        "house": "Davenport",
+        "text": "A kind and thoughtful presence in the House. Badminton on Tuesdays, Percussion Ensemble on Wednesdays, took part in the Winter Concert. Works very hard in prep and is very dedicated, although she should remember not to put too much pressure on herself.",
+        "flag": "pressure"
+      },
+      "activities": ["Badminton (Tue)", "Percussion Ensemble (Wed)", "Winter Concert", "Piano G8 preparation"]
+    }
+  ]
+}

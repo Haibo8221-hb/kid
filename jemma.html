@@ -431,6 +431,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 <li><a href="#" data-tab="plan" onclick="switchTab('plan');return false">📅 My Plan</a></li>
 <li><a href="#" data-tab="stuff" onclick="switchTab('stuff');return false">📦 My Stuff</a></li>
 <li><a href="#" data-tab="errors" onclick="switchTab('errors');return false">📗 Error Book</a></li>
+<li><a href="#" data-tab="report" onclick="switchTab('report');return false">📄 Report</a></li>
 <li><a href="#" data-tab="calibrate" onclick="switchTab('calibrate');return false">🎯 Predict & Check</a></li>
 <li><a href="#" data-tab="chat" onclick="switchTab('chat');return false">💬 Ask AI</a></li>
 </ul>
@@ -926,6 +927,11 @@ English confidence takes time — it is a "do I dare speak up" question, not a "
  </div>
  <iframe id="goalsFrame" class="embed-frame" src="/goals.html?child=jemma" title="Goal Desk" loading="lazy"></iframe>
 </div>
+</div>
+
+<div id="tab-report" class="tab-panel">
+<div class="panel-title">📄 School Report</div>
+<div id="report-body"><div class="empty-state">Loading report…</div></div>
 </div>
 
 <div id="tab-errors" class="tab-panel">
@@ -1782,6 +1788,97 @@ function switchTab(tab){
  if(tab==='calibrate') loadMetacog();
  if(tab==='chat') loadChatHistory();
  if(tab==='errors') loadErrorBook();
+ if(tab==='report') loadReport();
+}
+
+// ── School Report (from /api/reports/jemma) ─────────────────
+const REPORT_LABEL={exceptional:'Exceptional',above:'Above',meeting:'Meeting',below:'Below'};
+const REPORT_COLOR={exceptional:'var(--accent2)',above:'var(--accent)',meeting:'var(--text2)',below:'var(--red)'};
+let _reportLoaded=false;
+
+async function loadReport(force){
+ if(_reportLoaded && !force) return;
+ const box=document.getElementById('report-body');
+ if(!box) return;
+ box.innerHTML='<div class="empty-state">Loading report…</div>';
+ try{
+  const r=await fetch('/api/reports/jemma');
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const d=await r.json();
+  const rep=(d.reports||[])[0];
+  if(!rep){ box.innerHTML='<div class="empty-state">No report yet.</div>'; return; }
+  renderReport(rep,d.updated||'');
+  _reportLoaded=true;
+ }catch(e){
+  box.innerHTML='<div class="empty-state">Could not load report: '+e.message+'</div>';
+ }
+}
+
+function renderReport(rep,updated){
+ const subjects=rep.subjects||[];
+ const above=subjects.filter(s=>s.performance==='above'||s.performance==='exceptional').length;
+ const exc=subjects.filter(s=>s.performance==='exceptional').length;
+ const watch=subjects.filter(s=>s.change==='watch').length;
+ const acts=(rep.activities||[]).length;
+
+ const pick=(v)=>REPORT_LABEL[v]||'—';
+ const color=(v)=>REPORT_COLOR[v]||'var(--text2)';
+ const arrow=(c)=>c==='up'?'<span style="color:var(--accent2);font-weight:700">↑</span>':(c==='watch'?'<span style="color:var(--orange);font-weight:700">!</span>':(c==='down'?'<span style="color:var(--red);font-weight:700">↓</span>':''));
+
+ const stat=(label,val,tone)=>'<div style="flex:1;min-width:110px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px">'+
+  '<div style="font-size:26px;font-weight:800;line-height:1.1;color:'+tone+'">'+val+'</div>'+
+  '<div style="font-size:12px;color:var(--text2);margin-top:4px;letter-spacing:.4px;text-transform:uppercase">'+label+'</div></div>';
+
+ const hl=(rep.highlights||[]).map(h=>'<li style="margin:6px 0">'+h+'</li>').join('');
+ const fo=(rep.focus||[]).map(f=>'<div style="background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--orange);border-radius:10px;padding:12px 14px">'+
+   '<div style="font-weight:700;margin-bottom:4px">'+f.subject+'</div>'+
+   '<div style="font-size:14px;color:var(--text2);margin-bottom:6px">'+f.issue+'</div>'+
+   '<div style="font-size:14px"><span style="color:var(--accent);font-weight:700">Do this →</span> '+f.action+'</div></div>').join('');
+
+ const rows=subjects.map(s=>{
+  const perfCell=s.performance?'<span style="color:'+color(s.performance)+';font-weight:700">'+pick(s.performance)+'</span>':'<span style="color:var(--text2)">—</span>';
+  const effCell='<span style="color:'+color(s.effort)+';font-weight:600">'+pick(s.effort)+'</span>';
+  const bg=s.change==='watch'?'background:rgba(245,158,11,.07);':'';
+  return '<tr style="'+bg+'">'+
+   '<td style="padding:10px 8px;border-top:1px solid var(--border);font-weight:600;white-space:nowrap">'+arrow(s.change)+' '+s.name+'</td>'+
+   '<td style="padding:10px 8px;border-top:1px solid var(--border);white-space:nowrap">'+effCell+'</td>'+
+   '<td style="padding:10px 8px;border-top:1px solid var(--border);white-space:nowrap">'+perfCell+'</td>'+
+   '<td style="padding:10px 8px;border-top:1px solid var(--border);font-size:14px;color:var(--text2)">'+(s.target||'')+'</td>'+
+  '</tr>';
+ }).join('');
+
+ const hm=rep.housemistress||{};
+ const hmBlock=hm.text?'<div style="margin-top:16px;background:var(--surface);border:1px solid var(--border);'+(hm.flag==='pressure'?'border-left:4px solid var(--orange);':'')+'border-radius:var(--radius);padding:14px 16px">'+
+   '<div style="font-size:12px;color:var(--text2);letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px">Housemistress · '+(hm.house||'')+'</div>'+
+   '<div style="font-size:15px;line-height:1.75">'+hm.text+'</div></div>':'';
+
+ document.getElementById('report-body').innerHTML=
+  '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">'+
+   stat('Above or better',above+'<span style="font-size:14px;color:var(--text2)">/'+subjects.length+'</span>','var(--accent)')+
+   stat('Exceptional',exc,'var(--accent2)')+
+   stat('Effort but low output',watch,'var(--orange)')+
+   stat('Activities',acts,'var(--text)')+
+  '</div>'+
+  '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap">'+
+   '<div style="font-size:20px;font-weight:800">'+rep.period+'</div>'+
+   '<div style="font-size:14px;color:var(--text2)">'+rep.year+' · Form '+rep.form+' · '+rep.label+'</div>'+
+   '<div style="font-size:12px;color:var(--text2);margin-left:auto">Updated '+updated+'</div>'+
+  '</div>'+
+  '<div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 18px;margin-bottom:16px">'+
+   '<div style="font-weight:700;margin-bottom:6px">What the report says</div>'+
+   '<ul style="margin:0;padding-left:18px;font-size:15px;line-height:1.75">'+hl+'</ul></div>'+
+  '<div style="font-weight:700;margin:18px 0 10px">Focus this term</div>'+
+  '<div style="display:grid;gap:10px;margin-bottom:18px">'+fo+'</div>'+
+  '<div style="font-weight:700;margin:18px 0 8px">Every subject</div>'+
+  '<div style="overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)">'+
+   '<table style="width:100%;border-collapse:collapse;font-size:15px">'+
+    '<thead><tr style="text-align:left">'+
+     '<th style="padding:10px 8px;font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px">Subject</th>'+
+     '<th style="padding:10px 8px;font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px">Effort</th>'+
+     '<th style="padding:10px 8px;font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px">Performance</th>'+
+     '<th style="padding:10px 8px;font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px">Teacher target</th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  hmBlock;
 }
 
 // Study Tips Rotator — 低龄化重设计（2026-10-18）：三行结构

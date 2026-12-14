@@ -1285,6 +1285,29 @@ def dashboard_api(child=None):
     return resp
 
 
+# ── School reports (per child, from data/reports_<child>.json) ──────
+@app.route('/api/reports/<child>', methods=['GET', 'OPTIONS'])
+def reports_api(child):
+    if request.method == 'OPTIONS':
+        resp = jsonify({})
+        _set_cors(resp)
+        resp.headers['Access-Control-Allow-Methods'] = 'GET, OPTIONS'
+        resp.headers['Access-Control-Allow-Headers'] = 'Content-Type'
+        return resp
+
+    if child not in ('diya', 'jemma'):
+        return jsonify({'error': 'not found'}), 404
+
+    path = os.path.join(DATA_DIR, f'reports_{child}.json')
+    data = _cached_json_read(path, ttl=15)
+    if not data:
+        return jsonify({'error': 'no report data', 'child': child}), 404
+
+    resp = jsonify(data)
+    _set_cors(resp)
+    return resp
+
+
 # ── Weekly Review ────────────────────────────────────────────
 @app.route('/api/review', methods=['GET', 'POST', 'OPTIONS'])
 def review_api():
