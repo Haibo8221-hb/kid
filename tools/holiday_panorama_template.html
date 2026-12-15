@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>圣诞新年三周 · 规划全景图</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#f1f5f3;--card:#ffffff;--ink:#12211b;--muted:#5a6b62;--line:#dbe4df;--soft:#e9efec;
+  --radius:16px;--shadow:0 1px 2px rgba(12,40,28,.05),0 10px 30px rgba(12,40,28,.06);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer}
+.wrap{width:100%;max-width:1500px;margin:0 auto;padding:0 22px}
+
+/* ── 顶部：三视图切换 ─────────────────────────────── */
+.site-head{position:sticky;top:0;z-index:50;background:rgba(241,245,243,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.head-in{display:flex;align-items:center;gap:16px;padding-top:11px;padding-bottom:11px;flex-wrap:wrap}
+.brand{min-width:220px;flex:1 1 320px}
+.kicker{font-size:11px;font-weight:800;letter-spacing:.08em;color:#0f766e}
+.brand h1{margin:1px 0 0;font-size:19px;line-height:1.35;letter-spacing:-.01em}
+.brand p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:4px;padding:4px;background:#e4ebe7;border-radius:12px}
+.tab-btn{border:0;background:transparent;padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;color:#4c5e55;white-space:nowrap}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.active{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.tab-btn[data-tab="parent"].active{color:#1b5482}
+.tab-btn[data-tab="child"].active{color:#b4441f}
+.print-btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;color:#33443c}
+.print-btn:hover{border-color:#b9c7bf}
+.tab-panel{display:none;padding:22px 0 34px}
+.tab-panel.active{display:block}
+
+/* ── 一、当前规划全景（原文渲染） ─────────────────── */
+.cur-hero{background:linear-gradient(135deg,#065f46 0%,#0f766e 55%,#15803d 100%);color:#fff;border-radius:20px;padding:24px 26px;display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end;box-shadow:var(--shadow)}
+.cur-hero-main{flex:1 1 460px}
+.cur-eyebrow{display:inline-flex;align-items:center;font-size:11px;font-weight:800;letter-spacing:.07em;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.16);margin-bottom:10px}
+.cur-hero h2{margin:0 0 6px;font-size:24px;line-height:1.3}
+.cur-hero p{margin:0;max-width:760px;font-size:13px;color:rgba(255,255,255,.86)}
+.cur-kpis{display:grid;grid-template-columns:repeat(4,minmax(90px,1fr));gap:8px;flex:1 1 400px;max-width:560px}
+.cur-kpi{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px 12px}
+.cur-kpi b{display:block;font-size:20px;line-height:1.2}
+.cur-kpi span{display:block;font-size:11px;color:rgba(255,255,255,.82);margin-top:2px;line-height:1.45}
+.cur-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+.cur-jump{font-size:12px;color:var(--muted);margin-right:2px;font-weight:600}
+.cur-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:600;color:#1f4a3b;text-decoration:none}
+.cur-chip:hover{background:#e9f4ef}
+.cur-legend{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 4px;font-size:12px;color:var(--muted)}
+.cur-legend span{display:inline-flex;align-items:center;gap:6px}
+.lg-dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+.lg-active{background:#10b981}
+.lg-rest{background:#e2e6ea;border:1px dashed #b9c4be}
+.lg-goal{background:#e2f3eb;border:1px solid #a7d9c5}
+.cur-child{margin-top:28px}
+.cur-child-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.cur-avatar{width:44px;height:44px;border-radius:14px;background:#0f766e;color:#fff;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center}
+.cur-child.jemma .cur-avatar{background:#0d9488}
+.cur-child-head h2{font-size:19px;margin:0;line-height:1.3}
+.cur-note{font-size:12px;color:var(--muted);margin:2px 0 0}
+.cur-count{margin-left:auto;text-align:right}
+.cur-count b{font-size:22px;line-height:1}
+.cur-count span{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.cur-weeks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.cur-week{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.cur-week-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.cur-week-tag{font-size:10px;font-weight:800;letter-spacing:.05em;color:#065f46;background:#e2f3eb;border-radius:999px;padding:3px 8px}
+.cur-week-range{font-size:11px;color:var(--muted);font-weight:600}
+.cur-week-head h3{flex-basis:100%;margin:2px 0 0;font-size:14px;line-height:1.4}
+.cur-goal{background:#f4f9f6;border-left:3px solid #10b981;border-radius:0 8px 8px 0;padding:7px 9px;margin-bottom:7px}
+.cur-goal b{display:block;font-size:10px;letter-spacing:.06em;color:#0f766e}
+.cur-goal p{font-size:12.5px;margin:1px 0 0}
+.cur-focus{font-size:11.5px;color:#42544b;background:#f7f9f8;border-radius:8px;padding:6px 8px;margin-bottom:8px;line-height:1.55}
+.cur-actions{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+.cur-act{font-size:11.5px;line-height:1.45;padding-left:10px;position:relative}
+.cur-act::before{content:"";position:absolute;left:0;top:6px;width:5px;height:5px;border-radius:50%;background:#10b981}
+.cur-act b{display:block;font-size:11.5px}
+.cur-act span{color:var(--muted);font-size:11px}
+.cur-days{display:flex;flex-direction:column;gap:7px}
+.cur-day{border:1px solid #e3ebe6;border-radius:10px;padding:8px 9px;background:#fcfefd}
+.cur-day.rest{background:#f3f5f4;border-style:dashed;border-color:#cfd8d3}
+.cur-day-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.cur-date{font-size:11px;font-weight:800;color:#0f766e;background:#e6f4ee;border-radius:6px;padding:1px 6px;white-space:nowrap}
+.cur-day.rest .cur-date{color:#5f6f67;background:#e4e8e6}
+.cur-day-label{font-size:11.5px;font-weight:700;color:#26382f;line-height:1.4}
+.cur-rest-tag{margin-left:auto;font-size:10px;font-weight:700;color:#57665e;background:#e3e8e5;border-radius:999px;padding:1px 7px;white-space:nowrap}
+.cur-tasks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.cur-task{display:flex;gap:6px;align-items:flex-start}
+.cur-task-dot{flex:0 0 auto;width:6px;height:6px;border-radius:50%;margin-top:5px;background:#94a3b8}
+.cur-t-label{font-size:12px;font-weight:600;line-height:1.4}
+.cur-t-sub{font-size:11px;color:var(--muted);line-height:1.45}
+.cur-rest-line{font-size:11.5px;color:#6b7a72;font-weight:600}
+.cur-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.cur-block{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.cur-block h3{font-size:13px;margin:0 0 9px;color:#0f3d2e}
+.cur-habits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cur-habit{border:1px solid #e3ebe6;border-radius:10px;padding:8px;display:flex;gap:7px;align-items:flex-start;background:#fbfdfc}
+.cur-habit-ico{font-size:17px;line-height:1.2}
+.cur-habit b{display:block;font-size:12px}
+.cur-habit span{display:block;font-size:10.5px;color:var(--muted);line-height:1.35}
+.cur-auto{display:inline-block;margin-top:3px;font-size:9.5px;font-weight:700;color:#0f766e;background:#e6f4ee;border-radius:999px;padding:1px 6px}
+.cur-ms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cur-ms-card{border:1px solid #e3ebe6;border-radius:10px;padding:8px 9px;background:#fbfdfc}
+.cur-ms-head{font-size:11px;font-weight:800;color:#0f766e;display:flex;justify-content:space-between;gap:6px}
+.cur-ms-head span{font-weight:600;color:var(--muted)}
+.cur-ms-card ul{margin:5px 0 0;padding-left:15px;display:flex;flex-direction:column;gap:3px}
+.cur-ms-card li{font-size:11px;line-height:1.45;color:#33443c}
+.cur-foot{margin:0 auto;padding:0 22px 40px;max-width:1500px;font-size:11.5px;color:var(--muted);text-align:center;line-height:1.7}
+
+/* ── 二、三：两套独立共创规划（家长 / 小孩） ───────── */
+.theme-parent{--acc:#1f5a8a;--acc-ink:#173f61;--acc-soft:#e8f1f8;--acc-line:#c9dbeb;--acc-2:#b5761f;--acc-2-soft:#fbf1e1;--acc-2-line:#ead3ae}
+.theme-child{--acc:#c9502b;--acc-ink:#8b3418;--acc-soft:#fdeee7;--acc-line:#f3d1c1;--acc-2:#17877a;--acc-2-soft:#e4f4f1;--acc-2-line:#b9ded7}
+.plan-hero{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,.8fr);gap:18px;background:#fff;border:1px solid var(--line);border-top:5px solid var(--acc);border-radius:20px;padding:22px 24px;box-shadow:var(--shadow)}
+.persona-badge{display:inline-flex;align-items:center;font-size:11px;font-weight:800;letter-spacing:.05em;color:var(--acc-ink);background:var(--acc-soft);border-radius:999px;padding:4px 10px}
+.plan-hero h2{margin:8px 0 6px;font-size:23px;line-height:1.35;letter-spacing:-.01em;color:var(--acc-ink)}
+.plan-lead{margin:0;font-size:13px;color:#3e4e46;max-width:820px}
+.co-q{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:11px}
+.co-q-label{font-size:11px;font-weight:800;color:var(--acc);letter-spacing:.03em}
+.co-q span:not(.co-q-label){font-size:11.5px;color:#42534a;background:#f7faf8;border:1px solid var(--line);border-radius:8px;padding:2px 8px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:11.5px;font-weight:600;color:var(--acc-ink);background:var(--acc-soft);border:1px solid var(--acc-line);border-radius:999px;padding:3px 10px}
+.hero-side{display:flex;flex-direction:column;gap:9px;justify-content:center}
+.hero-note{border:1px dashed var(--acc-line);border-radius:12px;padding:10px 12px;background:#fbfdfc}
+.hero-note b{display:block;font-size:11px;color:var(--acc);letter-spacing:.03em}
+.hero-note span{display:block;font-size:12px;color:#42534a;margin-top:2px;line-height:1.55}
+.glance{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:16px 0 18px}
+.glance-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px 13px;box-shadow:0 1px 2px rgba(0,0,0,.03);transition:transform .15s,border-color .15s,box-shadow .15s}
+.glance-card:hover{border-color:var(--acc-line);transform:translateY(-1px);box-shadow:var(--shadow)}
+.g-num{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--acc)}
+.glance-card b{font-size:14px;color:var(--ink)}
+.glance-card em{font-style:normal;font-size:11.5px;color:var(--muted);line-height:1.45;flex:1}
+.glance-card i{font-style:normal;font-size:11px;font-weight:700;color:var(--acc);margin-top:4px}
+.lanes{display:flex;flex-direction:column;gap:16px}
+.lane{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px 20px;box-shadow:var(--shadow);scroll-margin-top:92px}
+.lane-head{display:flex;gap:12px;align-items:flex-start;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--soft)}
+.lane-num{flex:0 0 auto;width:34px;height:34px;border-radius:11px;background:var(--acc);color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.lane-head h3{margin:0;font-size:17px;letter-spacing:-.01em}
+.lane-head p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.callout{border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.62;background:var(--acc-soft);border:1px solid var(--acc-line);color:#2c3d35}
+.callout b{color:var(--acc-ink)}
+.callout-warm{background:var(--acc-2-soft);border-color:var(--acc-2-line);color:#4b3a1e}
+.callout-warm b{color:#7a5015}
+.two-col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.pcard{border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:#fbfdfc}
+.pcard-head{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.pavatar{width:34px;height:34px;border-radius:10px;background:var(--acc-soft);color:var(--acc-ink);font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;border:1px solid var(--acc-line);flex:0 0 auto}
+.pcard-head b{display:block;font-size:14px;line-height:1.35}
+.pcard-head span{display:block;font-size:11px;color:var(--muted);line-height:1.45}
+.tick-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.tick-list li{position:relative;padding-left:18px;font-size:12.5px;line-height:1.58;color:#2f4138}
+.tick-list li::before{content:"";position:absolute;left:0;top:6px;width:9px;height:9px;border-radius:50%;border:2px solid var(--acc);background:#fff}
+.tick-list li b{color:var(--acc-ink)}
+.tl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tl-item{border:1px solid var(--line);border-radius:13px;padding:11px 12px;background:#fbfdfc;position:relative;overflow:hidden}
+.tl-item::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--acc)}
+.tl-time{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--acc-ink);background:var(--acc-soft);border-radius:999px;padding:2px 8px;margin-bottom:5px}
+.tl-item h4{margin:0 0 3px;font-size:13px}
+.tl-item p{margin:0;font-size:11.5px;color:#46574e;line-height:1.55}
+.strip{margin-top:11px;border-radius:12px;padding:10px 13px;font-size:12.5px;line-height:1.62;border:1px dashed var(--acc-line);background:#fbfdfc;color:#33463c}
+.strip b{color:var(--acc-ink)}
+.act-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.act-card{border:1px solid var(--line);border-radius:13px;padding:12px 13px;background:#fbfdfc}
+.act-tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;color:var(--acc-ink);background:var(--acc-soft);border-radius:6px;padding:2px 7px;margin-bottom:6px}
+.act-card h4{margin:0 0 4px;font-size:13.5px}
+.act-card p{margin:0;font-size:12px;line-height:1.58;color:#3c4e45}
+.act-meta{margin-top:7px;padding-top:6px;border-top:1px dashed var(--line);font-size:11px;color:var(--muted)}
+.do-card{border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:#fbfdfc}
+.do-card.alt{background:var(--acc-soft);border-color:var(--acc-line)}
+.do-card h4{margin:0 0 8px;font-size:13.5px;color:var(--acc-ink)}
+.do-card ul{margin:0;padding-left:17px;display:flex;flex-direction:column;gap:6px}
+.do-card li{font-size:12.5px;line-height:1.58;color:#2f4138}
+.ritual-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.ritual{border:1px solid var(--line);border-left:3px solid var(--acc);background:#fbfdfc;border-radius:0 12px 12px 0;padding:10px 12px}
+.ritual b{display:block;font-size:12.5px;color:var(--acc-ink)}
+.ritual span{display:block;font-size:11.5px;color:#46574e;line-height:1.55;margin-top:2px}
+.phrase-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;align-items:center}
+.phrase-label{font-size:11px;font-weight:800;color:var(--acc);letter-spacing:.03em}
+.phrase{border:1px solid var(--acc-line);background:var(--acc-soft);color:var(--acc-ink);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:700}
+.caution-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.caution{border:1px solid var(--line);border-radius:13px;padding:11px 13px;background:#fbfdfc}
+.caution-top{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+.pri{font-size:10px;font-weight:800;border-radius:6px;padding:1px 7px;letter-spacing:.03em;white-space:nowrap}
+.pri-p0{background:#fde8e8;color:#b42318}
+.pri-p1{background:#fdf1dd;color:#9a5b0b}
+.pri-p2{background:#e8f0f8;color:#27567f}
+.theme-child .pri{background:var(--acc-soft);color:var(--acc-ink)}
+.caution b{font-size:13px;color:#24362d}
+.caution p{margin:2px 0 0;font-size:12px;line-height:1.58;color:#46574e}
+.child-step-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.child-step{border:1px solid var(--line);border-radius:13px;padding:11px 12px;background:#fbfdfc;position:relative;overflow:hidden}
+.child-step::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--acc)}
+.step-ico{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:11px;font-weight:800;margin-bottom:5px}
+.child-step h4{margin:0 0 3px;font-size:13px}
+.child-step p{margin:0;font-size:11.5px;color:#46574e;line-height:1.55}
+
+/* ── 响应式 ───────────────────────────────────────── */
+@media (max-width:1180px){
+  .cur-weeks{grid-template-columns:1fr}
+  .cur-meta-grid{grid-template-columns:1fr}
+}
+@media (max-width:1100px){
+  .glance{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tl-grid,.child-step-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .act-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:900px){
+  .plan-hero{grid-template-columns:1fr}
+}
+@media (max-width:760px){
+  .wrap{padding:0 14px}
+  .head-in{padding-top:9px;padding-bottom:9px;gap:8px}
+  .tabs{order:3;width:100%;overflow-x:auto}
+  .tab-btn{flex:1 0 auto;text-align:center;padding:8px 10px}
+  .brand h1{font-size:17px}
+  .print-btn{margin-left:auto}
+  .cur-foot{padding:0 14px 30px}
+  .cur-hero{padding:18px}
+  .cur-hero h2{font-size:19px}
+  .cur-kpis{grid-template-columns:repeat(2,1fr);max-width:none}
+  .cur-habits{grid-template-columns:repeat(2,1fr)}
+  .cur-ms{grid-template-columns:1fr}
+  .glance{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .two-col,.caution-grid,.tl-grid,.act-grid,.ritual-grid,.child-step-grid{grid-template-columns:1fr}
+  .lane{padding:14px}
+  .lane-head h3{font-size:16px}
+  .plan-hero{padding:18px}
+  .plan-hero h2{font-size:20px}
+}
+@media (max-width:420px){
+  .glance{grid-template-columns:1fr}
+  .cur-kpis{grid-template-columns:1fr 1fr}
+}
+
+/* ── 打印：只打印当前激活的版本 ───────────────────── */
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  html{scroll-padding-top:0}
+  body{background:#fff;font-size:11px}
+  .site-head{position:static;background:#fff;border-bottom:1px solid #ccc}
+  .tabs,.print-btn{display:none!important}
+  .tab-panel{display:none!important;padding:6px 0 0!important}
+  .tab-panel.active{display:block!important}
+  .wrap{max-width:none;padding:0}
+  .cur-week,.lane,.cur-block,.plan-hero,.act-card,.tl-item,.caution,.child-step,.ritual,.pcard{box-shadow:none}
+  .cur-weeks{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .cur-day,.act-card,.tl-item,.caution,.child-step,.pcard,.ritual{break-inside:avoid}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body data-tab="current">
+<header class="site-head">
+  <div class="wrap head-in">
+    <div class="brand">
+      <div class="kicker">2026-12-17 → 2027-01-05 · 20 天 · 3 周</div>
+      <h1>圣诞新年三周 · 规划全景图</h1>
+      <p>现有规划原文全景 + 家长 / 小孩两套彼此独立的共创规划</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="规划视图">
+      <button type="button" class="tab-btn active" id="tabbtn-current" data-tab="current" role="tab" aria-selected="true" aria-controls="tab-current">当前规划全景</button>
+      <button type="button" class="tab-btn" id="tabbtn-parent" data-tab="parent" role="tab" aria-selected="false" aria-controls="tab-parent">家长共创版</button>
+      <button type="button" class="tab-btn" id="tabbtn-child" data-tab="child" role="tab" aria-selected="false" aria-controls="tab-child">小孩共创版</button>
+    </nav>
+    <button type="button" class="print-btn" id="print-btn">打印当前版</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ================================================================
+       一、当前规划全景（内容由 tools/build_holiday_panorama.py 从
+       data-seed/twp_*_holiday_v2.json 原样渲染，未改动任何规划内容）
+       ================================================================ -->
+  <section id="tab-current" class="tab-panel theme-current active" role="tabpanel" aria-labelledby="tabbtn-current">
+    <div id="cur-root"><!--CURRENT_PANORAMA--></div>
+  </section>
+
+  <!-- ================================================================
+       二、家长共创版 · 独立规划
+       ================================================================ -->
+  <section id="tab-parent" class="tab-panel theme-parent" role="tabpanel" aria-labelledby="tabbtn-parent">
+    <div class="plan-hero">
+      <div>
+        <span class="persona-badge">家长共创版 · 独立规划</span>
+        <h2>把节奏和边界搭好，把选择权留给孩子</h2>
+        <p class="plan-lead">以家长为对象共创的一套假期学习生活规划：家长负责环境、节奏与资源，孩子负责选择与执行。它回答“家长在这三周里做什么、不做什么”，与小孩版各自独立，也不改动现有三周计划原文。</p>
+        <div class="co-q">
+          <span class="co-q-label">共创三问</span>
+          <span>最想守住什么？</span>
+          <span>最担心什么？</span>
+          <span>愿意放手什么？</span>
+        </div>
+        <div class="chips">
+          <span class="chip">抓底线，不抓每分钟</span>
+          <span class="chip">共看进度，不比较两个孩子</span>
+          <span class="chip">资源支持，不代做</span>
+        </div>
+      </div>
+      <div class="hero-side">
+        <div class="hero-note"><b>适用范围</b><span>Diya（Year 11）与 Jemma（Year 9），2026-12-17 至 2027-01-05，共 20 天、3 周。</span></div>
+        <div class="hero-note"><b>家长的定位</b><span>环境搭建者、资源联络人、展示听众；不做第二老师，不做监工。</span></div>
+      </div>
+    </div>
+
+    <nav class="glance" aria-label="家长共创版五大板块">
+      <button type="button" class="glance-card jump" data-target="p-goals"><span class="g-num">01</span><b>学习目标</b><em>一份可见成果、一个可复用方法、一条开学行动</em><i>查看板块</i></button>
+      <button type="button" class="glance-card jump" data-target="p-routine"><span class="g-num">02</span><b>日常作息</b><em>固定锚点 + 弹性区间，全家只守几条底线</em><i>查看板块</i></button>
+      <button type="button" class="glance-card jump" data-target="p-activities"><span class="g-num">03</span><b>活动安排</b><em>运动、展示、节日、共读、兴趣与成果整理</em><i>查看板块</i></button>
+      <button type="button" class="glance-card jump" data-target="p-collab"><span class="g-num">04</span><b>亲子协作</b><em>家长做什么 / 不做什么，三个固定仪式</em><i>查看板块</i></button>
+      <button type="button" class="glance-card jump" data-target="p-cautions"><span class="g-num">05</span><b>注意事项</b><em>截止、睡眠屏幕、休息日与不比较的底线</em><i>查看板块</i></button>
+    </nav>
+
+    <div class="lanes">
+      <!-- 01 学习目标 -->
+      <section class="lane" id="p-goals">
+        <header class="lane-head"><span class="lane-num">01</span><div><h3>学习目标</h3><p>家长看什么：不是“做了多少”，而是假期结束能带走什么。</p></div></header>
+        <div class="callout"><b>家庭总目标</b>　假期结束时，每个孩子带走三样东西：<b>一份看得见的成果</b>（Diya 的 Art 提交包、Jemma 的兴趣作品展示）、<b>一个能复用的方法</b>（解释题四步法、PETAL / PEEZL、错题三分类）、<b>一条开学就能做的行动</b>（1 页假期回看里的 3 个行动或 1 个目标）。</div>
+        <div class="two-col">
+          <article class="pcard">
+            <div class="pcard-head"><span class="pavatar">D</span><div><b>Diya · Year 11</b><span>43 项任务 · 15 个学习日 · 每日 1 个 60–90 分钟深度块</span></div></div>
+            <ul class="tick-list">
+              <li><b>Art（硬节点 1/6）</b>：sketchbook 证据补齐、creative statement 定稿、submission checklist 全绿。</li>
+              <li><b>Physics</b>：解释题稳定用“关键词→起因→过程→结果”四步法；Week 3 完成 30 分钟限时解释练习并录音回听。</li>
+              <li><b>English</b>：完成 3 段 PETAL 与 1 段 PEEZL，最后用 30 分钟限时真题练 Q2 / Q4。</li>
+              <li><b>Chemistry 与错题</b>：写下 3 个「我知道…但不理解为什么…」待问点；Error Book 重做并按粗心 / 概念 / 时间三分类。</li>
+              <li><b>收口</b>：1 套 45 分钟综合限时卷 + 三分类归因 + 1 页假期回看。</li>
+            </ul>
+          </article>
+          <article class="pcard">
+            <div class="pcard-head"><span class="pavatar">J</span><div><b>Jemma · Year 9</b><span>38 项任务 · 15 个学习日 · 每日 30–60 分钟</span></div></div>
+            <ul class="tick-list">
+              <li><b>IMC</b>：前 15 题分 3 组热身（不刷量），Week 3 完成 1 套 60 分钟限时并做错题三分类。</li>
+              <li><b>兴趣项目</b>：从 Python / Tinkercad / Scratch 自选方向，做到能向家人展示并写下 2 行复盘。</li>
+              <li><b>Piano G8</b>：共 4 次结构化练习，音阶、练习曲、乐曲各 5–10 分钟。</li>
+              <li><b>保持手感</b>：Sparx、阅读、NRICH / UKMT 趣题与各科 5 分钟微任务；不补弱科、不额外加题。</li>
+              <li><b>收口</b>：写下学期 1 个想试的兴趣目标 + 3 句假期回看。</li>
+            </ul>
+          </article>
+        </div>
+        <div class="strip"><b>里程碑标尺（两个孩子一致）</b>　本周任务 100% 完成，且本周习惯达标率 ≥ 80%（已到学习日 × 4 项习惯）。达成与否只看自己的周，不与另一个孩子比较。</div>
+      </section>
+
+      <!-- 02 日常作息 -->
+      <section class="lane" id="p-routine">
+        <header class="lane-head"><span class="lane-num">02</span><div><h3>日常作息</h3><p>不排满每一小时：固定几个全家锚点，其他时间交给孩子自己安排。</p></div></header>
+        <div class="tl-grid">
+          <div class="tl-item"><span class="tl-time">早晨</span><h4>起床与早餐</h4><p>起床时间浮动不超过 1 小时；睡眠底线：Diya 8h+、Jemma 9h+。不催起床，不临时加早读。</p></div>
+          <div class="tl-item"><span class="tl-time">开始前 2 分钟</span><h4>孩子选题</h4><p>孩子看今日任务，先挑 1 条最想先做的；家长只问两句：先做哪条？需要我准备什么？</p></div>
+          <div class="tl-item"><span class="tl-time">上午</span><h4>安静学习块</h4><p>Diya 60–90 分钟深度块；Jemma 30–60 分钟。手机放客厅充电位；家长不推门、不递水果、不问进度。</p></div>
+          <div class="tl-item"><span class="tl-time">午后</span><h4>户外 1 小时</h4><p>对应运动习惯。散步、骑行、球类均可；家长每周至少 3 次陪同，其余由孩子自主安排。</p></div>
+          <div class="tl-item"><span class="tl-time">下午</span><h4>兴趣与保温</h4><p>Jemma：兴趣项目 / 钢琴 / 阅读；Diya：Art、错题、Maths 保温。按当天任务走，不另加项目。</p></div>
+          <div class="tl-item"><span class="tl-time">晚间</span><h4>2 分钟收尾</h4><p>孩子自己勾任务、打卡；周六或周日写周末回顾。家长只看结果，不替孩子点。</p></div>
+          <div class="tl-item"><span class="tl-time">21:30</span><h4>屏幕归位</h4><p>娱乐屏幕在完成户外 1 小时后；睡前 1 小时无屏；设备统一在客厅充电。</p></div>
+          <div class="tl-item"><span class="tl-time">家长自己</span><h4>两个检查点</h4><p>只在开始前 2 分钟和晚上 2 分钟出现；其余时间不巡查、不追问，保留自己的休息。</p></div>
+        </div>
+        <div class="strip"><b>休息日（5 天）</b>　12/20、12/25、12/26、12/30、1/1 —— 全家不排学习任务、不打卡、不断签；孩子想学才学。</div>
+        <div class="strip"><b>低负荷与收口</b>　Week 2（12/24–12/30）只保留迷你块：Diya ≤30 分钟，Jemma 10 分钟；12/25、12/26 完全休息。12/31 与 1/5 是 Diya 的收口日：Art 终检、假期回看定稿。</div>
+      </section>
+
+      <!-- 03 活动安排 -->
+      <section class="lane" id="p-activities">
+        <header class="lane-head"><span class="lane-num">03</span><div><h3>活动安排</h3><p>学习之外，假期还要有运动、节日、展示和一家人在一起的时间。</p></div></header>
+        <div class="act-grid">
+          <article class="act-card"><span class="act-tag">每日</span><h4>户外运动 1 小时</h4><p>散步、骑行、球类；家长每周至少 3 次陪同，其余由孩子自主安排。</p><div class="act-meta">对应习惯：运动</div></article>
+          <article class="act-card"><span class="act-tag">每周</span><h4>家庭展示时间</h4><p>Jemma 把 NRICH / UKMT 趣题讲给家人听（12/24、12/28），1/3 展示兴趣项目；Diya 12/21、1/3 录音回听 Physics 解释题。家长只做听众，提问不超过 2 个。</p><div class="act-meta">对应任务：讲题 / 录音回听 / 兴趣展示</div></article>
+          <article class="act-card"><span class="act-tag">节日</span><h4>圣诞与新年</h4><p>12/25 圣诞、12/26 Boxing Day 完全休息；12/30 休息日可半天外出；1/1 新年写一张不关于学习的愿望卡。</p><div class="act-meta">不打卡、不补进度</div></article>
+          <article class="act-card"><span class="act-tag">阅读</span><h4>亲子共读可选</h4><p>Jemma 共 5 次阅读，每次 10 页 + 2 行笔记（12/18、12/22、12/27、1/3、1/4）；家人可共读同一本书，也可各读各的。</p><div class="act-meta">对应任务：阅读</div></article>
+          <article class="act-card"><span class="act-tag">兴趣</span><h4>Jemma 的兴趣项目</h4><p>Python / Tinkercad / Scratch 自选；每次 15 分钟，12/29 加长到 20 分钟推进到可展示阶段，1/3 向家人展示。</p><div class="act-meta">方向由孩子自选</div></article>
+          <article class="act-card"><span class="act-tag">收口</span><h4>成果整理日</h4><p>1/5 晚 15 分钟：Diya 打包 Art 提交材料并完成 checklist 终检；Jemma 整理返校书包与资料。</p><div class="act-meta">开学前最后一个学习日</div></article>
+        </div>
+        <div class="strip callout-warm"><b>可选（不计入任务，也不补进度）</b>　一次博物馆、社区、志愿或户外半日外出，由孩子选目的地；若成行，当天任务顺延，不补做。</div>
+      </section>
+
+      <!-- 04 亲子协作 -->
+      <section class="lane" id="p-collab">
+        <header class="lane-head"><span class="lane-num">04</span><div><h3>亲子协作</h3><p>把“监督”换成“协作”：家长给出环境、资源与倾听，孩子保留选择权。</p></div></header>
+        <div class="two-col">
+          <div class="do-card">
+            <h4>家长做</h4>
+            <ul>
+              <li><b>搭环境</b>：固定安静学习区、打印 Art checklist、准备错题本与材料；把 21:30 屏幕归位变成全家规则。</li>
+              <li><b>做听众</b>：听 Jemma 讲题、看兴趣展示；听 Diya 的 1 分钟 Physics 录音，只问“你觉得自己讲清楚了吗？”</li>
+              <li><b>做联络</b>：Diya 的 3 个 Chemistry 待问点整理好后，协助转给老师；1/5 前确认 Art 提交材料与方式。</li>
+              <li><b>给选择</b>：每天让孩子先选 1 条任务开始；兴趣项目方向由 Jemma 自选；休息日“想学才学”。</li>
+              <li><b>做示范</b>：孩子学习块时，家长也在同一时段看书或工作，不刷手机。</li>
+            </ul>
+          </div>
+          <div class="do-card alt">
+            <h4>家长不做</h4>
+            <ul>
+              <li><b>不代做</b>：不代勾任务、不代写周末回顾、不代画 Art sketchbook。</li>
+              <li><b>不逐题检查</b>：只每周共看一次进度，不在学习块中途进入房间。</li>
+              <li><b>不加量</b>：现有计划外不加题、不加课；完成不加“再做一套”。</li>
+              <li><b>不比较</b>：不拿 Diya 与 Jemma 的任务量、完成率、时长做对比。</li>
+              <li><b>不追责</b>：未完成只做原因归类（累了 / 不会 / 被分心），一起只调一个小步骤。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="ritual-grid">
+          <div class="ritual"><b>每日 2 分钟 · 开始对话</b><span>开始前问“今天先做哪条？需要我准备什么？”结束后问“哪一步最难？”只问过程，不评价分数。</span></div>
+          <div class="ritual"><b>周末 · 孩子写回顾</b><span>周六或周日任选一天，孩子自己写“一个亮点 + 一个调整”；家长可以读，不当面点评。</span></div>
+          <div class="ritual"><b>里程碑日 · 15 分钟周共看</b><span>12/23、12/30、1/5。孩子先说本周完成与卡点，家长只补充资源与下周一个调整。</span></div>
+        </div>
+        <div class="strip"><b>冲突暂停词</b>　当一方声音变大，先说“我们先停 10 分钟”，之后再谈。<br><b>跨孩子公平</b>　两个孩子任务量与时长本就不同（Diya 43 项 / 深度块 60–90 分钟；Jemma 38 项 / 30–60 分钟），公共活动时间保持相同。</div>
+      </section>
+
+      <!-- 05 注意事项 -->
+      <section class="lane" id="p-cautions">
+        <header class="lane-head"><span class="lane-num">05</span><div><h3>注意事项</h3><p>几条底线先守住，其余的可以灵活；底线之上，允许孩子自己试错。</p></div></header>
+        <div class="caution-grid">
+          <div class="caution"><div class="caution-top"><span class="pri pri-p0">P0</span><b>Art 1/6 硬截止</b></div><p>1/4 前 checklist 全绿；1/5 只打包、不修改作品；1/5 晚确认提交材料与方式。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri pri-p0">P0</span><b>睡眠与屏幕优先于任务</b></div><p>睡眠不足先减任务；学习块手机不进房间；21:30 屏幕归位不因任务未完成而取消。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri pri-p0">P0</span><b>休息日不打卡、不补进度</b></div><p>12/20、12/25、12/26、12/30、1/1 不排任务；不用“补昨天”的方式加量。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri pri-p1">P1</span><b>里程碑未达成只问卡点</b></div><p>问“哪一条卡住了、需要什么支持”，不追问“为什么没做完”；孩子页面不显示负面字样，家长也不要用语言补上。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri pri-p1">P1</span><b>不在孩子面前比较</b></div><p>Diya 与 Jemma 的计划彼此独立，完成率只与自己的上周比。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri pri-p2">P2</span><b>数据与网络</b></div><p>勾选或打卡失败会回滚并提示，重试一次即可；不反复刷新，不责怪孩子。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri pri-p2">P2</span><b>情绪与身体信号</b></div><p>持续抵触、情绪低落或生病时，暂停任务 1–2 天，只保留睡眠与运动；返校前再轻量收口。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri pri-p2">P2</span><b>家长也要休息</b></div><p>不把假期变成全程陪读；每天只出现两个 2 分钟检查点，其余时间做自己的事。</p></div>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================================================================
+       三、小孩共创版 · 独立规划
+       ================================================================ -->
+  <section id="tab-child" class="tab-panel theme-child" role="tabpanel" aria-labelledby="tabbtn-child">
+    <div class="plan-hero">
+      <div>
+        <span class="persona-badge">小孩共创版 · 独立规划</span>
+        <h2>我的假期，我来选、我来做、我来讲</h2>
+        <p class="plan-lead">以孩子为对象共创的一套假期学习生活规划：每天自己选一条开始、完成一个学习块、给自己打卡，周末写两句回顾。它从“我怎么过好这三周”出发，与家长版各自独立，也不改动现有三周计划原文。</p>
+        <div class="co-q">
+          <span class="co-q-label">共创三问</span>
+          <span>最想做到什么？</span>
+          <span>最怕什么？</span>
+          <span>需要家人怎么帮？</span>
+        </div>
+        <div class="chips">
+          <span class="chip">我先选一条开始</span>
+          <span class="chip">每天只做一个学习块</span>
+          <span class="chip">休息日理直气壮休息</span>
+        </div>
+      </div>
+      <div class="hero-side">
+        <div class="hero-note"><b>我的范围</b><span>Diya（Year 11）与 Jemma（Year 9）各自的目标 + 共用的假期节奏；12/17–1/5，20 天，其中 5 天休息。</span></div>
+        <div class="hero-note"><b>我的角色</b><span>选择者、执行者、讲述者；家人是听众和资源，不是替我做决定的人。</span></div>
+      </div>
+    </div>
+
+    <nav class="glance" aria-label="小孩共创版五大板块">
+      <button type="button" class="glance-card jump" data-target="c-goals"><span class="g-num">01</span><b>学习目标</b><em>我想带走的成果：Art 提交包、能讲清楚的解释题、兴趣作品</em><i>查看板块</i></button>
+      <button type="button" class="glance-card jump" data-target="c-routine"><span class="g-num">02</span><b>日常作息</b><em>我的一个学习日：选起点、学习块、户外、收尾</em><i>查看板块</i></button>
+      <button type="button" class="glance-card jump" data-target="c-activities"><span class="g-num">03</span><b>活动安排</b><em>兴趣、钢琴、讲题、阅读、节日与展示</em><i>查看板块</i></button>
+      <button type="button" class="glance-card jump" data-target="c-collab"><span class="g-num">04</span><b>亲子协作</b><em>我需要家人怎么帮，我会怎么邀请他们</em><i>查看板块</i></button>
+      <button type="button" class="glance-card jump" data-target="c-cautions"><span class="g-num">05</span><b>注意事项</b><em>休息、睡眠、屏幕，以及“没完成也没关系”</em><i>查看板块</i></button>
+    </nav>
+
+    <div class="lanes">
+      <!-- 01 学习目标 -->
+      <section class="lane" id="c-goals">
+        <header class="lane-head"><span class="lane-num">01</span><div><h3>学习目标</h3><p>不是“别人要我学什么”，而是“我想带走什么”。</p></div></header>
+        <div class="callout"><b>我的完成公式</b>　勾掉今日任务 + 4 个习惯打卡（睡眠 / 运动 / 屏幕 / 学习块）+ 周末写两句回顾。学习块在当天任务完成时自动打勾，不用重复点。里程碑 = 本周任务全部完成 + 本周习惯达标率 ≥ 80%。</div>
+        <div class="two-col">
+          <article class="pcard">
+            <div class="pcard-head"><span class="pavatar">D</span><div><b>Diya 想带走的 5 个成果</b><span>Year 11 · 43 项任务 · 每天最多 1 个 60–90 分钟深度块</span></div></div>
+            <ul class="tick-list">
+              <li><b>Art</b>：1/6 把作品包整整齐齐交出去——sketchbook 证据补齐、creative statement 定稿、checklist 全绿。</li>
+              <li><b>Physics</b>：看到解释题能说出“关键词→起因→过程→结果”，并录 1 分钟回听，检查自己有没有讲清楚。</li>
+              <li><b>English</b>：写出 3 段 PETAL + 1 段 PEEZL；遇到关键引文会 Zoom into word。</li>
+              <li><b>Chemistry</b>：写下 3 个「我知道…但不理解为什么…」，整理好问老师。</li>
+              <li><b>回看</b>：1/5 写 1 页「学到什么 + 开学 3 个行动」。</li>
+            </ul>
+          </article>
+          <article class="pcard">
+            <div class="pcard-head"><span class="pavatar">J</span><div><b>Jemma 想带走的 5 个成果</b><span>Year 9 · 38 项任务 · 每天 30–60 分钟</span></div></div>
+            <ul class="tick-list">
+              <li><b>IMC</b>：前 15 题分 3 组热身，12/31 完整限时 1 套（60 分钟），错题只分 3 堆。</li>
+              <li><b>兴趣项目</b>：从 Python / Tinkercad / Scratch 选一个方向，做到 1/3 能向家人展示。</li>
+              <li><b>Piano G8</b>：练 4 次，每次 20 分钟（音阶 5 分钟 + 练习曲 10 分钟 + 乐曲 5 分钟）。</li>
+              <li><b>阅读与微任务</b>：每次读 10 页 + 2 行笔记；每周微任务各 5 分钟，保持手感就好。</li>
+              <li><b>目标</b>：1/4 写下 1 条下学期想试的目标——我想在 [科目 / 兴趣] 做到 [目标]，因为 [原因]。</li>
+            </ul>
+          </article>
+        </div>
+        <div class="strip"><b>我的选择权</b>　每天从当天任务里先挑 1 条最想先做的；兴趣方向自己选；休息日想学才学，不想学就休息。</div>
+      </section>
+
+      <!-- 02 日常作息 -->
+      <section class="lane" id="c-routine">
+        <header class="lane-head"><span class="lane-num">02</span><div><h3>日常作息</h3><p>一个学习日怎么过：有固定的顺序，也有可以自己调的空间。</p></div></header>
+        <div class="child-step-grid">
+          <div class="child-step"><span class="step-ico">1</span><h4>起床 + 早餐</h4><p>不赖床超过 1 小时；吃好早餐。Diya 睡够 8h+，Jemma 9h+。</p></div>
+          <div class="child-step"><span class="step-ico">2</span><h4>选起点（2 分钟）</h4><p>看一眼今日任务，挑 1 条最想先做的，告诉家人今天怎么安排。</p></div>
+          <div class="child-step"><span class="step-ico">3</span><h4>学习块</h4><p>Diya 60–90 分钟内，Jemma 30–60 分钟内；手机放客厅，开计时器；只做今天任务里的，做完就收。</p></div>
+          <div class="child-step"><span class="step-ico">4</span><h4>户外 1 小时</h4><p>出门动一动——散步、骑车、打球都可以。</p></div>
+          <div class="child-step"><span class="step-ico">5</span><h4>午餐 + 自由时间</h4><p>好好吃饭，做点自己喜欢的事。</p></div>
+          <div class="child-step"><span class="step-ico">6</span><h4>下午块</h4><p>按当天任务做兴趣项目 / 钢琴 / 阅读 / 错题，不用额外加量。</p></div>
+          <div class="child-step"><span class="step-ico">7</span><h4>晚上 2 分钟</h4><p>勾任务 + 习惯打卡；学习块完成任务后自动打勾。</p></div>
+          <div class="child-step"><span class="step-ico">8</span><h4>睡前</h4><p>21:30 屏幕归位；周六或周日写两句回顾（一个亮点 + 一个调整）。</p></div>
+        </div>
+        <div class="ritual-grid">
+          <div class="ritual"><b>正常日</b><span>按当天任务走；每天最多 1 个学习块；户外 1 小时。</span></div>
+          <div class="ritual"><b>迷你日（Week 2 · 12/24–12/30）</b><span>Diya ≤30 分钟迷你块；Jemma 10 分钟小任务；只在想学的时候选 1 条。</span></div>
+          <div class="ritual"><b>休息日（5 天）</b><span>12/20、12/25、12/26、12/30、1/1 —— 不打卡、不断签、不用补进度。</span></div>
+        </div>
+        <div class="strip"><b>不想开始时</b>　只做 5 分钟——打开本子、读一遍题、写下标题；5 分钟后可以停，但通常会继续。<br><b>卡住超过 10 分钟</b>　圈出关键词；写一句「我知道…但不理解为什么…」；或者讲给家人听一遍。</div>
+      </section>
+
+      <!-- 03 活动安排 -->
+      <section class="lane" id="c-activities">
+        <header class="lane-head"><span class="lane-num">03</span><div><h3>活动安排</h3><p>假期不只有任务：兴趣、音乐、讲题、阅读、运动和节日都算数。</p></div></header>
+        <div class="act-grid">
+          <article class="act-card"><span class="act-tag">兴趣</span><h4>Jemma 的兴趣项目</h4><p>每次 15 分钟，12/29 加长到 20 分钟推进到可展示，1/3 向家人展示 + 2 行复盘“我喜欢哪一步”。</p><div class="act-meta">方向自选：Python / Tinkercad / Scratch</div></article>
+          <article class="act-card"><span class="act-tag">讲题 / 录音</span><h4>讲给家人听</h4><p>Jemma 把 NRICH / UKMT 趣题讲给家人听（12/24、12/28）；Diya 把 Physics 解释题录音回听 1 分钟（12/21、1/3）。</p><div class="act-meta">讲不清也没关系，先开口</div></article>
+          <article class="act-card"><span class="act-tag">音乐</span><h4>Piano G8（Jemma）</h4><p>音阶 5 分钟 + 练习曲 10 分钟 + 乐曲 5 分钟；共 4 次（12/21、12/28、12/31、1/3）。</p><div class="act-meta">每次 20 分钟</div></article>
+          <article class="act-card"><span class="act-tag">阅读</span><h4>读 10 页 + 2 行笔记</h4><p>Jemma 共 5 次（12/18、12/22、12/27、1/3、1/4）；可以挑喜欢的书，也可以和家人共读。</p><div class="act-meta">不规定必须读哪本</div></article>
+          <article class="act-card"><span class="act-tag">每日</span><h4>户外 1 小时</h4><p>散步、骑车、球类；拉上家人一起更好，每周至少 3 次。</p><div class="act-meta">对应习惯：运动</div></article>
+          <article class="act-card"><span class="act-tag">节日 / 展示</span><h4>节日与收口</h4><p>12/25 圣诞、12/26 Boxing Day、1/1 新年完全休息；1/1 写一个不关于学习的愿望；1/3 兴趣展示；1/5 打包 Art 材料 / 整理返校书包。</p><div class="act-meta">休息日不学习也完全没问题</div></article>
+        </div>
+        <div class="strip callout-warm"><b>自由选择（不计入任务）</b>　一次想去的地方或想做的事，和家人商量后安排在半日外出；成行当天任务顺延，不补做。</div>
+      </section>
+
+      <!-- 04 亲子协作 -->
+      <section class="lane" id="c-collab">
+        <header class="lane-head"><span class="lane-num">04</span><div><h3>亲子协作</h3><p>家人不是监工：把我的需要说清楚，也让他们知道怎么帮才有用。</p></div></header>
+        <div class="two-col">
+          <div class="do-card">
+            <h4>我需要家人……</h4>
+            <ul>
+              <li>学习块期间不打断、不推门；手机放客厅时别来聊天。</li>
+              <li>帮我准备材料、打印 Art checklist、找老师或查资料。</li>
+              <li>当我的听众：听我讲趣题、看我的兴趣展示、听 1 分钟 Physics 录音。</li>
+              <li>我卡住时先问我“你想先试哪种方法？”，不要直接给答案。</li>
+              <li>不拿我和 Diya / Jemma 比较；我有自己的计划。</li>
+            </ul>
+          </div>
+          <div class="do-card alt">
+            <h4>我也会为家人……</h4>
+            <ul>
+              <li>每天用 2 分钟告诉家人今天的计划，让他们知道我什么时候需要安静。</li>
+              <li>周末回顾后分享 1 个亮点；12/23、12/30、1/5 的周共看我第一个发言。</li>
+              <li>展示日（1/3）主动邀请家人；1/5 把回看页读给家人听。</li>
+              <li>需要帮忙时把话说清楚：我卡在哪、已经试过什么、需要提示还是材料。</li>
+              <li>每天至少有一次全家一起的户外或吃饭时间，不把“忙”当借口。</li>
+            </ul>
+          </div>
+        </div>
+        <div class="ritual-grid">
+          <div class="ritual"><b>每日 · 开始前 2 分钟</b><span>告诉家人今天先做哪条、需要什么安静或材料。</span></div>
+          <div class="ritual"><b>周末 · 我的回顾</b><span>我自己写两行：一个亮点 + 一个调整；写完可以分享，也可以先留给自己。</span></div>
+          <div class="ritual"><b>里程碑日 · 周共看</b><span>12/23、12/30、1/5，每次 15 分钟；我先说完成与卡点，家人补充资源。</span></div>
+        </div>
+        <div class="phrase-row">
+          <span class="phrase-label">求助口令</span>
+          <span class="phrase">给我 10 分钟自己再试</span>
+          <span class="phrase">我需要提示，不要答案</span>
+          <span class="phrase">我现在需要休息</span>
+        </div>
+        <div class="strip"><b>我们的三个约定</b>　周末 15 分钟周共看，我先说；没完成先归因（累了 / 不会 / 分心），一起只调一个小步骤；当一方声音变大，先用暂停词“我们先停 10 分钟”。</div>
+      </section>
+
+      <!-- 05 注意事项 -->
+      <section class="lane" id="c-cautions">
+        <header class="lane-head"><span class="lane-num">05</span><div><h3>注意事项</h3><p>记住这几件事，假期就不会变成“补作业”，而是“我自己的节奏”。</p></div></header>
+        <div class="caution-grid">
+          <div class="caution"><div class="caution-top"><span class="pri">优先</span><b>休息日不打卡</b></div><p>12/20、12/25、12/26、12/30、1/1 不打卡、不断签、不用补进度；想学才学。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri">优先</span><b>每天只做 1 个学习块</b></div><p>Diya 60–90 分钟内，Jemma 30–60 分钟内；完成就停，不加量。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri">优先</span><b>手机不进学习块</b></div><p>手机放客厅；21:30 屏幕归位；不熬夜。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri">优先</span><b>Art 1/6 截止</b></div><p>1/4 前 checklist 全绿；1/5 只打包、不改作品。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri">记住</span><b>没完成不等于失败</b></div><p>看看是粗心、没懂还是没时间；第二天只改一件事。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri">记住</span><b>身体和心情先于任务</b></div><p>不舒服或心情差，先休息并告诉家人；任务可以顺延。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri">记住</span><b>勾选失败只重试一次</b></div><p>页面会提示并恢复到刚才的状态；重试一次就好，不用一直点。</p></div>
+          <div class="caution"><div class="caution-top"><span class="pri">记住</span><b>只和昨天的自己比</b></div><p>我的计划是我自己的；不和兄弟姐妹比进度，不拿别人的节奏惩罚自己。</p></div>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+<p class="cur-foot">当前规划原文取自 data-seed/twp_diya_holiday_v2.json 与 data-seed/twp_jemma_holiday_v2.json，未修改任何内容；家长共创版与小孩共创版是两个彼此独立的规划方案。</p>
+
+<script>
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('.tab-panel'));
+  var names = tabs.map(function (t) { return t.getAttribute('data-tab'); });
+
+  function switchTab(name, updateHash) {
+    if (names.indexOf(name) < 0) name = 'current';
+    tabs.forEach(function (t) {
+      var on = t.getAttribute('data-tab') === name;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    panels.forEach(function (p) {
+      p.classList.toggle('active', p.id === 'tab-' + name);
+    });
+    document.body.setAttribute('data-tab', name);
+    if (updateHash !== false) {
+      try { history.replaceState(null, '', '#' + name); } catch (e) {}
+    }
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      switchTab(t.getAttribute('data-tab'));
+      try { if (window.scrollY > 0) window.scrollTo(0, 0); } catch (e) {}
+    });
+  });
+
+  Array.prototype.slice.call(document.querySelectorAll('.jump')).forEach(function (b) {
+    b.addEventListener('click', function () {
+      var id = b.getAttribute('data-target');
+      var el = id && document.getElementById(id);
+      if (!el) return;
+      if (typeof el.scrollIntoView === 'function') {
+        try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+        catch (e) { el.scrollIntoView(); }
+      }
+    });
+  });
+
+  var printBtn = document.getElementById('print-btn');
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+
+  var initial = String(location.hash || '').replace('#', '');
+  try {
+    var q = new URLSearchParams(location.search).get('tab');
+    if (q) initial = q;
+  } catch (e) {}
+  switchTab(names.indexOf(initial) >= 0 ? initial : 'current', false);
+  window.switchTab = switchTab;
+})();
+</script>
+</body>
+</html>

@@ -24,6 +24,7 @@ button{font-family:inherit}
 .h-nav-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:9px 12px;font-size:13px;color:var(--text2);cursor:pointer}
 .h-nav-item:hover{background:var(--surface2);color:var(--text)}
 .h-nav-item.active{background:var(--surface2);color:var(--text);font-weight:600}
+.h-nav a.h-nav-item{text-decoration:none}
 .h-sidebar-bottom{margin-top:auto;padding:12px 16px 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
 .h-sidebar-bottom a,.h-sidebar-bottom button{display:block;font-size:12px;color:var(--text2);padding:5px 4px;text-decoration:none;background:none;border:none;text-align:left;cursor:pointer}
 .h-sidebar-bottom a:hover,.h-sidebar-bottom button:hover{color:var(--accent)}

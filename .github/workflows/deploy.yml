@@ -50,6 +50,8 @@ jobs:
           JSDOM_PATH="$PWD/node_modules/jsdom" node tools/smoke_test.cjs
           JSDOM_PATH="$PWD/node_modules/jsdom" node tests/test_reloc_frontend.cjs
           JSDOM_PATH="$PWD/node_modules/jsdom" node tests/test_holiday_pages.cjs
+          python tools/build_holiday_panorama.py --check
+          JSDOM_PATH="$PWD/node_modules/jsdom" node tests/test_holiday_panorama.cjs
 
       # 注：需要完整测试输出时，手动跑 "Test only (debug harness)" 工作流（会推送日志到 ci-testlog 分支）
 
