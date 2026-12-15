@@ -1,0 +1,154 @@
+{
+  "child": "jemma",
+  "version": 2,
+  "updatedAt": "2026-12-15T20:00:00+00:00",
+  "holiday": {
+    "label": "Holiday mode · 17 Dec – 5 Jan",
+    "start": "2026-12-17",
+    "end": "2027-01-05",
+    "days": 20,
+    "restDays": ["2026-12-20", "2026-12-25", "2026-12-26", "2026-12-30", "2027-01-01"],
+    "note": "每天最多 1 个 30–60 分钟块；先探索、再轻松练 IMC；休息日不打卡。"
+  },
+  "habits": ["sleep", "exercise", "screen", "study"],
+  "habitLabels": {
+    "sleep": {"icon": "😴", "name": "睡眠", "standard": "9h+ 达标"},
+    "exercise": {"icon": "🏃", "name": "运动", "standard": "1h 户外"},
+    "screen": {"icon": "📱", "name": "屏幕", "standard": "学习块无手机"},
+    "study": {"icon": "📖", "name": "学习块", "standard": "完成今日任务", "auto": true}
+  },
+  "milestones": [
+    {"week": 1, "date": "2026-12-23", "items": [
+      "IMC 前 15 题完成 3 组（各 5 题）",
+      "兴趣项目方向确定并启动",
+      "4 个微任务完成 2 个"
+    ]},
+    {"week": 2, "date": "2026-12-30", "items": [
+      "NRICH/UKMT 趣题 3 道",
+      "兴趣项目持续推进",
+      "Piano G8 练习 2 次"
+    ]},
+    {"week": 3, "date": "2027-01-05", "items": [
+      "IMC 限时 1 套（60min）+ 错题 3 分类",
+      "兴趣项目展示/分享",
+      "写 1 条下学期目标"
+    ]}
+  ],
+  "nextCycleEnd": "2027-01-05",
+  "weeks": [
+    {
+      "id": "hol-jw1-warmup",
+      "label": "Holiday Week 1 · 轻量热身",
+      "start": "2026-12-17",
+      "end": "2026-12-23",
+      "goal": "IMC 手感热身，兴趣项目启动。不刷题量、不补弱科。",
+      "focus": "<b>12/20</b> 休息日 · 每天最多 30-45 分钟 · 优先兴趣和好奇心。",
+      "actions": [
+        {"id": "hol-jw1-a1", "label": "IMC 前 15 题分 3 组热身", "sub": "每组 5 题，约 15-20 分钟；看思路不刷量"},
+        {"id": "hol-jw1-a2", "label": "兴趣项目启动", "sub": "Python/Tinkercad/Scratch 15 min/天，自选方向"},
+        {"id": "hol-jw1-a3", "label": "December focus 微任务 ×2", "sub": "Computing 复盘 + Spanish 词汇，各 5 分钟"}
+      ]
+    },
+    {
+      "id": "hol-jw2-low",
+      "label": "Holiday Week 2 · 家庭低负荷",
+      "start": "2026-12-24",
+      "end": "2026-12-30",
+      "goal": "圣诞节只保留 10 分钟小任务。兴趣和休息优先。",
+      "focus": "<b>12/25、12/26、12/30</b> 完全休息 · 不做也完全没问题。",
+      "actions": [
+        {"id": "hol-jw2-a1", "label": "NRICH/UKMT 趣题 1 道 + 讲给家人听", "sub": "10 分钟；讲不清也没关系"},
+        {"id": "hol-jw2-a2", "label": "兴趣项目继续", "sub": "15 分钟自由探索"},
+        {"id": "hol-jw2-a3", "label": "December focus 微任务 ×2", "sub": "Physics 实验方法 + Geography 关键词，各 5 分钟"}
+      ]
+    },
+    {
+      "id": "hol-jw3-return",
+      "label": "Holiday Week 3 · 返校前校准",
+      "start": "2026-12-31",
+      "end": "2027-01-05",
+      "goal": "IMC 限时 1 套 + 兴趣作品展示 + 学期目标。",
+      "focus": "<b>1/1</b> 新年休息 · 1/5 只做收口回看。",
+      "actions": [
+        {"id": "hol-jw3-a1", "label": "IMC 限时 1 套（60 分钟）+ 错题 3 分类", "sub": "粗心/没懂/没时间，只分 3 堆"},
+        {"id": "hol-jw3-a2", "label": "兴趣项目展示", "sub": "截图 + 2 行复盘：我喜欢哪一步"},
+        {"id": "hol-jw3-a3", "label": "写下学期 1 个想试的兴趣目标", "sub": "1 句话即可"}
+      ]
+    }
+  ],
+  "days": [
+    {"date": "2026-12-17", "label": "Day 1 · 启动", "items": [
+      {"id": "J-D1-T1", "label": "IMC 热身第 1 组", "sub": "past paper 第 1-5 题，不限时 · 20 min"},
+      {"id": "J-D1-T2", "label": "兴趣项目选题", "sub": "选方向：Python/Tinkercad/Scratch · 15 min"},
+      {"id": "J-D1-T3", "label": "📱 微任务 · Computing", "sub": "写 2 行 GameMaker 复盘 · 5 min"}
+    ]},
+    {"date": "2026-12-18", "label": "Day 2 · Sparx + 阅读", "items": [
+      {"id": "J-D2-T1", "label": "Sparx Maths 周任务", "sub": "完成本周分配任务 · 20 min"},
+      {"id": "J-D2-T2", "label": "阅读", "sub": "读 10 页 + 写 2 行笔记 · 15 min"}
+    ]},
+    {"date": "2026-12-19", "label": "Day 3 · IMC + 兴趣", "items": [
+      {"id": "J-D3-T1", "label": "IMC 热身第 2 组", "sub": "第 6-10 题，做完选 1 题讲给家人听 · 20 min"},
+      {"id": "J-D3-T2", "label": "兴趣项目", "sub": "开始动手：写函数/画草图/搭框架 · 15 min"},
+      {"id": "J-D3-T3", "label": "📱 微任务 · Spanish", "sub": "5 个新单词 + 1 个语法点 · 5 min"}
+    ]},
+    {"date": "2026-12-20", "rest": true, "label": "Day 4 · 🌿 休息日", "items": []},
+    {"date": "2026-12-21", "label": "Day 5 · IMC + 钢琴", "items": [
+      {"id": "J-D5-T1", "label": "IMC 热身第 3 组", "sub": "第 11-15 题（最难组）· 20 min"},
+      {"id": "J-D5-T2", "label": "Piano G8 练习", "sub": "音阶 5min + 练习曲 10min + 乐曲 5min · 20 min"}
+    ]},
+    {"date": "2026-12-22", "label": "Day 6 · 兴趣 + 阅读", "items": [
+      {"id": "J-D6-T1", "label": "兴趣项目", "sub": "继续推进 · 15 min"},
+      {"id": "J-D6-T2", "label": "阅读", "sub": "读 10 页 + 2 行笔记 · 15 min"},
+      {"id": "J-D6-T3", "label": "📱 微任务 · Physics", "sub": "写 1 条完整实验方法（自变量/范围/间隔）· 5 min"}
+    ]},
+    {"date": "2026-12-23", "label": "Day 7 · W1 收尾", "items": [
+      {"id": "J-D7-T1", "label": "IMC W1 回顾", "sub": "回看错题，选 1 题重做并解释 · 15 min"},
+      {"id": "J-D7-T2", "label": "兴趣项目", "sub": "继续推进 · 15 min"},
+      {"id": "J-D7-T3", "label": "📱 微任务 · Geography", "sub": "1 判断 + 1 关键术语 + 1 数据 · 5 min"}
+    ]},
+    {"date": "2026-12-24", "label": "Day 8 · W2 极简", "items": [
+      {"id": "J-D8-T1", "label": "NRICH/UKMT 趣题", "sub": "选 1 道，做完讲给家人听 · 10 min"},
+      {"id": "J-D8-T2", "label": "兴趣项目", "sub": "继续 · 15 min"}
+    ]},
+    {"date": "2026-12-25", "rest": true, "label": "Day 9 · 🎄 圣诞快乐", "items": []},
+    {"date": "2026-12-26", "rest": true, "label": "Day 10 · 🎄 Boxing Day", "items": []},
+    {"date": "2026-12-27", "label": "Day 11 · 轻量恢复", "items": [
+      {"id": "J-D11-T1", "label": "兴趣项目", "sub": "继续推进 · 15 min"},
+      {"id": "J-D11-T2", "label": "阅读", "sub": "读 10 页 + 2 行笔记 · 15 min"},
+      {"id": "J-D11-T3", "label": "📱 微任务 · Spanish", "sub": "复习 5 词 + 学 5 新词 · 5 min"}
+    ]},
+    {"date": "2026-12-28", "label": "Day 12 · 钢琴 + 趣题", "items": [
+      {"id": "J-D12-T1", "label": "Piano G8 练习", "sub": "结构化练习 · 20 min"},
+      {"id": "J-D12-T2", "label": "NRICH/UKMT 趣题", "sub": "1 道趣味题，讲给家人听 · 10 min"}
+    ]},
+    {"date": "2026-12-29", "label": "Day 13 · 兴趣重点日", "items": [
+      {"id": "J-D13-T1", "label": "兴趣项目加长", "sub": "加长时间推进到可展示阶段 · 20 min"},
+      {"id": "J-D13-T2", "label": "📱 微任务 · Computing", "sub": "写 2 行另一个 GameMaker 功能复盘 · 5 min"}
+    ]},
+    {"date": "2026-12-30", "rest": true, "label": "Day 14 · 🌿 休息日", "items": []},
+    {"date": "2026-12-31", "label": "Day 15 · W3 IMC 限时", "items": [
+      {"id": "J-D15-T1", "label": "IMC 限时模拟", "sub": "完整 1 套 past paper，严格 60 分钟 · 60 min"},
+      {"id": "J-D15-T2", "label": "Piano G8 练习", "sub": "结构化练习 · 20 min"}
+    ]},
+    {"date": "2027-01-01", "rest": true, "label": "Day 16 · 🎆 新年快乐", "items": []},
+    {"date": "2027-01-02", "label": "Day 17 · IMC 回顾 + 兴趣", "items": [
+      {"id": "J-D17-T1", "label": "IMC 限时回顾", "sub": "回看错题，选 2 道重做 · 20 min"},
+      {"id": "J-D17-T2", "label": "兴趣项目完善", "sub": "为展示做最后完善 · 15 min"},
+      {"id": "J-D17-T3", "label": "📱 微任务 · Geography", "sub": "1 判断 + 1 关键词 + 1 事实 · 5 min"}
+    ]},
+    {"date": "2027-01-03", "label": "Day 18 · 兴趣展示日", "items": [
+      {"id": "J-D18-T1", "label": "兴趣项目展示", "sub": "向家人展示/演示假期成果 · 20 min"},
+      {"id": "J-D18-T2", "label": "阅读", "sub": "读 10 页 + 2 行笔记 · 15 min"},
+      {"id": "J-D18-T3", "label": "Piano G8 练习", "sub": "结构化练习 · 20 min"}
+    ]},
+    {"date": "2027-01-04", "label": "Day 19 · 收口", "items": [
+      {"id": "J-D19-T1", "label": "学期目标声明", "sub": "写 1 条：我想在 [科目] 做到 [目标]，因为 [原因] · 15 min"},
+      {"id": "J-D19-T2", "label": "📱 微任务 · Spanish", "sub": "复习假期所有单词 · 5 min"},
+      {"id": "J-D19-T3", "label": "阅读", "sub": "读 10 页 + 2 行笔记 · 15 min"}
+    ]},
+    {"date": "2027-01-05", "label": "Day 20 · 返校准备", "items": [
+      {"id": "J-D20-T1", "label": "假期回看", "sub": "写 3 句：做了什么 + 最享受的 + 新学期期待 · 15 min"},
+      {"id": "J-D20-T2", "label": "书包/资料整理", "sub": "检查返校材料 · 10 min"}
+    ]}
+  ]
+}

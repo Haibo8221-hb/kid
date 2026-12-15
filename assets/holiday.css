@@ -1,0 +1,180 @@
+/* holiday.css — 圣诞新年三周专项页（Diya / Jemma）共享样式
+ * 视觉规范：完成 #22c55e · 今天 #4f8cff · 休息 #e2e6ea 虚线 · 待办 #fff
+ * 假期横幅 #10b981 → #065f46 · 警示色仅家长视角使用
+ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8f9fa;--surface:#ffffff;--surface2:#f0f2f5;--border:#e2e6ea;--text:#1a1d28;--text2:#6b7280;
+  --done:#22c55e;--today:#4f8cff;--rest:#e2e6ea;--todo:#ffffff;--warn:#ef4444;
+  --hol1:#10b981;--hol2:#065f46;--accent:#4f8cff;--radius:12px;--radius-lg:16px;
+}
+body[data-child="jemma"]{--accent:#10b981;--today:#10b981}
+html,body{min-height:100%}
+body{font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+
+/* ── 布局：桌面侧栏 220px + 主区 ── */
+.h-shell{display:flex;min-height:100vh}
+.h-sidebar{position:fixed;top:0;left:0;width:220px;height:100vh;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:18px 0;z-index:100;overflow-y:auto}
+.h-logo{padding:0 18px 14px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.h-avatar{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
+.h-logo h1{font-size:16px;font-weight:600;line-height:1.4}
+.h-logo p{font-size:11px;color:var(--text2);margin-top:2px}
+.h-nav{display:flex;flex-direction:column;gap:2px;padding:0 10px}
+.h-nav-item{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:none;border:none;border-radius:8px;padding:9px 12px;font-size:13px;color:var(--text2);cursor:pointer}
+.h-nav-item:hover{background:var(--surface2);color:var(--text)}
+.h-nav-item.active{background:var(--surface2);color:var(--text);font-weight:600}
+.h-sidebar-bottom{margin-top:auto;padding:12px 16px 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+.h-sidebar-bottom a,.h-sidebar-bottom button{display:block;font-size:12px;color:var(--text2);padding:5px 4px;text-decoration:none;background:none;border:none;text-align:left;cursor:pointer}
+.h-sidebar-bottom a:hover,.h-sidebar-bottom button:hover{color:var(--accent)}
+.h-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:90}
+.h-backdrop.open{display:block}
+.h-main{margin-left:220px;flex:1;min-width:0;padding:0 0 60px}
+
+/* ── 顶部栏 ── */
+.h-topbar{display:flex;align-items:center;gap:10px;padding:12px 24px;border-bottom:1px solid var(--border);background:var(--surface);position:sticky;top:0;z-index:50}
+.h-menu-btn{display:none;background:none;border:1px solid var(--border);border-radius:8px;font-size:16px;line-height:1;padding:5px 9px;cursor:pointer;color:var(--text)}
+.h-topbar-title{font-size:15px;font-weight:600}
+.h-refresh-btn{margin-left:auto;background:none;border:1px solid var(--border);border-radius:8px;padding:5px 12px;font-size:12px;color:var(--text2);cursor:pointer}
+.h-refresh-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+/* ── 视图 ── */
+.h-view{padding:18px 24px;display:none}
+.h-view.active{display:block}
+.h-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.h-section-head h2{font-size:15px;font-weight:600}
+.h-muted{font-size:12px;color:var(--text2)}
+.h-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;margin-bottom:14px}
+.h-card-title{font-size:13px;font-weight:600;margin-bottom:10px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.h-empty{color:var(--text2);font-size:13px}
+.h-error{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:10px 14px;margin:14px 24px 0;font-size:13px}
+
+/* ── 假期横幅 ── */
+.h-banner{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:var(--radius-lg);background:linear-gradient(135deg,var(--hol1),var(--hol2));color:#fff;margin-bottom:16px}
+.h-banner.h-banner-rest{background:linear-gradient(135deg,#e2e6ea,#cbd5e1);color:#334155}
+.h-banner.h-banner-pre{background:linear-gradient(135deg,#4f8cff,#2b52b8)}
+.h-banner.h-banner-done{background:linear-gradient(135deg,#94a3b8,#475569)}
+.h-ring{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.h-ring-in{width:40px;height:40px;border-radius:50%;background:#fff;color:#1a1d28;display:flex;align-items:baseline;justify-content:center;gap:1px;font-weight:700}
+.h-ring-in b{font-size:16px;line-height:1}
+.h-ring-in span{font-size:10px;color:#6b7280}
+.h-banner-main{min-width:0}
+.h-banner-title{font-size:15px;font-weight:600;line-height:1.4}
+.h-banner-sub{font-size:12px;opacity:.92;margin-top:2px;line-height:1.5}
+.h-banner-side{margin-left:auto;text-align:right;display:flex;flex-direction:column;gap:4px;align-items:flex-end;flex:0 0 auto}
+.h-badge{display:inline-block;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.22);font-size:11px;font-weight:600;white-space:nowrap}
+.h-banner-rest .h-badge,.h-banner-pre .h-badge,.h-banner-done .h-badge{background:rgba(255,255,255,.3)}
+.h-banner-left{font-size:11px;opacity:.92;white-space:nowrap}
+
+/* ── 今日任务卡 ── */
+.h-task{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--cat,#cbd5e1);border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;transition:background-color .2s,border-color .2s}
+.h-task.done{background:#f0fdf4;border-color:#bbf7d0}
+.h-task.done .h-task-title{text-decoration:line-through;color:var(--text2)}
+.h-check{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);color:#fff;font-size:12px;font-weight:700;cursor:pointer;flex:0 0 auto;margin-top:1px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.h-task.done .h-check,.h-check.on{background:var(--done);border-color:var(--done)}
+.h-task-body{min-width:0;flex:1}
+.h-task-title{font-size:14px;font-weight:500;line-height:1.4;word-break:break-word}
+.h-task-sub{font-size:11px;color:var(--text2);line-height:1.45;margin-top:3px}
+.h-min{display:inline-block;margin-left:6px;font-size:10px;font-weight:600;padding:1px 6px;border-radius:999px;background:var(--surface2);color:var(--text2);vertical-align:middle}
+.h-cat-physics{--cat:#4f8cff}
+.h-cat-chem{--cat:#f59e0b}
+.h-cat-english{--cat:#a855f7}
+.h-cat-art{--cat:#ec4899}
+.h-cat-maths{--cat:#10b981}
+.h-cat-tech{--cat:#0ea5e9}
+.h-cat-music{--cat:#f97316}
+.h-cat-read{--cat:#64748b}
+.h-cat-error{--cat:#ef4444}
+.h-cat-general{--cat:#94a3b8}
+.h-restcard{background:#f8fafc;border:1px dashed var(--border);text-align:center;padding:26px 16px;color:var(--text2);margin-bottom:14px}
+
+/* ── 习惯打卡 ── */
+.h-habits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.h-habit{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 6px 10px;cursor:pointer;color:var(--text);transition:background-color .3s,border-color .3s,transform .15s}
+.h-habit:hover{transform:scale(1.03)}
+.h-habit.on{background:#f0fdf4;border-color:var(--done)}
+.h-habit.rest{background:var(--surface2);border:1px dashed var(--border);cursor:default;opacity:.75}
+.h-habit-icon{font-size:24px;line-height:1.1}
+.h-habit-name{font-size:11px;font-weight:500}
+.h-habit-std{font-size:10px;color:var(--text2)}
+.h-habit-dot{position:absolute;top:8px;right:8px;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;line-height:1}
+.h-habit.on .h-habit-dot{background:var(--done);border-color:var(--done)}
+.h-habit.rest .h-habit-dot{border-style:dashed}
+.h-card-rest .h-habit{background:var(--surface2)}
+
+/* ── 连签胶囊 + 鼓励语 ── */
+.h-streak{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:8px 16px;font-size:13px;margin-bottom:10px}
+.h-streak b{font-size:18px;font-weight:700;color:var(--accent)}
+.h-streak-sep{color:var(--border)}
+.h-streak-milestone{font-size:11px;color:#b45309;background:#fef3c7;border-radius:999px;padding:1px 8px}
+.h-cheer{font-size:13px;color:var(--text2);padding:4px 6px}
+
+/* ── 周概览 ── */
+.h-wtabs{display:flex;gap:8px;margin-bottom:12px}
+.h-wtab{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:5px 14px;font-size:12px;color:var(--text2);cursor:pointer}
+.h-wtab.on{border-color:var(--accent);color:var(--accent);font-weight:600}
+.h-heat{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.h-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:46px;border-radius:8px;border:1px solid var(--border);background:var(--todo);cursor:pointer;color:var(--text);padding:0}
+.h-cell.done{background:var(--done);border-color:var(--done);color:#fff}
+.h-cell.rest{background:var(--rest);border-style:dashed;color:var(--text2)}
+.h-cell.today{border:2px solid var(--today)}
+.h-cell.todo,.h-cell.miss{background:var(--todo);color:var(--text2)}
+.h-cell.sel{outline:2px solid var(--accent);outline-offset:1px}
+.h-cell-d{font-size:12px;font-weight:600;line-height:1}
+.h-cell-w{font-size:10px;line-height:1.2;opacity:.8}
+.h-heat-detail,.h-day-detail{margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.h-bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:6px 0 4px}
+.h-bar-fill{height:100%;background:var(--accent);border-radius:999px;transition:width .4s ease}
+.h-milestone{border-left:4px solid var(--today)}
+.h-milestone.achieved{border-left-color:var(--done);background:#f0fdf4}
+.h-ms-list{margin:6px 0 4px 18px;font-size:13px;line-height:1.8}
+.h-tag{font-size:11px;font-weight:500;color:var(--text2);background:var(--surface2);border-radius:999px;padding:1px 8px}
+
+/* ── 周末回顾 ── */
+.h-field{display:block;font-size:12px;color:var(--text2);margin-bottom:10px}
+.h-field input{display:block;width:100%;margin-top:4px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface);color:var(--text)}
+.h-btn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer}
+.h-review-ro p{font-size:13px;margin:2px 0 8px;line-height:1.7}
+
+/* ── 三周时间轴 ── */
+.h-timeline{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.h-dot{position:relative;flex:0 0 auto;width:40px;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:none;cursor:pointer;color:var(--text2);padding:4px 0}
+.h-dot-i{width:18px;height:18px;border-radius:50%;border:2px solid var(--border);background:var(--surface)}
+.h-dot.past .h-dot-i{background:var(--done);border-color:var(--done)}
+.h-dot.today .h-dot-i{border-color:var(--today)}
+.h-dot.rest .h-dot-i{border-style:dashed;background:var(--surface2)}
+.h-dot.sel .h-dot-i{box-shadow:0 0 0 3px rgba(79,140,255,.25)}
+.h-dot-n{font-size:11px}
+.h-week-card{margin-bottom:12px}
+.h-goal{font-size:13px;line-height:1.7;margin:4px 0}
+.h-focus{font-size:12px;color:var(--text2);line-height:1.7;margin-bottom:6px}
+
+/* ── 家长视角（折叠） ── */
+.h-parent{margin:0 24px 40px;border-top:2px dashed var(--border);padding-top:16px}
+.h-parent-title{font-size:12px;font-weight:600;color:var(--text2);letter-spacing:.4px;margin-bottom:10px}
+.h-cause-row{display:flex;align-items:center;gap:10px;font-size:12px;margin-bottom:6px}
+.h-cause-row>span:first-child{width:72px;flex:0 0 auto}
+.h-cause-row .h-bar{flex:1;margin:0}
+.h-trend-row{display:flex;gap:14px;font-size:12px;flex-wrap:wrap;align-items:center}
+
+/* ── Toast ── */
+.h-toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#1a1d28;color:#fff;padding:9px 16px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:200;max-width:90vw}
+.h-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── 响应式：<768px 侧栏抽屉 + 习惯 2×2 ── */
+@media (max-width:768px){
+  .h-sidebar{transform:translateX(-100%);transition:transform .2s ease}
+  .h-sidebar.open{transform:translateX(0);box-shadow:0 0 40px rgba(0,0,0,.18)}
+  .h-main{margin-left:0}
+  .h-menu-btn{display:inline-block}
+  .h-topbar{padding:10px 14px}
+  .h-view{padding:14px}
+  .h-error{margin:10px 14px 0}
+  .h-habits{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .h-heat{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+  .h-cell{height:42px}
+  .h-banner{flex-wrap:wrap;padding:14px}
+  .h-banner-side{margin-left:0;flex-direction:row;align-items:center;gap:10px}
+  .h-parent{margin:0 14px 32px}
+  .h-timeline{-webkit-overflow-scrolling:touch}
+}

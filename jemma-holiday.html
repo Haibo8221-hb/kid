@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Jemma · 圣诞新年三周计划</title>
+<link rel="stylesheet" href="/assets/holiday.css">
+</head>
+<body data-child="jemma">
+<div class="h-shell">
+  <aside class="h-sidebar" id="h-sidebar">
+    <div class="h-logo">
+      <div class="h-avatar">J</div>
+      <h1>Jemma 的圣诞新年</h1>
+      <p>Year 9 · 2026-12-17 → 2027-01-05</p>
+    </div>
+    <nav class="h-nav" aria-label="视图">
+      <button type="button" class="h-nav-item active" data-view="today" onclick="switchView('today')">今日</button>
+      <button type="button" class="h-nav-item" data-view="week" onclick="switchView('week')">周概览</button>
+      <button type="button" class="h-nav-item" data-view="plan" onclick="switchView('plan')">三周计划</button>
+    </nav>
+    <div class="h-sidebar-bottom">
+      <a href="/jemma.html">← 回 Jemma 的学习台</a>
+      <a href="/diya-holiday.html">看 Diya 的假期页</a>
+      <button type="button" onclick="toggleParent()">家长视角（折叠）</button>
+      <button type="button" onclick="holidayLogout()">退出登录</button>
+    </div>
+  </aside>
+  <div class="h-backdrop" id="h-backdrop" onclick="toggleSidebar(false)"></div>
+
+  <main class="h-main">
+    <header class="h-topbar">
+      <button type="button" class="h-menu-btn" aria-label="打开菜单" onclick="toggleSidebar()">☰</button>
+      <div class="h-topbar-title" id="h-topbar-title">今日</div>
+      <button type="button" class="h-refresh-btn" onclick="refreshHoliday()">↻ 刷新</button>
+    </header>
+    <div id="h-error" class="h-error" hidden></div>
+
+    <section id="view-today" class="h-view active">
+      <div id="h-banner" class="h-banner"></div>
+      <div class="h-section-head"><h2>今天的任务</h2><span id="h-today-count" class="h-muted"></span></div>
+      <div id="h-tasks"></div>
+      <div id="h-habits-card" class="h-card">
+        <div class="h-card-title" id="h-habits-title">今日习惯打卡</div>
+        <div id="h-habits" class="h-habits"></div>
+      </div>
+      <div id="h-streak" class="h-streak"></div>
+      <div id="h-cheer" class="h-cheer"></div>
+    </section>
+
+    <section id="view-week" class="h-view">
+      <div id="h-week-tabs" class="h-wtabs"></div>
+      <div id="h-week-heat" class="h-card"></div>
+      <div id="h-week-progress" class="h-card"></div>
+      <div id="h-milestones"></div>
+      <div id="h-review-card"></div>
+    </section>
+
+    <section id="view-plan" class="h-view">
+      <div id="h-timeline" class="h-card"></div>
+      <div id="h-plan-weeks"></div>
+    </section>
+
+    <section id="h-parent" class="h-parent" hidden>
+      <div class="h-parent-title">家长视角 · 仅家长查看</div>
+      <div id="h-parent-body"></div>
+    </section>
+  </main>
+</div>
+<div id="h-toast" class="h-toast" role="status"></div>
+<script src="/assets/holiday.js"></script>
+</body>
+</html>

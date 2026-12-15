@@ -677,6 +677,143 @@ try:
 except Exception as _e:
     check(False, 'Diya 改版迁移自检异常：%s' % _e)
 
+print('\n== 2026-12-15 圣诞新年专项页 API（/api/holiday · /api/habits · /api/reviews）==')
+try:
+    import re as _re
+    _seed_d = json.load(open(os.path.join(A.TWP_SEED_DIR, 'twp_diya_holiday_v2.json'), encoding='utf-8'))
+    _seed_j = json.load(open(os.path.join(A.TWP_SEED_DIR, 'twp_jemma_holiday_v2.json'), encoding='utf-8'))
+    check(len(_seed_d.get('days') or []) == 20 and sum(len(x.get('items') or []) for x in _seed_d['days']) == 43,
+          'Diya v2 种子：20 天 43 项任务')
+    check(len(_seed_j.get('days') or []) == 20 and sum(len(x.get('items') or []) for x in _seed_j['days']) == 38,
+          'Jemma v2 种子：20 天 38 项任务')
+    check(len(_seed_d.get('weeks') or []) == 3 and len(_seed_j.get('weeks') or []) == 3, '两个孩子均为 3 周结构')
+    _ids = [it['id'] for d in _seed_d['days'] for it in (d.get('items') or [])]
+    check(len(_ids) == len(set(_ids)) and all(_re.match(r'^[A-Za-z0-9_\-]+$', x) for x in _ids),
+          'Diya 任务 id 唯一且满足写入白名单字符集')
+    # 未登录访问 401
+    _anon = app.test_client()
+    r = _anon.get('/api/holiday/diya')
+    check(r.status_code == 401, f'未登录 GET /api/holiday/diya 401（实际 {r.status_code}）')
+    r = _anon.post('/api/holiday/diya/task', json={'id': 'D-D1-T1', 'done': True})
+    check(r.status_code == 401, f'未登录 POST 任务 401（实际 {r.status_code}）')
+    r = _anon.post('/api/habits/diya', json={'date': '2026-12-17', 'habit': 'sleep', 'done': True})
+    check(r.status_code == 401, f'未登录 POST 习惯 401（实际 {r.status_code}）')
+    r = _anon.post('/api/reviews/diya', json={'week': 1, 'weekStart': '2026-12-17'})
+    check(r.status_code == 401, f'未登录 POST 回顾 401（实际 {r.status_code}）')
+    hc = Authed(A._make_token())
+    # 干净起点
+    A.atomic_write(os.path.join(tmp, 'tasks_diya.json'), {}, ensure_ascii=False)
+    for _fn in ('habits_diya.json', 'reviews_diya.json', 'habits_jemma.json', 'reviews_jemma.json'):
+        try:
+            os.remove(os.path.join(tmp, _fn))
+        except OSError:
+            pass
+    A._json_cache.clear()
+    r = hc.get('/api/holiday/diya')
+    d = r.get_json() or {}
+    check(r.status_code == 200 and d.get('child') == 'diya' and len(d.get('days') or []) == 20,
+          'GET /api/holiday/diya 200 且返回 20 天计划')
+    check(isinstance(d.get('tasksDone'), dict) and isinstance(d.get('habitRecords'), dict) and isinstance(d.get('reviews'), list),
+          '聚合字段 tasksDone / habitRecords / reviews 形状正确')
+    check(isinstance(d.get('habits'), list) and len(d.get('habits') or []) == 4,
+          '种子 habits 键列表未被打卡记录覆盖（仍为 4 个习惯键）')
+    check((d.get('holiday') or {}).get('start') == '2026-12-17' and (d.get('holiday') or {}).get('end') == '2027-01-05',
+          '假期窗口 2026-12-17 → 2027-01-05')
+    r = hc.get('/api/holiday/jemma')
+    dj = r.get_json() or {}
+    check(r.status_code == 200 and dj.get('child') == 'jemma' and len(dj.get('days') or []) == 20,
+          'GET /api/holiday/jemma 200 且返回 20 天计划')
+    check(bool(r.headers.get('Access-Control-Allow-Origin')), 'GET /api/holiday 带 CORS 头')
+    r = hc.get('/api/holiday/evil')
+    check(r.status_code == 400, f'未知 child GET 400（实际 {r.status_code}）')
+    # 任务勾选：写 tasks_<child>.json 的 twp- 键（与 KidTasksBridge 同源）
+    r = hc.post('/api/holiday/diya/task', json={'id': 'D-D1-T1', 'done': True})
+    check(r.status_code == 200 and (r.get_json() or {}).get('ok') is True, 'POST 任务勾选 200')
+    _tf = json.load(open(os.path.join(tmp, 'tasks_diya.json'), encoding='utf-8'))
+    check(isinstance(_tf.get('twp-D-D1-T1'), dict) and _tf['twp-D-D1-T1'].get('done') is True,
+          '任务写入 tasks_diya.json 的 twp-D-D1-T1 键（done=True）')
+    A._json_cache.clear()
+    r = hc.get('/api/holiday/diya')
+    check((r.get_json() or {}).get('tasksDone', {}).get('D-D1-T1') is True, 'GET 聚合反映已勾选任务')
+    # 再次 POST 其它键不应覆盖已有任务（/api/tasks 是全量覆盖语义：先取回再追加，模拟前端桥接）
+    _cur_tasks = hc.get('/api/tasks?user=diya').get_json() or {}
+    _cur_tasks['general-1'] = {'done': False, 'name': '日常'}
+    hc.post('/api/tasks', json={'user': 'diya', 'tasks': _cur_tasks})
+    r = hc.post('/api/holiday/diya/task', json={'id': 'D-D2-T1', 'done': True})
+    _tf = json.load(open(os.path.join(tmp, 'tasks_diya.json'), encoding='utf-8'))
+    check('general-1' in _tf and _tf.get('twp-D-D1-T1', {}).get('done') is True and _tf.get('twp-D-D2-T1', {}).get('done') is True,
+          '任务勾选合并不覆盖日常任务与已勾选假期任务')
+    r = hc.post('/api/holiday/diya/task', json={'id': 'D-D2-T1', 'done': False})
+    _tf = json.load(open(os.path.join(tmp, 'tasks_diya.json'), encoding='utf-8'))
+    check((r.get_json() or {}).get('done') is False and _tf['twp-D-D2-T1'].get('done') is False,
+          '取消勾选写回 done=False')
+    for bad_id in ('../evil', 'a b', '', 'x' * 130, 'D-D1-T1;rm'):
+        r = hc.post('/api/holiday/diya/task', json={'id': bad_id, 'done': True})
+        check(r.status_code == 400, f'非法任务 id {bad_id[:10]!r} 400（实际 {r.status_code}）')
+    r = hc.post('/api/holiday/evil/task', json={'id': 'D-D1-T1', 'done': True})
+    check(r.status_code == 400, f'未知 child 任务 400（实际 {r.status_code}）')
+    # 习惯打卡
+    r = hc.post('/api/habits/diya', json={'date': '2026-12-17', 'habit': 'sleep', 'done': True})
+    d = r.get_json() or {}
+    check(r.status_code == 200 and d.get('ok') is True and bool(d.get('time')), 'POST 习惯打卡 200 且写入 time')
+    _hf = json.load(open(os.path.join(tmp, 'habits_diya.json'), encoding='utf-8'))
+    check(_hf.get('child') == 'diya' and _hf['records']['2026-12-17']['sleep']['done'] is True,
+          '习惯写入 habits_diya.json（按日期 + habit）')
+    hc.post('/api/habits/diya', json={'date': '2026-12-17', 'habit': 'exercise', 'done': True})
+    r = hc.get('/api/habits/diya')
+    h = r.get_json() or {}
+    check(r.status_code == 200 and h['records']['2026-12-17']['sleep']['done'] is True
+          and h['records']['2026-12-17']['exercise']['done'] is True, '同日多习惯独立保存（互不覆盖）')
+    r = hc.post('/api/habits/diya', json={'date': '2026-12-17', 'habit': 'sleep', 'done': False})
+    _hf = json.load(open(os.path.join(tmp, 'habits_diya.json'), encoding='utf-8'))
+    check(_hf['records']['2026-12-17']['sleep']['done'] is False and _hf['records']['2026-12-17']['sleep']['time'] is None
+          and _hf['records']['2026-12-17']['exercise']['done'] is True,
+          '取消打卡 done=False 且不动其它习惯')
+    for payload, label in [
+        ({'date': '2026-12-17', 'habit': 'smoke', 'done': True}, '非法 habit'),
+        ({'date': '2026/12/17', 'habit': 'sleep', 'done': True}, '非法 date'),
+        ({'date': '../2026-12-17', 'habit': 'sleep', 'done': True}, '路径式 date'),
+        ({'habit': 'sleep', 'done': True}, '缺 date'),
+    ]:
+        r = hc.post('/api/habits/diya', json=payload)
+        check(r.status_code == 400, f'POST 习惯 {label} 400（实际 {r.status_code}）')
+    r = hc.post('/api/habits/evil', json={'date': '2026-12-17', 'habit': 'sleep', 'done': True})
+    check(r.status_code == 400, f'未知 child 习惯 400（实际 {r.status_code}）')
+    # 周末回顾
+    r = hc.post('/api/reviews/diya', json={'week': 2, 'weekStart': '2026-12-24', 'highlight': 'English 写顺了', 'tweak': '数学提前到上午'})
+    d = r.get_json() or {}
+    check(r.status_code == 200 and d.get('ok') is True and (d.get('review') or {}).get('highlight') == 'English 写顺了',
+          'POST 周末回顾 200')
+    r = hc.post('/api/reviews/diya', json={'week': 2, 'weekStart': '2026-12-24', 'highlight': '改：写作更稳', 'tweak': ''})
+    check(r.status_code == 200, '同周回顾再次提交 200')
+    r = hc.get('/api/reviews/diya')
+    _revs = (r.get_json() or {}).get('reviews') or []
+    check(len(_revs) == 1 and _revs[0].get('highlight') == '改：写作更稳', '同 weekStart 覆盖（仅 1 条最新）')
+    hc.post('/api/reviews/diya', json={'week': 1, 'weekStart': '2026-12-17', 'highlight': 'W1', 'tweak': 'T1'})
+    r = hc.get('/api/reviews/diya')
+    _revs = (r.get_json() or {}).get('reviews') or []
+    check([x['week'] for x in _revs] == [1, 2], '多条回顾按 weekStart 升序保存')
+    for payload, label in [
+        ({'week': 2, 'weekStart': 'not-a-date'}, '非法 weekStart'),
+        ({'week': 9, 'weekStart': '2026-12-24'}, 'week 超范围'),
+        ({'week': 0, 'weekStart': '2026-12-24'}, 'week=0'),
+    ]:
+        r = hc.post('/api/reviews/diya', json=payload)
+        check(r.status_code == 400, f'POST 回顾 {label} 400（实际 {r.status_code}）')
+    # 超长内容截断 400 字
+    r = hc.post('/api/reviews/diya', json={'week': 3, 'weekStart': '2026-12-31', 'highlight': '字' * 600, 'tweak': ''})
+    check(r.status_code == 200 and len((r.get_json() or {}).get('review', {}).get('highlight', '')) == 400,
+          '回顾内容截断至 400 字')
+    # 家长视角依赖：报告 / 错题 stats 端点仍可用
+    r = hc.get('/api/reports/diya')
+    check(r.status_code in (200, 404), f'家长视角报告端点可达（实际 {r.status_code}）')
+    r = hc.get('/api/errors/diya?stats=1')
+    check(r.status_code == 200 and 'by_cause' in (r.get_json() or {}), '家长视角错题 stats 端点含 by_cause')
+except Exception as _e:
+    import traceback as _tb
+    _tb.print_exc()
+    check(False, 'Holiday API 自检异常：%s' % _e)
+
 print('\n结果:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAILED -> {FAILS}')
 if FAILS:
     import sys as _sys

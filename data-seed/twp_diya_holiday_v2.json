@@ -1,0 +1,160 @@
+{
+  "child": "diya",
+  "version": 2,
+  "updatedAt": "2026-12-15T20:00:00+00:00",
+  "holiday": {
+    "label": "Holiday mode · 17 Dec – 5 Jan",
+    "start": "2026-12-17",
+    "end": "2027-01-05",
+    "days": 20,
+    "restDays": ["2026-12-20", "2026-12-25", "2026-12-26", "2026-12-30", "2027-01-01"],
+    "note": "每天最多 1 个 60–90 分钟深度块；休息日不打卡、不断签。"
+  },
+  "habits": ["sleep", "exercise", "screen", "study"],
+  "habitLabels": {
+    "sleep": {"icon": "😴", "name": "睡眠", "standard": "8h+ 达标"},
+    "exercise": {"icon": "🏃", "name": "运动", "standard": "1h 户外"},
+    "screen": {"icon": "📱", "name": "屏幕", "standard": "学习块无手机"},
+    "study": {"icon": "📖", "name": "学习块", "standard": "完成今日任务", "auto": true}
+  },
+  "milestones": [
+    {"week": 1, "date": "2026-12-23", "items": [
+      "Art 证据补齐清单列完",
+      "Physics 3 道解释题掌握「起因—过程—结果」句式",
+      "English 完成 3 段 PETAL"
+    ]},
+    {"week": 2, "date": "2026-12-30", "items": [
+      "Chemistry equilibria 3 个「待问点」写好",
+      "Error Book 3 条重做并标注三分类",
+      "1 段 Macbeth / Jekyll & Hyde 的 PEEZL"
+    ]},
+    {"week": 3, "date": "2027-01-05", "items": [
+      "Art submission checklist 全绿（1/6 截止）",
+      "Physics 30 分钟解释题限时 + 关键词覆盖 ≥80%",
+      "1 套限时卷 + 三分类归因",
+      "1 页假期回看"
+    ]}
+  ],
+  "nextCycleEnd": "2027-01-05",
+  "weeks": [
+    {
+      "id": "hol-w1-start",
+      "label": "Holiday Week 1 · 收口与最小步启动",
+      "start": "2026-12-17",
+      "end": "2026-12-23",
+      "goal": "Art 证据补齐；Physics 解释题入门；English PETAL 首练。先动笔不求满分。",
+      "focus": "<b>12/20</b> 休息日 · 每天最多 1 个 60–90 分钟块 · Art 证据和 Physics 解释题是本周主线。",
+      "actions": [
+        {"id": "hol-w1-a1", "label": "Art sketchbook 补齐证据", "sub": "每天 1-2 页材料探索/构图试验，直接服务 1/6 截止"},
+        {"id": "hol-w1-a2", "label": "Physics Year 9 解释题 ×3", "sub": "每题用四步法：关键词→起因→过程→结果"},
+        {"id": "hol-w1-a3", "label": "English Q2/Q4 PETAL ×3", "sub": "判断+引文+词级分析，每段 15-20 分钟"}
+      ]
+    },
+    {
+      "id": "hol-w2-low",
+      "label": "Holiday Week 2 · 极简保持",
+      "start": "2026-12-24",
+      "end": "2026-12-30",
+      "goal": "圣诞节不排新知识点。≤30 分钟迷你块，错题重做和 Chemistry 待问点整理。",
+      "focus": "<b>12/25、12/26、12/30</b> 完全休息 · 只在想学的时候选 1 条。",
+      "actions": [
+        {"id": "hol-w2-a1", "label": "Error Book 重做 3 条（遮答案 + 三分类）", "sub": "优先 Chemistry bonding/Physics 电学"},
+        {"id": "hol-w2-a2", "label": "Chemistry equilibria：写 3 个结构化问题", "sub": "「我知道…但不理解为什么…」格式"},
+        {"id": "hol-w2-a3", "label": "English Literature PEEZL 1 段", "sub": "Macbeth 或 Jekyll & Hyde，重点练 Zoom into word"}
+      ]
+    },
+    {
+      "id": "hol-w3-return",
+      "label": "Holiday Week 3 · 返校前整合",
+      "start": "2026-12-31",
+      "end": "2027-01-05",
+      "goal": "Art 终检（1/6 截止）· Physics 限时解释练习 · 1 套限时卷 · 假期回看。",
+      "focus": "<b>1/1</b> 新年休息 · <b>1/5</b> 只做收口，不开新题 · <b>1/6</b> Art final submission。",
+      "actions": [
+        {"id": "hol-w3-a1", "label": "Art final submission checklist 通检", "sub": "Creative statement + outcome + sketchbook 全部就绪"},
+        {"id": "hol-w3-a2", "label": "Physics 30min 限时解释练习 + 录音回听", "sub": "3-4 道解释题，检查关键词覆盖"},
+        {"id": "hol-w3-a3", "label": "综合限时卷 + 三分类归因 + 假期回看", "sub": "45 分钟限时卷；1 页回看（学到什么 + 开学行动）"}
+      ]
+    }
+  ],
+  "days": [
+    {"date": "2026-12-17", "label": "Day 1 · 先做最小的一步", "items": [
+      {"id": "D-D1-T1", "label": "Physics 解释题入门", "sub": "选 1 道电学解释题（静电荷转移），用四步法写出答案 · 25 min"},
+      {"id": "D-D1-T2", "label": "Art sketchbook 评估", "sub": "对照 1/6 提交要求，列出还需补充的页面清单 · 20 min"},
+      {"id": "D-D1-T3", "label": "Error Book 1 条", "sub": "Chemistry bonding 错题遮答案重做 · 10 min"}
+    ]},
+    {"date": "2026-12-18", "label": "Day 2 · English 日", "items": [
+      {"id": "D-D2-T1", "label": "English Q2 inference PETAL 1 段", "sub": "判断+引文+词汇分析结构 · 25 min"},
+      {"id": "D-D2-T2", "label": "Error Book 1 条", "sub": "Physics 电路错题重做+三分类 · 10 min"},
+      {"id": "D-D2-T3", "label": "Maths 保温", "sub": "5 道 surds/algebra 快速练习 · 15 min"}
+    ]},
+    {"date": "2026-12-19", "label": "Day 3 · Art 日", "items": [
+      {"id": "D-D3-T1", "label": "Art sketchbook 补充", "sub": "补 1-2 页材料探索/构图试验 · 40 min"},
+      {"id": "D-D3-T2", "label": "Creative statement 草稿", "sub": "写初稿第一段（创作意图）· 20 min"},
+      {"id": "D-D3-T3", "label": "FMaths 保温", "sub": "1 道练习题 · 15 min"}
+    ]},
+    {"date": "2026-12-20", "rest": true, "label": "Day 4 · 🌿 休息日", "items": []},
+    {"date": "2026-12-21", "label": "Day 5 · Physics 日", "items": [
+      {"id": "D-D5-T1", "label": "Physics 能量储存解释题", "sub": "四步法写 + 录音 1 分钟朗读回听 · 30 min"},
+      {"id": "D-D5-T2", "label": "Chemistry equilibria 问题 #1", "sub": "写「我知道…但不理解为什么…」格式 · 15 min"},
+      {"id": "D-D5-T3", "label": "Error Book 1 条", "sub": "Chemistry electrolysis 错题重做 · 10 min"}
+    ]},
+    {"date": "2026-12-22", "label": "Day 6 · English 日", "items": [
+      {"id": "D-D6-T1", "label": "English Q4 attitudes PETAL 1 段", "sub": "识别 AO → technique + effect 结构化 · 25 min"},
+      {"id": "D-D6-T2", "label": "English Lit PEEZL 入门", "sub": "Macbeth/Jekyll & Hyde 一段引文 Zoom into word · 20 min"},
+      {"id": "D-D6-T3", "label": "Error Book 1 条", "sub": "Physics 能量计算错题重做 · 10 min"}
+    ]},
+    {"date": "2026-12-23", "label": "Day 7 · W1 收尾 + 里程碑", "items": [
+      {"id": "D-D7-T1", "label": "Art sketchbook 补充", "sub": "继续补页面，对照 checklist 标记已完成项 · 40 min"},
+      {"id": "D-D7-T2", "label": "English PETAL 第 3 段", "sub": "完成第 3 段 → 达成 W1 里程碑 · 20 min"},
+      {"id": "D-D7-T3", "label": "W1 里程碑自检", "sub": "Art checklist 列完？Physics 3 题？3 段 PETAL？ · 10 min"}
+    ]},
+    {"date": "2026-12-24", "label": "Day 8 · W2 极简模式", "items": [
+      {"id": "D-D8-T1", "label": "Art sketchbook 继续", "sub": "保持节奏，不加新要求 · 30 min"},
+      {"id": "D-D8-T2", "label": "Maths 保温小卷", "sub": "10 道混合快速练习 · 15 min"}
+    ]},
+    {"date": "2026-12-25", "rest": true, "label": "Day 9 · 🎄 圣诞快乐", "items": []},
+    {"date": "2026-12-26", "rest": true, "label": "Day 10 · 🎄 Boxing Day", "items": []},
+    {"date": "2026-12-27", "label": "Day 11 · Physics 迷你块", "items": [
+      {"id": "D-D11-T1", "label": "Physics 电学错题重做", "sub": "遮答案重做+三分类 · 20 min"},
+      {"id": "D-D11-T2", "label": "Chemistry equilibria 问题 #2", "sub": "「我知道…但不理解为什么…」第 2 个 · 10 min"},
+      {"id": "D-D11-T3", "label": "Art sketchbook", "sub": "继续补页 · 20 min"}
+    ]},
+    {"date": "2026-12-28", "label": "Day 12 · English 迷你块", "items": [
+      {"id": "D-D12-T1", "label": "English Literature PEEZL 1 段", "sub": "Macbeth/Jekyll & Hyde Zoom into word · 25 min"},
+      {"id": "D-D12-T2", "label": "Error Book 1 条", "sub": "Chemistry rates of reaction 重做 · 10 min"}
+    ]},
+    {"date": "2026-12-29", "label": "Day 13 · Physics + Chemistry 收口", "items": [
+      {"id": "D-D13-T1", "label": "Physics 放射性解释题", "sub": "α 辐射特性/核裂变过程，四步法 · 20 min"},
+      {"id": "D-D13-T2", "label": "Chemistry equilibria 问题 #3", "sub": "完成 3 个待问点里程碑 · 10 min"},
+      {"id": "D-D13-T3", "label": "Error Book 1 条", "sub": "Chemistry bonding 重做 · 10 min"}
+    ]},
+    {"date": "2026-12-30", "rest": true, "label": "Day 14 · 🌿 休息日", "items": []},
+    {"date": "2026-12-31", "label": "Day 15 · W3 Art 终检", "items": [
+      {"id": "D-D15-T1", "label": "Art 终检", "sub": "对照 1/6 提交要求逐项检查 · 40 min"},
+      {"id": "D-D15-T2", "label": "Creative statement 定稿", "sub": "修改完善创作意图表述 · 20 min"},
+      {"id": "D-D15-T3", "label": "Maths 保温", "sub": "混合小卷 10 题 · 15 min"}
+    ]},
+    {"date": "2027-01-01", "rest": true, "label": "Day 16 · 🎆 新年快乐", "items": []},
+    {"date": "2027-01-02", "label": "Day 17 · English 整合", "items": [
+      {"id": "D-D17-T1", "label": "English Language 限时练习", "sub": "Q2/Q4 真题 30 分钟限时，写后朗读自检 · 30 min"},
+      {"id": "D-D17-T2", "label": "Error Book 重做", "sub": "English 错题用 PETAL 重写 · 15 min"},
+      {"id": "D-D17-T3", "label": "假期回看草稿", "sub": "开始写「学到什么 + 开学行动」 · 10 min"}
+    ]},
+    {"date": "2027-01-03", "label": "Day 18 · Physics 限时验证", "items": [
+      {"id": "D-D18-T1", "label": "Physics 30min 限时解释练习", "sub": "3-4 道解释题限时+录音朗读回听 · 30 min"},
+      {"id": "D-D18-T2", "label": "Art 最终补充", "sub": "确保 checklist 全绿 · 20 min"},
+      {"id": "D-D18-T3", "label": "Error Book 1 条", "sub": "自选 1 条重做 · 10 min"}
+    ]},
+    {"date": "2027-01-04", "label": "Day 19 · 限时卷 + 归因", "items": [
+      {"id": "D-D19-T1", "label": "综合限时小卷", "sub": "Physics+Chemistry+Maths 混合，严格 45 分钟"},
+      {"id": "D-D19-T2", "label": "三分类归因", "sub": "每道错题标注粗心/概念/时间 · 15 min"},
+      {"id": "D-D19-T3", "label": "Art 终检确认", "sub": "最终确认 1/6 提交物全部就绪 · 10 min"}
+    ]},
+    {"date": "2027-01-05", "label": "Day 20 · 返校准备", "items": [
+      {"id": "D-D20-T1", "label": "假期回看定稿", "sub": "1 页：3 个学到的点 + 开学第一周 3 个行动 · 20 min"},
+      {"id": "D-D20-T2", "label": "Art 提交准备", "sub": "打包整理明天提交的材料 · 15 min"},
+      {"id": "D-D20-T3", "label": "W3 里程碑终检", "sub": "Art 全绿？Physics 录音？限时卷归因？ · 10 min"}
+    ]}
+  ]
+}

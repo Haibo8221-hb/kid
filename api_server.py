@@ -2451,6 +2451,231 @@ def twp_api(child):
     return resp
 
 
+# ── Holiday v2 workbench API（2026-12-15 圣诞新年专项页）───────────────
+# 数据来源：data-seed/twp_<child>_holiday_v2.json（三周计划 / 20 天逐日任务 / 习惯 / 里程碑）。
+# 运行时状态：tasks_<child>.json 的 twp-* 键（任务勾选，与 KidTasksBridge 同源）、
+# habits_<child>.json（习惯打卡）、reviews_<child>.json（周末回顾）。
+# 服务端为唯一真源，前端 localStorage 仅作离线缓存（上线后自动对账）。
+HABIT_KEYS = ('sleep', 'exercise', 'screen', 'study')
+_DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+
+def _holiday_v2_seed_path(child):
+    """定位 v2 假期种子：代码旁 data-seed → DATA_DIR 同级 data-seed → 站点兜底。"""
+    name = f'twp_{child}_holiday_v2.json'
+    candidates = [os.path.join(TWP_SEED_DIR, name)]
+    try:
+        candidates.append(os.path.join(os.path.dirname(os.path.abspath(DATA_DIR)), 'data-seed', name))
+    except Exception:
+        pass
+    candidates.append(os.path.join('/www/wwwroot/kid/data-seed', name))
+    candidates.append(os.path.join('/opt/plan-api-app/data-seed', name))
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    return candidates[0]
+
+
+def _holiday_child_or_400(child):
+    v = str(child or '').strip().lower()
+    if v not in ALLOWED_CHILDREN:
+        return None, (jsonify({'ok': False, 'error': 'unknown child'}), 400)
+    return v, None
+
+
+def _holiday_v2_plan(child):
+    try:
+        with open(_holiday_v2_seed_path(child), encoding='utf-8') as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except Exception as e:
+        log.warning('holiday v2 seed read failed: %s', e)
+        return {}
+
+
+def _holiday_state_file(child, kind):
+    return os.path.join(DATA_DIR, f'{kind}_{child}.json')
+
+
+def _holiday_habits_records(child):
+    try:
+        with open(_holiday_state_file(child, 'habits'), encoding='utf-8') as f:
+            d = json.load(f)
+        rec = d.get('records') if isinstance(d, dict) else None
+        return rec if isinstance(rec, dict) else {}
+    except Exception:
+        return {}
+
+
+def _holiday_reviews(child):
+    try:
+        with open(_holiday_state_file(child, 'reviews'), encoding='utf-8') as f:
+            d = json.load(f)
+        revs = d.get('reviews') if isinstance(d, dict) else None
+        return revs if isinstance(revs, list) else []
+    except Exception:
+        return []
+
+
+def _holiday_tasks_done(child):
+    done = {}
+    try:
+        with open(os.path.join(DATA_DIR, f'tasks_{child}.json'), encoding='utf-8') as f:
+            t = json.load(f)
+        if isinstance(t, dict):
+            for k, v in t.items():
+                if isinstance(k, str) and k.startswith('twp-'):
+                    done[k[4:]] = bool(v.get('done')) if isinstance(v, dict) else bool(v)
+    except Exception:
+        pass
+    return done
+
+
+@app.route('/api/holiday/<child>', methods=['GET', 'OPTIONS'])
+def holiday_plan_api(child):
+    """假期 v2 计划 + 运行时状态聚合（tasksDone / habits / reviews）。"""
+    if request.method == 'OPTIONS':
+        return _cors()
+    child, err = _holiday_child_or_400(child)
+    if err:
+        _set_cors(err[0])
+        return err
+    plan = _holiday_v2_plan(child)
+    if not plan:
+        resp = jsonify({'ok': False, 'error': 'holiday plan not found'})
+        _set_cors(resp)
+        return resp, 404
+    out = dict(plan)
+    out['tasksDone'] = _holiday_tasks_done(child)
+    # ⚠️ 不能叫 habits：种子里的 habits 是 4 个习惯键的列表（sleep/exercise/screen/study），
+    # 打卡记录必须用独立字段名 habitRecords，否则会覆盖计划结构。
+    out['habitRecords'] = _holiday_habits_records(child)
+    out['reviews'] = _holiday_reviews(child)
+    resp = jsonify(out)
+    _set_cors(resp)
+    return resp
+
+
+@app.route('/api/holiday/<child>/task', methods=['POST', 'OPTIONS'])
+def holiday_task_toggle_api(child):
+    """单任务勾选/取消：写 tasks_<child>.json 的 twp-<id> 键（与 KidTasksBridge 同源）。"""
+    if request.method == 'OPTIONS':
+        return _cors()
+    child, err = _holiday_child_or_400(child)
+    if err:
+        _set_cors(err[0])
+        return err
+    body = request.get_json(force=True, silent=True) or {}
+    tid = str(body.get('id') or '').strip()
+    if not tid or len(tid) > 120 or not re.match(r'^[A-Za-z0-9_\-]+$', tid):
+        resp = jsonify({'ok': False, 'error': 'invalid task id'})
+        _set_cors(resp)
+        return resp, 400
+    done = bool(body.get('done'))
+    path = os.path.join(DATA_DIR, f'tasks_{child}.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            tasks = json.load(f)
+        if not isinstance(tasks, dict):
+            tasks = {}
+    except Exception:
+        tasks = {}
+    key = 'twp-' + tid
+    cur = tasks.get(key)
+    if isinstance(cur, dict):
+        cur['done'] = done
+        cur.setdefault('name', tid)
+    else:
+        tasks[key] = {'done': done, 'name': tid}
+    atomic_write(path, tasks, ensure_ascii=False)
+    _json_cache.pop(path, None)
+    resp = jsonify({'ok': True, 'id': tid, 'done': done})
+    _set_cors(resp)
+    return resp
+
+
+@app.route('/api/habits/<child>', methods=['GET', 'POST', 'OPTIONS'])
+def habits_api(child):
+    """习惯打卡（sleep/exercise/screen/study）：按日期独立写入 habits_<child>.json。"""
+    if request.method == 'OPTIONS':
+        return _cors()
+    child, err = _holiday_child_or_400(child)
+    if err:
+        _set_cors(err[0])
+        return err
+    if request.method == 'GET':
+        resp = jsonify({'child': child, 'records': _holiday_habits_records(child)})
+        _set_cors(resp)
+        return resp
+    body = request.get_json(force=True, silent=True) or {}
+    date = str(body.get('date') or '').strip()
+    habit = str(body.get('habit') or '').strip()
+    if not _DATE_RE.match(date) or habit not in HABIT_KEYS:
+        resp = jsonify({'ok': False, 'error': 'invalid date or habit'})
+        _set_cors(resp)
+        return resp, 400
+    done = bool(body.get('done'))
+    records = _holiday_habits_records(child)
+    day = records.get(date)
+    if not isinstance(day, dict):
+        day = {}
+    cell = day.get(habit)
+    if not isinstance(cell, dict):
+        cell = {}
+    cell['done'] = done
+    cell['time'] = datetime.now().isoformat(timespec='seconds') if done else None
+    day[habit] = cell
+    records[date] = day
+    path = _holiday_state_file(child, 'habits')
+    atomic_write(path, {'child': child, 'records': records}, ensure_ascii=False)
+    _json_cache.pop(path, None)
+    resp = jsonify({'ok': True, 'date': date, 'habit': habit, 'done': done, 'time': cell['time']})
+    _set_cors(resp)
+    return resp
+
+
+@app.route('/api/reviews/<child>', methods=['GET', 'POST', 'OPTIONS'])
+def reviews_api(child):
+    """周末回顾（本周亮点 + 下周微调）：按 weekStart 覆盖，存 reviews_<child>.json。"""
+    if request.method == 'OPTIONS':
+        return _cors()
+    child, err = _holiday_child_or_400(child)
+    if err:
+        _set_cors(err[0])
+        return err
+    if request.method == 'GET':
+        resp = jsonify({'child': child, 'reviews': _holiday_reviews(child)})
+        _set_cors(resp)
+        return resp
+    body = request.get_json(force=True, silent=True) or {}
+    week_start = str(body.get('weekStart') or '').strip()
+    try:
+        week = int(body.get('week'))
+    except (TypeError, ValueError):
+        week = 0
+    if not _DATE_RE.match(week_start) or week < 1 or week > 3:
+        resp = jsonify({'ok': False, 'error': 'invalid week / weekStart'})
+        _set_cors(resp)
+        return resp, 400
+    highlight = str(body.get('highlight') or '').strip()[:400]
+    tweak = str(body.get('tweak') or '').strip()[:400]
+    review = {
+        'child': child, 'week': week, 'weekStart': week_start,
+        'highlight': highlight, 'tweak': tweak,
+        'createdAt': datetime.now().isoformat(timespec='seconds'),
+    }
+    reviews = [r for r in _holiday_reviews(child)
+               if not (isinstance(r, dict) and r.get('weekStart') == week_start)]
+    reviews.append(review)
+    reviews.sort(key=lambda r: str(r.get('weekStart', '')) if isinstance(r, dict) else '')
+    path = _holiday_state_file(child, 'reviews')
+    atomic_write(path, {'child': child, 'reviews': reviews}, ensure_ascii=False)
+    _json_cache.pop(path, None)
+    resp = jsonify({'ok': True, 'review': review, 'reviews': reviews})
+    _set_cors(resp)
+    return resp
+
+
 # ── SMC Progress Records (trend tracking) ─────────────────────
 SMC_DATA_FILE = os.path.join(DATA_DIR, 'smc_records.json')
 
