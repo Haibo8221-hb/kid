@@ -158,6 +158,12 @@ jobs:
               echo "===== nginx -T auth_basic ====="
               nginx -T 2>/dev/null | grep -n "auth_basic\|htpasswd" | head -40
               echo
+              echo "===== nginx 编译模块（auth_request 支持检查）====="
+              nginx -V 2>&1 | tr ' ' '\n' | grep -i "auth_request\|http_auth" || echo "NO auth_request module"
+              echo "--- configure args 摘要 ---"
+              nginx -V 2>&1 | head -c 1200
+              echo
+              echo
               echo "===== plan-api service env ====="
               systemctl show plan-api -p Environment -p ExecStart 2>/dev/null | head -10
               echo
