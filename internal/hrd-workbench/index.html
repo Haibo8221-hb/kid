@@ -4136,25 +4136,29 @@ function cellHtml(c,r){
 }
 /* B2 筛选面板事件绑定（模块视图通用） */
 function bindFilterPanel(m){
-  var pop=$('#filterPop'); if(!pop) return;
-  Array.prototype.forEach.call(pop.querySelectorAll('input[data-fkey]'),function(cb){
-    cb.addEventListener('change',function(){
-      var k=cb.getAttribute('data-fkey'), v=cb.getAttribute('data-fval');
-      state.filters=state.filters||{};
-      var f=state.filters[m.key]||{};
-      var arr=f[k]||[];
-      var i=arr.indexOf(v);
-      if(cb.checked&&i<0) arr.push(v);
-      if(!cb.checked&&i>-1) arr.splice(i,1);
-      if(arr.length) f[k]=arr; else delete f[k];
-      state.filters[m.key]=f;
-      saveFilters(); state.focusIndex=-1; renderContent();
+  /* 修复(2026-12-15)：面板收起时 #filterPop 不存在，旧逻辑在此提前 return，
+     导致常驻筛选标签(单个 ✕ / 清除筛选)未绑定 click。仅将弹层内部事件包进 if(pop)，标签绑定保持无条件执行。 */
+  var pop=$('#filterPop');
+  if(pop){
+    Array.prototype.forEach.call(pop.querySelectorAll('input[data-fkey]'),function(cb){
+      cb.addEventListener('change',function(){
+        var k=cb.getAttribute('data-fkey'), v=cb.getAttribute('data-fval');
+        state.filters=state.filters||{};
+        var f=state.filters[m.key]||{};
+        var arr=f[k]||[];
+        var i=arr.indexOf(v);
+        if(cb.checked&&i<0) arr.push(v);
+        if(!cb.checked&&i>-1) arr.splice(i,1);
+        if(arr.length) f[k]=arr; else delete f[k];
+        state.filters[m.key]=f;
+        saveFilters(); state.focusIndex=-1; renderContent();
+      });
     });
-  });
-  var fc=$('#fClear'); if(fc) fc.addEventListener('click',function(){
-    state.filters[m.key]={}; saveFilters(); renderContent();
-  });
-  var fd=$('#fDone'); if(fd) fd.addEventListener('click',function(){ state.filterOpen=false; renderContent(); });
+    var fc=$('#fClear'); if(fc) fc.addEventListener('click',function(){
+      state.filters[m.key]={}; saveFilters(); renderContent();
+    });
+    var fd=$('#fDone'); if(fd) fd.addEventListener('click',function(){ state.filterOpen=false; renderContent(); });
+  }
   Array.prototype.forEach.call($('#content').querySelectorAll('[data-fdel]'),function(b){
     b.addEventListener('click',function(){
       var kv=b.getAttribute('data-fdel').split('|'), k=kv[0], v=kv.slice(1).join('|');
