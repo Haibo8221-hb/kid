@@ -619,6 +619,36 @@ function runPage(page) {
               else fail.push('R9：Jemma switchTab("goals") 未激活');
             } catch (e) { fail.push('R9：断言抛错 ' + e.message); }
 
+            // ── R12：专家团改版 — 报告单一真源 / 双视角 / 导航收敛 / 旧倒计时清理 ──
+            try {
+              const raw12 = fs.readFileSync(page.file, 'utf-8');
+              if (!/October report — full version/.test(raw12)) pass.push('R12：已移除 October 报告静态块');
+              else fail.push('R12：仍存在 October 报告静态块');
+              if (!/Bebras sprint|20 days out/.test(raw12)) pass.push('R12：首页旧 Bebras 倒计时已清理');
+              else fail.push('R12：仍存在旧 Bebras 倒计时');
+              if (!/July exam %/.test(raw12)) pass.push('R12：雷达注释不再写 July exam %');
+              else fail.push('R12：雷达注释仍是 July exam %');
+              const mainNav = [...doc.querySelectorAll('.sidebar-nav > li')].map(li => li.textContent.trim());
+              const primary = mainNav.filter(t => !/More/.test(t));
+              if (primary.length === 6) pass.push('R12：Jemma 主导航收敛为 6 项（Error Book / Predict 收进 More）');
+              else fail.push('R12：主导航项数 = ' + primary.length);
+              if (doc.getElementById('j-nav-more') && typeof window.toggleJMoreNav === 'function') pass.push('R12：More 折叠入口可用');
+              else fail.push('R12：More 折叠入口缺失');
+              const hasSummaryBtn = !!doc.getElementById('report-view-summary');
+              const hasSubjectsBtn = !!doc.getElementById('report-view-subjects');
+              const hasRefresh = /Refresh report/.test(raw12);
+              if (hasSummaryBtn && hasSubjectsBtn && hasRefresh) pass.push('R12：报告双视角 + Refresh 按钮就位');
+              else fail.push('R12：报告双视角 / Refresh 缺失 → summary=' + hasSummaryBtn + ' subjects=' + hasSubjectsBtn + ' refresh=' + hasRefresh);
+              ['getReportData', 'setReportView', 'addReportFocusTasks', 'toggleJMoreNav'].forEach(fn => {
+                if (typeof window[fn] === 'function') pass.push('R12：' + fn + ' 已定义');
+                else fail.push('R12：' + fn + ' 未定义');
+              });
+              const seeds = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'data-seed', 'twp_jemma_holiday.json'), 'utf-8'));
+              const focusItems = (seeds.days || []).flatMap(d => (d.items || [])).filter(i => /-r\d+$/.test(i.id));
+              if (focusItems.length >= 5) pass.push('R12：假期种子已注入 ' + focusItems.length + ' 条 December focus 微任务');
+              else fail.push('R12：focus 微任务不足 → ' + focusItems.length);
+            } catch (e) { fail.push('R12：断言抛错 ' + e.message); }
+
             resolve({ pass, fail });
       }, 150);
     }, 700);

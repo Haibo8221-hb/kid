@@ -64,7 +64,8 @@
     { "date": "2026-12-18", "items": [
       { "id": "hol-j1218-1", "label": "IMC 前 15 题：第 2 组 5 题", "sub": "看一题错题的思路即可" },
       { "id": "hol-j1218-2", "label": "15 分钟兴趣项目", "sub": "不加产出要求" },
-      { "id": "hol-j1218-3", "label": "钢琴 20 分钟", "sub": "如果当天有练琴安排" }
+      { "id": "hol-j1218-3", "label": "钢琴 20 分钟", "sub": "如果当天有练琴安排" },
+      { "id": "hol-j1218-r1", "label": "Computing：写 2 行 GameMaker 复盘", "sub": "December report focus · 5 分钟，当天有做项目才做" }
     ] },
     { "date": "2026-12-19", "items": [
       { "id": "hol-j1219-1", "label": "NRICH / UKMT 1 题 + 讲给家人听", "sub": "10 分钟" },
@@ -75,12 +76,14 @@
     { "date": "2026-12-21", "items": [
       { "id": "hol-j1221-1", "label": "IMC 前 15 题：第 3 组 5 题", "sub": "约 15 分钟" },
       { "id": "hol-j1221-2", "label": "Sparx / 学校数学 15 分钟", "sub": "不额外加题" },
-      { "id": "hol-j1221-3", "label": "15 分钟兴趣项目", "sub": "选今天最想碰的那个" }
+      { "id": "hol-j1221-3", "label": "15 分钟兴趣项目", "sub": "选今天最想碰的那个" },
+      { "id": "hol-j1221-r1", "label": "Spanish：5 个词 + 1 个语法点", "sub": "December report focus · 5 分钟；听说读 53%，写和翻译是弱项" }
     ] },
     { "date": "2026-12-22", "items": [
       { "id": "hol-j1222-1", "label": "NRICH / UKMT 1 题", "sub": "10 分钟；讲不清也没关系" },
       { "id": "hol-j1222-2", "label": "钢琴 20 分钟 / 完全休息", "sub": "看当天状态" },
-      { "id": "hol-j1222-3", "label": "15 分钟兴趣项目", "sub": "随手玩也算" }
+      { "id": "hol-j1222-3", "label": "15 分钟兴趣项目", "sub": "随手玩也算" },
+      { "id": "hol-j1222-r1", "label": "Physics：写 1 条完整实验方法", "sub": "December report focus · 自变量 / 取值范围 / 间隔，5 分钟" }
     ] },
     { "date": "2026-12-23", "items": [
       { "id": "hol-j1223-1", "label": "IMC 前 15 题：错题看 2 题思路", "sub": "只看，不刷整卷" },
@@ -98,7 +101,8 @@
     ] },
     { "date": "2026-12-28", "items": [
       { "id": "hol-j1228-1", "label": "读 10 页书", "sub": "可选" },
-      { "id": "hol-j1228-2", "label": "15 分钟兴趣项目", "sub": "Tinkercad / Scratch 都可以" }
+      { "id": "hol-j1228-2", "label": "15 分钟兴趣项目", "sub": "Tinkercad / Scratch 都可以" },
+      { "id": "hol-j1228-r1", "label": "Geography：1 个判断 + 1 个关键词 + 1 个事实", "sub": "December report focus · 5 分钟" }
     ] },
     { "date": "2026-12-29", "items": [
       { "id": "hol-j1229-1", "label": "NRICH / UKMT 1 题 + 讲给家人听", "sub": "10 分钟" },
@@ -123,7 +127,8 @@
     { "date": "2027-01-04", "items": [
       { "id": "hol-j0104-1", "label": "写下学期 1 个想试的兴趣目标", "sub": "1 句话，不设考试" },
       { "id": "hol-j0104-2", "label": "读 10 页书 + 2 行笔记", "sub": "可选" },
-      { "id": "hol-j0104-3", "label": "IMC 错题看 2 题思路", "sub": "不刷新题" }
+      { "id": "hol-j0104-3", "label": "IMC 错题看 2 题思路", "sub": "不刷新题" },
+      { "id": "hol-j0104-r1", "label": "Spanish / German：写下 GCSE 语言选择的信号", "sub": "December report focus · 2 分钟；不锁死，开学前再看" }
     ] },
     { "date": "2027-01-05", "items": [
       { "id": "hol-j0105-1", "label": "1/5 收口：写下寒假最有成就感的一件事", "sub": "两行就够" },

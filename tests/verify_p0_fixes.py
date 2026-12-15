@@ -259,6 +259,32 @@ _seed = _json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abs
                                      'data-seed', 'twp_diya.json'), encoding='utf-8'))
 tc.put('/api/twp/diya', json=_seed)
 
+# R12：已有 holiday 的运行时文件补发 December focus 微任务；家长 PUT 的计划绝不覆盖
+print('== TWP 假期 days 补发（R12）==')
+_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_seed_h = _json.load(open(os.path.join(_root, 'data-seed', 'twp_jemma_holiday.json'), encoding='utf-8'))
+_runtime_j = os.path.join(A.DATA_DIR, 'twp_jemma.json')
+try:
+    _old = dict(_seed_h)
+    _old['days'] = []
+    with open(_runtime_j, 'w', encoding='utf-8') as f:
+        _json.dump(_old, f, ensure_ascii=False)
+    A._json_cache.pop(_runtime_j, None)
+    d = tc.get('/api/twp/jemma').get_json()
+    _has_focus = any('-r' in (it.get('id') or '')
+                     for day in d.get('days', []) for it in (day.get('items') or []))
+    check(_has_focus, '已有 holiday 的旧 days 自动补发 December focus 微任务')
+    _custom = [{'id': 'custom', 'label': 'Custom Week', 'start': '2027-01-06',
+                'end': '2027-01-12', 'actions': []}]
+    tc.put('/api/twp/jemma', json={'weeks': _custom, 'nextCycleEnd': '2027-01-12'})
+    A._json_cache.pop(_runtime_j, None)
+    d = tc.get('/api/twp/jemma').get_json()
+    check(d['weeks'][0]['id'] == 'custom' and not d.get('days'),
+          '家长 PUT 新计划后 days 不被种子覆盖')
+finally:
+    with open(_runtime_j, 'w', encoding='utf-8') as f:
+        _json.dump(_seed_h, f, ensure_ascii=False)
+    A._json_cache.pop(_runtime_j, None)
 
 A._json_cache.clear()
 print('== R7 错因字段（cause PUT 读写回环 + stats 聚合）==')

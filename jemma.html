@@ -411,6 +411,9 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
   .compare-table{font-size:12px}
   .compare-table th,.compare-table td{padding:6px 7px}
 }
+  [hidden]{display:none!important}
+  .sidebar-nav .nav-more>div{padding:4px 0 6px 12px;display:grid;gap:4px;border-left:1px solid var(--border);margin-left:12px}
+  .sidebar-nav .nav-more>div a{font-size:12px;opacity:.85;white-space:nowrap}
 </style>
 <!-- 儿童友好高亮与互动组件层（共享样式表，两个孩子的页面各自独立渲染） -->
 <link rel="stylesheet" href="/assets/kid.css?v=20261214">
@@ -438,10 +441,14 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 <li><a href="#" data-tab="goals" onclick="switchTab('goals');return false">🎯 Goal Desk</a></li>
 <li><a href="#" data-tab="plan" onclick="switchTab('plan');return false">📅 My Plan</a></li>
 <li><a href="#" data-tab="stuff" onclick="switchTab('stuff');return false">📦 My Stuff</a></li>
-<li><a href="#" data-tab="errors" onclick="switchTab('errors');return false">📗 Error Book</a></li>
 <li><a href="#" data-tab="report" onclick="switchTab('report');return false">📄 Report</a></li>
-<li><a href="#" data-tab="calibrate" onclick="switchTab('calibrate');return false">🎯 Predict & Check</a></li>
 <li><a href="#" data-tab="chat" onclick="switchTab('chat');return false">💬 Ask AI</a></li>
+<li class="nav-more"><a href="#" onclick="toggleJMoreNav();return false">⋯ More</a>
+ <div id="j-nav-more" hidden>
+  <a href="#" data-tab="errors" onclick="switchTab('errors');return false">📗 Error Book</a>
+  <a href="#" data-tab="calibrate" onclick="switchTab('calibrate');return false">🎯 Predict &amp; Check</a>
+ </div>
+</li>
 </ul>
 <div class="sidebar-bottom">
 <div style="font-size:10px;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px">My Stuff</div>
@@ -607,12 +614,12 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 <summary>📆 Year 9 full-year plan</summary>
 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;font-size:14px;margin-top:10px">
 <div style="padding:10px 12px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--accent)">
-<b>Now → 1 Nov · Bebras sprint</b> · 20 days out<br>
-Bebras past puzzles — 2-3 per week (bebras.uk)<br>
-Timed practice: 45 min, one full round<br>
-Keep it fun — puzzles, not pressure<br>
-Sparx Maths — stay on schedule<br>
-Free art creation · 1h outdoor sports per day
+<b>17 Dec → 5 Jan · Holiday mode</b> · low load, rest first<br>
+Rest days: 20, 25, 26, 30 Dec and 1 Jan — no check-in needed<br>
+One IMC paper (60 min) in the whole holiday, then stop<br>
+NRICH / UKMT one puzzle a day — 10 minutes is enough<br>
+Python / Tinkercad: one small project to show<br>
+Piano, badminton and percussion keep the good energy going
 </div>
 <div style="padding:10px 12px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--accent)">
 <b>Nov → 27 Jan · IMC runway</b><br>
@@ -696,7 +703,7 @@ PS portfolio + academic reading notes
 </div>
 <div style="padding:10px 14px;background:var(--surface2);border-radius:8px;font-size:14px">
 <b style="color:var(--accent)"> Key Execution Checklist</b><br>
-<span style="color:var(--accent2)">Now:</span> Bebras 1 Nov · IMC prep weekly · keep Python projects going<br>
+<span style="color:var(--accent2)">Now:</span> Holiday 17 Dec – 5 Jan · IMC on 27 Jan · keep Python / Tinkercad going<br>
 <span style="color:var(--accent)">Y9:</span> 27 Jan: IMC — aim for Gold · explore Physics/Chemistry depth<br>
 <span style="color:var(--accent2)">Y9→Y10:</span> STEM summer camp · English confidence · GCSE options<br>
 <b style="color:var(--accent2)">Strategy:</b> Low Pressure + High Interest + Build Foundation
@@ -707,63 +714,8 @@ PS portfolio + academic reading notes
 </p>
 </details>
 
-<!-- 10月报告完整版（Strengths / Watch List / Risk Heatmap 原文保留） -->
-<details class="kid-details">
-<summary>📋 October report — full version</summary>
-<div class="dash-grid" style="margin-top:10px">
-<div class="section">
-<div class="section-title"> My strengths</div>
-<div style="font-size:14px;line-height:1.8;color:var(--accent2)">
- Effort "Above Standard" in 7 subjects — Maths / English / German / History / Geography / Biology / Art<br>
- Maths — July 88% (13 points above the median) + effort Above this time too — double confirmed<br>
- English — a big turnaround: in March the teacher still said "gets stuck in the analysis", and this time Dr McKendry gave Above<br>
- Biology — the slide has stopped (the earlier 77→72 was worrying); effort is Above this time<br>
- German — the 15/15 run continues and the TU9 German path is going well<br>
- Piano Grade 8 in progress (external subject, not graded in the report)
-</div>
-</div>
-<div class="section kid-focus-card">
-<div class="section-title"> Needs attention · My Watch List</div>
-<div style="font-size:15px;line-height:2;color:var(--text2)">
- <div class="kid-focus-item"><b>Physics effort is only Meeting</b> — July 82% shows the ability is fine, but Mrs Streule rated effort low this time (the same teacher gave Diya Above) — a state problem, not an ability problem</div>
- <div class="kid-focus-item"><b>Computing effort: Meeting</b> — contest ability (Bebras Distinction) is well beyond class requirements, but Mr Howe rated classroom effort as average — participation and contest ability are two different things</div>
- <div class="kid-focus-item"><b>Chemistry effort: Meeting</b> — July 74% (+2) is acceptable, but the effort rating is soft — do not let it become the next subject to slip</div>
- <div class="kid-focus-item"><b>Latin is off the timetable</b> — the report shows Classical Civilisation — has the subject changed? Worth confirming</div>
- <div class="kid-focus-item"><b>This page only has effort ratings</b> — there is no score page; the parent will remember to ask for a Performance data sheet</div>
- <div class="kid-focus-item"><b>First competition season</b> — Bebras in November, IMC on 27 January. The result is feedback, not a verdict</div>
-</div>
-</div>
-</div>
-<div class="section" style="background:linear-gradient(135deg,#ffffff 0%,#f0f2f5 100%);margin-top:12px">
-<div class="section-title">Risk Heatmap</div>
-<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;font-size:14px">
-<div style="padding:8px 12px;background:rgba(255,169,77,0.1);border-radius:8px;border-left:3px solid var(--orange)">
- <b>English confidence</b> — Resolved ✓ — in March "gets stuck in the analysis" → October effort Above (Dr McKendry)
-</div>
-<div style="padding:8px 12px;background:rgba(255,212,59,0.1);border-radius:8px;border-left:3px solid var(--yellow)">
- <b>Does not put hand up in class</b> — Low Probability · Low Impact — History/Drama she is reluctant to speak up in — more encouragement is enough
-</div>
-<div style="padding:8px 12px;background:rgba(255,212,59,0.08);border-radius:8px;border-left:3px solid var(--yellow)">
- <b>Biology slipping</b> — Resolved ✓ — effort is back to Above (Mrs Mawdesley)
-</div>
-<div style="padding:8px 12px;background:rgba(255,169,77,0.1);border-radius:8px;border-left:3px solid var(--orange)">
- <b>STEM classroom effort is soft</b> — Med Probability · Med Impact — Physics/Computing/Chemistry all "Meeting" — ability is there, this is a signal about classroom engagement: a light push, no pressure
-</div>
-<div style="padding:8px 12px;background:rgba(56,217,169,0.1);border-radius:8px;border-left:3px solid var(--accent2)">
- <b>First competition season (Bebras + IMC)</b> — Low Probability · Med Impact — worth a first try; the result is feedback, not a verdict
-</div>
-<div style="padding:8px 12px;background:rgba(56,217,169,0.08);border-radius:8px;border-left:3px solid var(--accent2)">
- <b>6 years to university</b> — Confirmed · Positive — there is time, no rush to decide, learn what you like first
-</div>
-</div>
-<div style="margin-top:12px;font-size:15px;color:var(--text2);line-height:2">
-<div style="color:var(--accent2);font-weight:600;margin-bottom:4px">My take</div>
-<b>Year 9 is the last year to "try everything"</b> — maths + coding + science + art put together is a genuinely interesting route<br>
-English confidence takes time — it is a "do I dare speak up" question, not a "can I do it" one. You have 4+ years, take it slowly.<br>
-<b style="color:var(--accent2)">My approach: </b> Less pressure, more interest — start with what you like, nudge the rest
-</div>
-</div>
-</details>
+<!-- School report details now come from /api/reports/jemma in the Report tab (single source of truth). -->
+
 
 <!-- Weekly Review -->
 <details class="kid-details" id="weekly-review-details">
@@ -941,6 +893,11 @@ English confidence takes time — it is a "do I dare speak up" question, not a "
 
 <div id="tab-report" class="tab-panel">
 <div class="panel-title">📄 School Report</div>
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+ <button class="filter-btn active" id="report-view-summary" onclick="setReportView('summary')">Summary</button>
+ <button class="filter-btn" id="report-view-subjects" onclick="setReportView('subjects')">Subject by subject</button>
+ <button class="btn" style="margin-left:auto;font-size:11px" onclick="loadReport(true)">↻ Refresh report</button>
+</div>
 <div id="report-body"><div class="empty-state">Loading report…</div></div>
 </div>
 
@@ -1235,7 +1192,7 @@ function genExecTasks(){
  const child='jemma';
  if(!tasksData[child]) tasksData[child]={};
  const newTasks=[
- {cat:'Maths', name:'Bebras past puzzles — 2-3 per week until 1 Nov'},
+ {cat:'Maths', name:'NRICH / UKMT puzzle — 1 a day, 10 minutes (to IMC 27 Jan)'},
  {cat:'Maths', name:'IMC prep from Nov — 1 past-paper section per week'},
  {cat:'English', name:'Reading journal — 1 entry per week (100-200 words)'},
  {cat:'English', name:'Practise "exploring different suggestions of words"'},
@@ -1270,12 +1227,10 @@ function genExecTasks(){
 const TIMER_TARGETS = [
 // UKMT IMC 2027 = 2027-01-27（来源：ukmt.org.uk/competition-calendar-2026-27）
 // 注：JMC 2027-05-05 仅限 Y8 及以下，Jemma 现Y9 已无资格，故本表不列 JMC
-// Bebras 2026 窗口：2026-11-09 ~ 11-20（来源：bebras.uk）
-// 已移除（2026-10-15，已过期）：Summer Start（2026-07-01）
+// Bebras 2026 window (9-20 Nov) is over; the next real dates are the holiday end and IMC 2027-01-27.
  {id:'t-gcse', name:'GCSE Exams', target:'2029-05-01', tag:'Jemma', tagClass:'green'},
  {id:'t-imc', name:'UKMT IMC', target:'2027-01-27', tag:'Jemma', tagClass:'accent2'},
- {id:'t-bebras', name:'Bebras window closes', target:'2026-11-20', tag:'Jemma', tagClass:'green'}
- // Half Term(2026-10-26) 已过期移除（2026-11-11）；Bebras 改挂窗口截止日（首日 11-09 已过，挂截止日才有行动意义）
+ {id:'t-holiday', name:'Holiday ends', target:'2027-01-05', tag:'Jemma', tagClass:'green'}
 ];
 
 // Radar Chart (Canvas)
@@ -1781,7 +1736,11 @@ function filterResources(f){
  renderResources();
 }
 
-// Tab Navigation（低龄化重构后：Today / My Plan / My Stuff / Error Book / Ask AI 五个 tab）
+// Tab Navigation (6 primary tabs; Error Book and Predict & Check live under More)
+function toggleJMoreNav(){
+ const box=document.getElementById('j-nav-more');
+ if(box) box.hidden=!box.hidden;
+}
 function reloadEmbed(frameId){
  const f=document.getElementById(frameId);
  if(f && f.src){ f.src=f.src; }
@@ -1806,23 +1765,82 @@ function switchTab(tab){
 // ── School Report (from /api/reports/jemma) ─────────────────
 const REPORT_LABEL={exceptional:'Exceptional',above:'Above',meeting:'Meeting',below:'Below'};
 const REPORT_COLOR={exceptional:'var(--accent2)',above:'var(--accent)',meeting:'var(--text2)',below:'var(--red)'};
-let _reportLoaded=false;
+let REPORT_DATA=null;
+let REPORT_FETCH=null;
+let REPORT_VIEW='summary';
+const REPORT_CACHE_KEY='jemma_report_cache';
+
+// Single source of truth: /api/reports/jemma. localStorage is only an offline fallback.
+function getReportData(force){
+ if(force || !REPORT_FETCH){
+  REPORT_FETCH=(async()=>{
+   try{
+    const r=await fetch('/api/reports/jemma',{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(d && (d.reports||[]).length){
+     REPORT_DATA=d;
+     try{ localStorage.setItem(REPORT_CACHE_KEY,JSON.stringify(d)); }catch(_){}
+    }
+   }catch(e){
+    try{
+     const cached=JSON.parse(localStorage.getItem(REPORT_CACHE_KEY)||'null');
+     if(cached && (cached.reports||[]).length) REPORT_DATA=cached;
+    }catch(_){}
+   }
+   return REPORT_DATA;
+  })();
+ }
+ return REPORT_FETCH;
+}
+
+function setReportView(view){
+ REPORT_VIEW=view||'summary';
+ const s=document.getElementById('report-view-summary');
+ const b=document.getElementById('report-view-subjects');
+ if(s) s.classList.toggle('active',REPORT_VIEW==='summary');
+ if(b) b.classList.toggle('active',REPORT_VIEW==='subjects');
+ const wrap=document.getElementById('report-body');
+ if(!wrap) return;
+ const a=wrap.querySelector('[data-report-view="summary"]');
+ const c=wrap.querySelector('[data-report-view="subjects"]');
+ if(a) a.hidden=REPORT_VIEW!=='summary';
+ if(c) c.hidden=REPORT_VIEW!=='subjects';
+}
 
 async function loadReport(force){
- if(_reportLoaded && !force) return;
  const box=document.getElementById('report-body');
  if(!box) return;
  box.innerHTML='<div class="empty-state">Loading report…</div>';
+ const d=await getReportData(!!force);
+ const rep=d&&(d.reports||[])[0];
+ if(!rep){ box.innerHTML='<div class="empty-state">No report available yet. Refresh to try again.</div>'; return; }
+ renderReport(rep,d.updated||'');
+ setReportView(REPORT_VIEW);
+}
+
+// Turn the report focus list into checkable steps in My Plan (dedupe by generated task id).
+async function addReportFocusTasks(){
+ const d=REPORT_DATA||await getReportData(false);
+ const rep=d&&(d.reports||[])[0];
+ const status=document.getElementById('report-focus-status');
+ if(!rep){ if(status) status.textContent='No report available.'; return; }
+ let all={};
  try{
-  const r=await fetch('/api/reports/jemma');
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const d=await r.json();
-  const rep=(d.reports||[])[0];
-  if(!rep){ box.innerHTML='<div class="empty-state">No report yet.</div>'; return; }
-  renderReport(rep,d.updated||'');
-  _reportLoaded=true;
+  const r=await fetch('/api/tasks?user=jemma',{cache:'no-store'});
+  if(r.ok) all=(await r.json())||{};
+ }catch(_){}
+ let added=0;
+ (rep.focus||[]).forEach((f,i)=>{
+  const id='jr-focus-'+(rep.period||'report').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+(i+1);
+  if(!all[id]){ all[id]={done:false,name:f.subject+': '+f.action}; added++; }
+ });
+ try{
+  await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:'jemma',tasks:all})});
+  try{ localStorage.setItem('tasks_jemma',JSON.stringify(all)); }catch(_){}
+  if(status) status.textContent=added?('Added '+added+' focus step(s) to My Plan.'):'Focus steps are already in My Plan.';
  }catch(e){
-  box.innerHTML='<div class="empty-state">Could not load report: '+e.message+'</div>';
+  if(status) status.textContent='Could not save focus steps: '+e.message;
  }
 }
 
@@ -1850,12 +1868,16 @@ function renderReport(rep,updated){
  const rows=subjects.map(s=>{
   const perfCell=s.performance?'<span style="color:'+color(s.performance)+';font-weight:700">'+pick(s.performance)+'</span>':'<span style="color:var(--text2)">—</span>';
   const effCell='<span style="color:'+color(s.effort)+';font-weight:600">'+pick(s.effort)+'</span>';
+  const moved=!!(s.oct_effort && s.effort && s.oct_effort!==s.effort);
+  const trendCell=moved?'<span style="color:var(--accent2);font-size:12px;white-space:nowrap">'+pick(s.oct_effort)+' → '+pick(s.effort)+'</span>':'<span style="color:var(--text2);font-size:12px">no change</span>';
   const bg=s.change==='watch'?'background:rgba(245,158,11,.07);':'';
   return '<tr style="'+bg+'">'+
    '<td style="padding:10px 8px;border-top:1px solid var(--border);font-weight:600;white-space:nowrap">'+arrow(s.change)+' '+s.name+'</td>'+
    '<td style="padding:10px 8px;border-top:1px solid var(--border);white-space:nowrap">'+effCell+'</td>'+
+   '<td style="padding:10px 8px;border-top:1px solid var(--border);white-space:nowrap">'+trendCell+'</td>'+
    '<td style="padding:10px 8px;border-top:1px solid var(--border);white-space:nowrap">'+perfCell+'</td>'+
-   '<td style="padding:10px 8px;border-top:1px solid var(--border);font-size:14px;color:var(--text2)">'+(s.target||'')+'</td>'+
+   '<td style="padding:10px 8px;border-top:1px solid var(--border);font-size:13px;color:var(--text2)">'+(s.target||'')+'</td>'+
+   '<td style="padding:10px 8px;border-top:1px solid var(--border);font-size:12px;color:var(--text2)">'+(s.note||'')+'</td>'+
   '</tr>';
  }).join('');
 
@@ -1864,7 +1886,10 @@ function renderReport(rep,updated){
    '<div style="font-size:12px;color:var(--text2);letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px">Housemistress · '+(hm.house||'')+'</div>'+
    '<div style="font-size:15px;line-height:1.75">'+hm.text+'</div></div>':'';
 
- document.getElementById('report-body').innerHTML=
+ const actsList=(rep.activities||[]).map(a=>'<span style="display:inline-block;padding:5px 10px;margin:0 6px 6px 0;background:var(--surface2);border-radius:12px;font-size:13px">'+a+'</span>').join('');
+ const focusBtn='<button class="btn" style="font-size:11px;margin-top:10px" onclick="addReportFocusTasks()">Add focus steps to My Plan</button><span id="report-focus-status" style="font-size:11px;color:var(--accent2);margin-left:8px"></span>';
+
+ const summaryView=
   '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">'+
    stat('Above or better',above+'<span style="font-size:14px;color:var(--text2)">/'+subjects.length+'</span>','var(--accent)')+
    stat('Exceptional',exc,'var(--accent2)')+
@@ -1880,17 +1905,26 @@ function renderReport(rep,updated){
    '<div style="font-weight:700;margin-bottom:6px">What the report says</div>'+
    '<ul style="margin:0;padding-left:18px;font-size:15px;line-height:1.75">'+hl+'</ul></div>'+
   '<div style="font-weight:700;margin:18px 0 10px">Focus this term</div>'+
-  '<div style="display:grid;gap:10px;margin-bottom:18px">'+fo+'</div>'+
-  '<div style="font-weight:700;margin:18px 0 8px">Every subject</div>'+
+  '<div style="display:grid;gap:10px;margin-bottom:8px">'+fo+'</div>'+focusBtn+
+  hmBlock+
+  (actsList?'<div style="font-weight:700;margin:18px 0 6px">Life outside lessons</div><div>'+actsList+'</div>':'');
+
+ const subjectsView=
+  '<div style="font-size:12px;color:var(--text2);margin-bottom:10px">'+rep.period+' · '+subjects.length+' subjects · effort trend is October → December, taken from the same report</div>'+
   '<div style="overflow-x:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)">'+
-   '<table style="width:100%;border-collapse:collapse;font-size:15px">'+
+   '<table style="width:100%;border-collapse:collapse;font-size:14px">'+
     '<thead><tr style="text-align:left">'+
      '<th style="padding:10px 8px;font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px">Subject</th>'+
      '<th style="padding:10px 8px;font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px">Effort</th>'+
+     '<th style="padding:10px 8px;font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px">Oct → Dec</th>'+
      '<th style="padding:10px 8px;font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px">Performance</th>'+
      '<th style="padding:10px 8px;font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px">Teacher target</th>'+
-    '</tr></thead><tbody>'+rows+'</tbody></table></div>'+
-  hmBlock;
+     '<th style="padding:10px 8px;font-size:12px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px">Evidence</th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table></div>';
+
+ document.getElementById('report-body').innerHTML=
+  '<div data-report-view="summary">'+summaryView+'</div>'+
+  '<div data-report-view="subjects" hidden>'+subjectsView+'</div>';
 }
 
 // Study Tips Rotator — 低龄化重设计（2026-10-18）：三行结构
@@ -1992,6 +2026,7 @@ function renderTipCard(el){
 async function loadDashboard(){
  renderToday3();
  loadStudyTips();
+ await getReportData(false);
  drawMainRadar();
  initSubjectAnalysis();
  // Also load child data (banner, tasks, planner)
@@ -2002,29 +2037,37 @@ async function loadDashboard(){
 }
 
 function initSubjectAnalysis(){
- const subjects=[
- {name:'Mathematics', grade:'Effort: Above', status:'above', trend:'Ms Cave · July 88%, 13 points above the median, effort recognised again', bar:85, tag:'Consistent Star', tagClass:'green', say:'July 88% — 13 points above the median, effort is Above again. Solid!'},
- {name:'English', grade:'Effort: Above', status:'above', trend:'Dr McKendry · In March "stuck in the analysis" → effort now Above, a big turnaround', bar:85, tag:'Big Climb', tagClass:'green', say:'From "stuck in the analysis" to Above — you did it!'},
- {name:'German', grade:'Effort: Above', status:'above', trend:'Mrs McVean · keep it up after 15/15 — the TU9 path is going well', bar:85, tag:'TU9 Ready', tagClass:'green', say:'The 15/15 run continues, the TU9 German path is going well'},
- {name:'History', grade:'Effort: Above', status:'above', trend:'Mr Davies · strong at structure and analysis', bar:85, tag:'Strong Writer', tagClass:'green', say:'Strong at structure and analysis — the writer Mr Davies recognised'},
- {name:'Geography', grade:'Effort: Above', status:'above', trend:'Dr Prata · a new strong subject on the list', bar:85, tag:'Strong', tagClass:'green', say:'A new strong subject on the list — Dr Prata endorsed it too'},
- {name:'Biology', grade:'Effort: Above', status:'above', trend:'Mrs Mawdesley · stopped the slide (July 77→72), effort turned around', bar:85, tag:'Turnaround', tagClass:'green', say:'The earlier 77→72 was worrying, but effort has turned around'},
- {name:'Art', grade:'Effort: Above', status:'above', trend:'Mrs Sherwood · her own words in July: a talented Artist', bar:85, tag:'Creative Star', tagClass:'green', say:'Her own words in July: a talented Artist'},
- {name:'Physics', grade:'Effort: Meeting', status:'meeting', trend:'Mrs Streule · July 82% is strong, but the effort rating this time is not high', bar:62, tag:'Watch Effort', tagClass:'yellow', say:'July 82% — ability is fine, raising your hand more would be even better'},
- {name:'Computing', grade:'Effort: Meeting', status:'meeting', trend:'Mr Howe · Bebras Distinction — contest level far above class, but classroom effort is average', bar:62, tag:'Watch Effort', tagClass:'yellow', say:'Bebras Distinction! The contest is way above class — show off in class too?'},
- {name:'Chemistry', grade:'Effort: Meeting', status:'meeting', trend:'Mrs Campbell · July 74% (+2) is decent, but the effort rating is soft', bar:62, tag:'Watch Effort', tagClass:'yellow', say:'July 74% (+2) — climbing, do not let it slide'},
- {name:'Classical Civilisation', grade:'Effort: Meeting', status:'meeting', trend:'Mrs Workman · new subject (replacing Latin? to confirm)', bar:62, tag:'New', tagClass:'yellow'},
- {name:'Drama', grade:'Effort: Meeting', status:'meeting', trend:'Mr Rogers · needs a push to put his hand up', bar:62, tag:'On Track', tagClass:'yellow'},
- {name:'Business', grade:'Effort: Meeting', status:'meeting', trend:'Mrs Workman', bar:62, tag:'On Track', tagClass:'yellow'},
- {name:'3D Design', grade:'Effort: Meeting', status:'meeting', trend:'Mr Hudson', bar:62, tag:'On Track', tagClass:'yellow'},
- {name:'Physical Education', grade:'Effort: Meeting', status:'meeting', trend:'Mrs Lamb', bar:62, tag:'On Track', tagClass:'yellow'},
- {name:'P.S.H.E.', grade:'Effort: Meeting', status:'meeting', trend:'Mr Cropper', bar:62, tag:'On Track', tagClass:'yellow'},
- ];
- // Today #4：徽章墙（Above 全上 + 重点关注的 3 科，点一颗听一句话）
+ const d=REPORT_DATA;
+ const rep=d&&(d.reports||[])[0];
  const badgeBox=document.getElementById('subject-badges');
+ const grid=document.getElementById('subject-grid');
+ if(!rep){
+  if(badgeBox) badgeBox.innerHTML='<span style="font-size:12px;color:var(--text2)">Report not loaded yet.</span>';
+  if(grid) grid.innerHTML='<div class="empty-state">Report not loaded yet.</div>';
+  return;
+ }
+ const label=(v)=>REPORT_LABEL[v]||'—';
+ const score=(v)=>v==='exceptional'?95:v==='above'?82:v==='meeting'?65:v==='below'?45:60;
+ const subjects=(rep.subjects||[]).map(s=>{
+  const eff=s.effort, perf=s.performance;
+  const status=(eff==='exceptional'||perf==='exceptional'||eff==='above')?'above':(s.change==='watch'?'watch':'meeting');
+  const moved=!!(s.oct_effort&&s.oct_effort!==eff);
+  const tag=perf==='exceptional'?'Exceptional':(s.change==='watch'?'Watch':(moved?'Climbing':'On track'));
+  return {
+   name:s.name,
+   grade:'Effort: '+label(eff),
+   status,
+   trend:(s.teacher?s.teacher+' · ':'')+'Effort '+label(eff)+(moved?' (was '+label(s.oct_effort)+')':'')+' · Performance '+(perf?label(perf):'not graded')+(s.target?' · '+s.target:''),
+   bar:score(perf&&perf!=='below'?perf:eff),
+   tag,
+   tagClass:status==='above'?'green':'yellow',
+   say:(s.note||'')+(s.target?' '+s.target:'')
+  };
+ });
+ // Today: a short badge wall driven by the latest report (excellence + watch points only).
  if(badgeBox){
-  const featured=subjects.filter(s=>s.status==='above'||s.tag==='Watch Effort');
-  badgeBox.innerHTML=featured.map((s,i)=>{
+  const featured=subjects.filter(s=>s.tag==='Exceptional'||s.tag==='Watch'||s.tag==='Climbing').slice(0,8);
+  badgeBox.innerHTML=featured.map(s=>{
    const cls=s.status==='above'?'kid-badge star':'kid-badge watch';
    const icon=s.status==='above'?'⭐':'🌱';
    return `<button type="button" class="${cls}" data-say="${s.say||''}" data-name="${s.name}">${icon} ${s.name}</button>`;
@@ -2040,16 +2083,15 @@ function initSubjectAnalysis(){
    });
   });
  }
- // My Plan/Today 折叠：全部科目卡（原有完整渲染）
- const grid=document.getElementById('subject-grid');
  if(!grid) return;
+ // My Plan / Today fold: every subject, with October-to-December effort movement.
  grid.innerHTML=subjects.map(s=>{
-  const cardClass=s.status==='risk'?' subject-card risk':s.status==='above'?' subject-card excellent':' subject-card';
+  const cardClass=s.status==='above'?' subject-card excellent':' subject-card';
   return `<div class="${cardClass.trim()}">
   <div class="sj-name">${s.name}</div>
   <div class="sj-grade ${s.status}">${s.grade}</div>
   <div class="sj-trend">${s.trend}</div>
-  <div class="sj-bar"><div class="sj-bar-fill" style="width:${s.bar}%;background:${s.status==='risk'?'var(--red)':s.status==='above'?'var(--accent2)':'var(--accent)'}"></div></div>
+  <div class="sj-bar"><div class="sj-bar-fill" style="width:${s.bar}%;background:${s.status==='above'?'var(--accent2)':'var(--accent)'}"></div></div>
   ${s.tag?`<span class="sj-tag tag ${s.tagClass}">${s.tag}</span>`:''}
   </div>`;
  }).join('');
@@ -2117,10 +2159,18 @@ function drawRadar(canvasId, labels, datasets, legendId){
  }
 }
 function drawMainRadar(){
- const labels=['Maths','Physics','Computing','German','History','English'];
- drawRadar('radarCanvas', labels, [[88,82,92,95,82,68]], 'radar-legend');
+ const d=REPORT_DATA;
+ const rep=d&&(d.reports||[])[0];
  const leg=document.getElementById('radar-legend');
- if(leg) leg.innerHTML='<span style="color:#4f8cff"> Jemma</span> <span style="color:var(--text2);font-size:11px">· radar = July exam %, this report has no score page</span>';
+ if(!rep){ if(leg) leg.textContent=''; return; }
+ const picks=[['Mathematics','Maths'],['Physics','Physics'],['Computing','Computing'],['German','German'],['History','History'],['English','English']];
+ const score=(v)=>v==='exceptional'?95:v==='above'?82:v==='meeting'?65:45;
+ const data=picks.map(function(p){
+  const s=(rep.subjects||[]).find(x=>x.name===p[0]);
+  return {short:p[1],val:s?score(s.performance&&s.performance!=='below'?s.performance:s.effort):60};
+ });
+ drawRadar('radarCanvas', data.map(x=>x.short), [data.map(x=>x.val)], 'radar-legend');
+ if(leg) leg.innerHTML='<span style="color:#4f8cff"> Jemma</span> <span style="color:var(--text2);font-size:11px"> · effort + performance from '+rep.period+' (grade map, not exam %)</span>';
 }
 
 // Child Panel Loader 
@@ -2609,9 +2659,9 @@ async function loadCompCal(){
 function renderCountdown(){
  const today=new Date(); today.setHours(0,0,0,0);
  const events = [
+ {label:'Holiday ends', date:'2027-01-05', emoji:'🎄', color:'#2980b9'},
  {label:'UKMT IMC 2027', date:'2027-01-27', emoji:'🥇', color:'#8e44ad'},
- {label:'Bebras window closes', date:'2026-11-20', emoji:'🦫', color:'#2980b9'},
-  {label:'GCSE Starts', date:'2029-05-01', emoji:'📚', color:'#e74c3c'}
+ {label:'GCSE Starts', date:'2029-05-01', emoji:'📚', color:'#e74c3c'}
  ];
  // My Plan：完整倒计时条
  const strip=document.getElementById('countdown-strip');
@@ -2659,29 +2709,29 @@ let TWP_JEMMA = [];
 let TWP_JEMMA_HOLIDAY = null;
 let TWP_JEMMA_DAYS = [];
 const TWP_JEMMA_SEED = [
- {id:'w1-errors', taskLabel:'Week 1 · Getting into the error-book habit', label:'Week 1 · Starting and habits', start:'2026-10-15', end:'2026-10-21',
-  goal:'Build the error-book habit: one mistake a day into the Error Book (two lines: what went wrong, and the right approach)',
-  focus:'<b>This week</b> pick one weak point in Maths / Science / German each and put it in the weekly plan · try one Bebras past paper (to get the feel)',
+ {id:'hol-jw1-warmup', taskLabel:'Holiday Week 1 · gentle warm-up', label:'Holiday Week 1 · gentle warm-up', start:'2026-12-17', end:'2026-12-23',
+  goal:'Get the IMC feel back and stay curious. No extra problem sets, no catch-up cramming.',
+  focus:'<b>12/20</b> is a rest day. At most one 30-45 minute block a day; Maths / Computing / Science by interest.',
   actions:[
-   {id:'w1-d1', label:'One mistake a day into the Error Book', sub:'Getting it wrong is fine — write it down and you will have it'},
-   {id:'w1-d2', label:'Try one Bebras past paper', sub:'Get the feel of it, no timing needed'},
-   {id:'w1-d3', label:'Write one weak point for each of the three subjects', sub:'Maths / Science / German — pick just one'}
+   {id:'hol-jw1-d1', label:'IMC first 15 questions: 5 at a time', sub:'15-20 minutes; only look at the thinking behind wrong answers'},
+   {id:'hol-jw1-d2', label:'Sparx / school maths, 15 minutes', sub:'Only what was set at school - no extra work'},
+   {id:'hol-jw1-d3', label:'15-minute interest project: Python / Tinkercad', sub:'Pick one a day; no output target'}
   ]},
- {id:'w2-flashcards', taskLabel:'Week 2 · 5 flashcards, three subjects', label:'Week 2 · Active recall', start:'2026-10-22', end:'2026-10-28',
-  goal:'5 flashcards for each of the three subjects (cover the answer, say it, then flip) — 20 minutes a day',
-  focus:'<b>25/10</b> blank rest day · <b>half term</b> at most one 2h deep block a day, full rest in the afternoon and evening · Bebras paper 2 timed',
+ {id:'hol-jw2-low', taskLabel:'Holiday Week 2 · low family load', label:'Holiday Week 2 · low family load', start:'2026-12-24', end:'2026-12-30',
+  goal:'Christmas keeps only 10-minute tasks. Interests and rest come first.',
+  focus:'<b>12/25, 12/26, 12/30</b> full rest · on other days pick one line below; skipping is completely fine.',
   actions:[
-   {id:'w2-d1', label:'5 flashcards for each of the three subjects', sub:'Question on the front, answer on the back'},
-   {id:'w2-d2', label:'20 minutes of flashcards a day', sub:'Cover the answer, say it out loud first'},
-   {id:'w2-d3', label:'25/10 — blank rest day', sub:'Rest is part of the plan'}
+   {id:'hol-jw2-d1', label:'NRICH / UKMT 1 puzzle + explain it at home', sub:'10 minutes; it is fine if you cannot explain it yet'},
+   {id:'hol-jw2-d2', label:'Read 10 pages + 2 lines of notes', sub:'Optional; write the part you liked'},
+   {id:'hol-jw2-d3', label:'Piano 20 minutes / full rest', sub:'Only if there is a practice slot that day'}
   ]},
- {id:'w3-bebras-review', taskLabel:'Week 3 · Sort Bebras mistakes three ways', label:'Week 3 · Review and final push', start:'2026-10-29', end:'2026-11-04',
-  goal:'Bebras pre-contest review: sort your mistakes three ways (careless / did not understand / no time) — the biggest pile is your focus for the final push',
-  focus:'<b>Bebras in November</b> (date per the school notice) · after the contest, sort every wrong answer three ways and file it in the Error Book',
+ {id:'hol-jw3-return', taskLabel:'Holiday Week 3 · back-to-school calibration', label:'Holiday Week 3 · back-to-school calibration', start:'2026-12-31', end:'2027-01-05',
+  goal:'One timed IMC paper (60 min) and one small Python / Tinkercad showcase; 1/5 is a gentle close.',
+  focus:'<b>1/1</b> New Year rest · <b>1/27 IMC</b>: one timed check only, no volume chase; 1/5 is review only.',
   actions:[
-   {id:'w3-d1', label:'Bebras paper 2 — timed', sub:'45 minutes — treat it like a real contest'},
-   {id:'w3-d2', label:'Sort mistakes three ways', sub:'careless / did not understand / no time'},
-   {id:'w3-d3', label:'File the post-contest mistakes in the Error Book', sub:'Write two lines by category: what went wrong + the right approach'}
+   {id:'hol-jw3-d1', label:'Timed IMC paper (60 min) + 3-way mistake sort', sub:'Careless / not understood / ran out of time'},
+   {id:'hol-jw3-d2', label:'Python / Tinkercad one-page showcase', sub:'Screenshot + 2 lines: which step I liked'},
+   {id:'hol-jw3-d3', label:'Write one interest goal for next term', sub:'One sentence; no target attached'}
   ]},
 ];
 // 当前周判定：今天落在哪个周区间；都不在就取最近的一周

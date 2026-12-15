@@ -2350,6 +2350,24 @@ def _twp_should_upgrade_holiday(child, path, data):
         return False
     return data.get('weeks') == old_data.get('weeks')
 
+def _twp_should_refresh_holiday_days(child, data):
+    """假期种子新增 focus 微任务后，给未改过 weeks 的运行时文件补发 days。
+
+    家长 PUT 过的 weeks 与假期种子不同 → 绝不覆盖。勾选状态存在 tasks_<child>.json，
+    与这里的 days 无关，因此刷新不会丢打卡。
+    """
+    seed = _twp_holiday_seed_path(child)
+    if not (os.path.exists(seed) and isinstance(data, dict) and data.get('holiday')):
+        return False
+    try:
+        with open(seed, encoding='utf-8') as f:
+            seed_data = json.load(f)
+    except Exception:
+        return False
+    if data.get('weeks') != seed_data.get('weeks'):
+        return False
+    return data.get('days') != seed_data.get('days')
+
 def _twp_valid(data):
     """结构校验：weeks 至少 1 周，每周含 label/start/end（YYYY-MM-DD）；actions 若有须为 list。"""
     if not isinstance(data, dict) or not isinstance(data.get('weeks'), list) or not data['weeks']:
@@ -2378,13 +2396,21 @@ def twp_api(child):
         data = _cached_json_read(path, ttl=10)
         # 假期窗口优先：运行时文件若还是 10-11 月旧周期，则用 *_holiday.json 覆盖返回并落盘
         holiday_seed = _twp_holiday_seed_path(child)
-        if (not isinstance(data, dict) or not data.get('weeks')
-                or _twp_should_upgrade_holiday(child, path, data)):
+        need_upgrade = (not isinstance(data, dict) or not data.get('weeks')
+                        or _twp_should_upgrade_holiday(child, path, data))
+        need_days_refresh = (not need_upgrade and _twp_should_refresh_holiday_days(child, data))
+        if need_upgrade or need_days_refresh:
             seed = holiday_seed if os.path.exists(holiday_seed) else _twp_seed_path(child)
             if os.path.exists(seed):
                 try:
                     with open(seed, encoding='utf-8') as f:
-                        data = json.load(f)
+                        seed_data = json.load(f)
+                    if need_days_refresh:
+                        data = dict(data)
+                        data['days'] = seed_data.get('days', data.get('days', []))
+                        data['updatedAt'] = seed_data.get('updatedAt', data.get('updatedAt', ''))
+                    else:
+                        data = seed_data
                     atomic_write(path, data, ensure_ascii=False, indent=2)
                     _json_cache.pop(path, None)
                 except Exception:
