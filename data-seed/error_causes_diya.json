@@ -1,0 +1,457 @@
+{
+  "purpose": "Diya 113 条历史错题真实错因标注（专家团 2026-12-15 逐条审阅 weaknesses 原文得出）；仅补缺不覆盖；concept 87 / careless 25 / time 1",
+  "causes": {
+    "diya_math_q4a_sequences": {
+      "cause": "concept",
+      "cause_evidence": "Found nth term of numerator only, ignored denominator pattern"
+    },
+    "diya_math_q13_recurring": {
+      "cause": "concept",
+      "cause_evidence": "Misidentified which digits recur (only the 6 recurs, not 346)"
+    },
+    "diya_math_q14_similar": {
+      "cause": "concept",
+      "cause_evidence": "Applied area scale factor directly to time (a VOLUME measure)"
+    },
+    "diya_math_q15b_tangraph": {
+      "cause": "concept",
+      "cause_evidence": "Cannot identify or name the asymptotes"
+    },
+    "diya_math_q20_surds": {
+      "cause": "careless",
+      "cause_evidence": "Arithmetic errors in surd expansion"
+    },
+    "diya_math_q21_inequalities": {
+      "cause": "concept",
+      "cause_evidence": "Working contains errors in the factorisation/solving steps"
+    },
+    "diya_math_q22_circle": {
+      "cause": "concept",
+      "cause_evidence": "Proof incomplete — only stated ∠ABO = 90°"
+    },
+    "diya_chem_quantitative_gap": {
+      "cause": "concept",
+      "cause_evidence": "All mole calculations left blank — cannot apply n=m/Mr or n=c×V"
+    },
+    "diya_chem_q04_1_misread": {
+      "cause": "careless",
+      "cause_evidence": "Answered for MgCl₂ instead of Cl₂ — misread 'chlorine molecule' as 'magnesium chloride'"
+    },
+    "diya_chem_q02_5_ionic_eq": {
+      "cause": "concept",
+      "cause_evidence": "Wrote full symbol equation instead of ionic equation"
+    },
+    "diya_chem_q02_1_so2": {
+      "cause": "concept",
+      "cause_evidence": "Named a reactant (O₂) not a product"
+    },
+    "diya_chem_q03_2_pressure": {
+      "cause": "concept",
+      "cause_evidence": "Confused temperature effect with pressure effect"
+    },
+    "diya_chem_q03_3_evaluation": {
+      "cause": "concept",
+      "cause_evidence": "Factual error: hydrogen has LESS energy per litre (5700 vs 34,000 kJ/L), not more"
+    },
+    "diya_chem_q04_3_ionic_props": {
+      "cause": "concept",
+      "cause_evidence": "'Electrons are giant' is meaningless"
+    },
+    "diya_chem_q05_3_activation": {
+      "cause": "concept",
+      "cause_evidence": "Missing the KEY point: more collisions have energy ≥ activation energy → more SUCCESSFUL collisions"
+    },
+    "diya_chem_q06_4_intermolecular": {
+      "cause": "concept",
+      "cause_evidence": "Says 'intermolecular force' but graphene's strength comes from COVALENT BONDS within the layer — NOT intermolecular forces between layers"
+    },
+    "diya_chem_q06_5_graphene_h": {
+      "cause": "concept",
+      "cause_evidence": "Says carbon is bonded to 'hydrogen' — it's bonded to other CARBON atoms (3 C-C bonds per C atom)"
+    },
+    "diya_chem_q06_6_graphite": {
+      "cause": "concept",
+      "cause_evidence": "Doesn't explain WHY the layers slide — missing 'weak intermolecular forces between layers'"
+    },
+    "diya_chem_q02_4_displacement": {
+      "cause": "concept",
+      "cause_evidence": "The overall type is DISPLACEMENT, not reduction"
+    },
+    "diya_eng_q1_extract": {
+      "cause": "concept",
+      "cause_evidence": "Inferred instead of extracted — wrote 'she can do embroidery' when text only says she LOOKED for embroidery to do"
+    },
+    "diya_eng_q4_misread": {
+      "cause": "careless",
+      "cause_evidence": "Misread lines 18-21 — claimed Dick was 'easy-going' when he is clearly angry from line 18"
+    },
+    "diya_eng_spag": {
+      "cause": "careless",
+      "cause_evidence": "Spelling: dissapated→dissipated, ammously→ambiguously, resped→respect, Carrer→Career"
+    },
+    "phys_Q11_3": {
+      "cause": "concept",
+      "cause_evidence": "Partially correct. The answer identifies that the voltage is low, but does not explain why this makes it safe (e.g., low current, cannot overcome body resistanc"
+    },
+    "phys_Q11_2": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. Resistance is directly proportional to length, so the graph should be a straight line through the origin."
+    },
+    "phys_Q11_1": {
+      "cause": "concept",
+      "cause_evidence": "The answer describes the basic method but lacks detail on how to measure/calculate resistance, repeat readings, and control variables. The answer is incomplete."
+    },
+    "phys_Q10_5": {
+      "cause": "careless",
+      "cause_evidence": "Incorrect. The calculation is correct (365 × 0.92 = 335.8 ≈ 336), but the final answer written is 836, which is a transcription error."
+    },
+    "phys_Q10_4": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. The answer is unclear and does not describe a specific precaution. A valid precaution is storing waste in secure, shielded containers."
+    },
+    "phys_Q10_3": {
+      "cause": "careless",
+      "cause_evidence": "Incorrect. The power must be converted to watts (500 MW = 500 × 10⁶ W). Then E = 500 × 10⁶ × 3600 = 1.8 × 10⁹ J."
+    },
+    "phys_Q10_2": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. The correct equation linking energy, power, and time is E = P × t."
+    },
+    "phys_Q10_1": {
+      "cause": "concept",
+      "cause_evidence": "Q10.1.1: Correct. Q10.1.2: Incorrect. Uranium splits and releases neutrons. Q10.1.3: Correct."
+    },
+    "phys_Q09_4": {
+      "cause": "concept",
+      "cause_evidence": "No attempt made. This topic is part of the GCSE Physics specification."
+    },
+    "phys_Q09_3": {
+      "cause": "careless",
+      "cause_evidence": "Good calculations and comparison of advantages/disadvantages. The answer is slightly unclear in wording but covers the key points. Awarded 3/4."
+    },
+    "phys_Q09_2": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. When water is pumped uphill, its gravitational potential energy store increases."
+    },
+    "phys_Q07_6": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. If energy is transferred to the surroundings, more total energy is needed to melt the fuse."
+    },
+    "phys_Q07_5": {
+      "cause": "careless",
+      "cause_evidence": "Incorrect. The mass must be converted to kg (0.016 g = 0.000016 kg). Then E = 60000 × 0.000016 = 0.96 J."
+    },
+    "phys_Q07_2": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. The neutral wire is blue. Green and yellow is the earth wire."
+    },
+    "phys_Q06_2": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. Alpha radiation is stopped by paper. Rock C's count dropped to background with paper, so Rock C emits alpha. The reason given is also wrong."
+    },
+    "phys_Q03_5": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. The formula was rearranged incorrectly. It should be h = Ep / (m × g) = 24000 / (240 × 9.8) = 10.2 m."
+    },
+    "phys_Q02_6": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. With equal resistances (200 Ω each), the pd is shared equally, so it is 1.5 V. The reason given is also incorrect."
+    },
+    "phys_Q02_1": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. The frequency of the UK mains supply is 50 Hz."
+    },
+    "phys_Q01_6": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. Electrons are the particles that are transferred when a spark jumps from a negatively charged object."
+    },
+    "phys_Q01_5": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. The air becomes ionised (conductive) before a spark jumps, not neutral."
+    },
+    "phys_Q01_1": {
+      "cause": "concept",
+      "cause_evidence": "The student's hair gains a negative charge because it is in contact with the negatively charged dome and electrons are transferred to the hair."
+    },
+    "chem_09_5": {
+      "cause": "concept",
+      "cause_evidence": "No attempt was made to answer the question. The key is to link the larger atomic size of calcium to the ease of losing its outer electron. You need to revise th"
+    },
+    "chem_09_4": {
+      "cause": "careless",
+      "cause_evidence": "You correctly calculated the volume in dm³ (0.03), which gains 1 mark. However, you forgot to convert the answer from dm³ to cm³. The question asks for the volu"
+    },
+    "chem_09_3": {
+      "cause": "concept",
+      "cause_evidence": "You have one valid step: using a beaker to contain overspill (or to hold the burette). This gains 1 mark. However, 'mole measure cup' is not standard equipment "
+    },
+    "chem_09_1": {
+      "cause": "concept",
+      "cause_evidence": "You have correctly identified that a weak acid has a higher pH than a strong acid, which gains 1 mark. However, the key definition is about 'partial dissociatio"
+    },
+    "chem_08_3": {
+      "cause": "concept",
+      "cause_evidence": "No attempt was made to answer the question. This is a key calculation topic. You need to learn the method: calculate total energy absorbed to break bonds, calcu"
+    },
+    "chem_08_2": {
+      "cause": "concept",
+      "cause_evidence": "Incorrect. The reaction is exothermic, so the products must have a lower energy than the reactants. Profile A shows this correctly, with a clear drop in energy "
+    },
+    "chem_08_1": {
+      "cause": "concept",
+      "cause_evidence": "You have the right idea about needing little energy to break bonds, but you have confused the type of bond. Boiling point depends on the strength of the intermo"
+    },
+    "chem_07_5": {
+      "cause": "concept",
+      "cause_evidence": "You correctly calculated the Mr of Fe₃O₄ (232), which gains 1 mark. However, you did not complete the calculation to find the percentage by mass. You needed to "
+    },
+    "chem_07_1": {
+      "cause": "concept",
+      "cause_evidence": "You have a basic idea that heat passes through the metal, which gains 1 mark. However, you need to be more specific. The mechanism involves the delocalised elec"
+    },
+    "chem_06_3": {
+      "cause": "concept",
+      "cause_evidence": "No attempt was made to answer the question. You need to revise the topic of fuel cells. The key points are the oxidation of hydrogen at the anode, the flow of e"
+    },
+    "chem_06_2": {
+      "cause": "concept",
+      "cause_evidence": "You have a good basic plan: you mention diluting the solution and measuring the voltage. This gains 3 marks for a reasonable method. However, you missed several"
+    },
+    "chem_06_1": {
+      "cause": "concept",
+      "cause_evidence": "You correctly ordered the metals by reactivity (Mg, Zn, Ni, Cu, Ag), which gains 1 mark. Your justification is partially correct (Mg has highest voltage, Ag has"
+    },
+    "chem_05_5": {
+      "cause": "concept",
+      "cause_evidence": "You correctly identified which ion moved to which electrode and that this created the separate colours. This gains 2 marks. To get the third mark, you needed to"
+    },
+    "chem_05_3": {
+      "cause": "careless",
+      "cause_evidence": "The question asks for the name of the product, not the type of ion. In aqueous calcium chloride, at the negative electrode (cathode), hydrogen is produced becau"
+    },
+    "chem_05_2": {
+      "cause": "concept",
+      "cause_evidence": "You have stated a property (high melting point) but not explained why it prevents electrolysis. The reason solid ionic compounds cannot be electrolysed is that "
+    },
+    "chem_05_1": {
+      "cause": "concept",
+      "cause_evidence": "This answer is completely incorrect. You have confused the process of electrolysis with the formation of an ionic compound. The question asks about the transfer"
+    },
+    "chem_04_6": {
+      "cause": "concept",
+      "cause_evidence": "'Impurities' is too vague and not a specific source of random error in this context. A better answer would be 'heat loss to the surroundings' or 'inconsistent s"
+    },
+    "chem_04_5": {
+      "cause": "concept",
+      "cause_evidence": "You correctly calculated the mean temperature (37.5 °C), which gains 1 mark. You also correctly identified that an uncertainty should be given, gaining another "
+    },
+    "chem_04_3": {
+      "cause": "concept",
+      "cause_evidence": "You correctly identified that polystyrene is a better insulator (or that glass conducts heat). However, you made an error in saying the results would be 'slight"
+    },
+    "chem_04_2": {
+      "cause": "concept",
+      "cause_evidence": "You correctly identified the general trend: temperature increases then plateaus. This gains 2 marks. However, you did not explain why the temperature increases "
+    },
+    "chem_04_1": {
+      "cause": "careless",
+      "cause_evidence": "You did not provide a drawing, so no marks can be awarded. The question required you to draw the lines on the graph. For full marks, you needed to show a line o"
+    },
+    "chem_03_3": {
+      "cause": "careless",
+      "cause_evidence": "You correctly identified that isotopes have the same number of protons. However, you made a key error by saying 'different number of protons' instead of 'differ"
+    },
+    "e1": {
+      "cause": "concept",
+      "cause_evidence": "{'examples': ['\"To begin with the author the manor as\" → 缺少动词，应该是 \\'To begin with, the author describes the manor as\\'', '\"as the describe \\'wrecked\\'\" → \\'desc"
+    },
+    "e2": {
+      "cause": "time",
+      "cause_evidence": "Didn't complete the square or differentiate"
+    },
+    "e3": {
+      "cause": "careless",
+      "cause_evidence": "Final step: should be 4/√((x-1)/3), not √((x-1)/3) × 1/4"
+    },
+    "e4": {
+      "cause": "concept",
+      "cause_evidence": "Classic surds error: cancelled √3 from numerator and denominator separately!"
+    },
+    "e5": {
+      "cause": "careless",
+      "cause_evidence": "Completely forgot height h — needed h = 6 × sin30° = 3 cm"
+    },
+    "e6": {
+      "cause": "concept",
+      "cause_evidence": "Probabilities completely wrong — no-replacement means denominators decrease!"
+    },
+    "e7": {
+      "cause": "concept",
+      "cause_evidence": "After expansion, didn't group y terms on one side"
+    },
+    "e8": {
+      "cause": "careless",
+      "cause_evidence": "Fatal: only checked y-2x=1 (4-3=1✅), never checked circle equation!"
+    },
+    "diya_lit_macbeth_howfar": {
+      "cause": "careless",
+      "cause_evidence": "Answered 'how strong' but NOT 'how far' — never addressed Lady Macbeth's eventual madness, sleepwalking, and suicide"
+    },
+    "diya_lit_macbeth_peezl": {
+      "cause": "concept",
+      "cause_evidence": "Analysis stops at identification: 'this is a superlative' — but never explains WHY Shakespeare chose 'direst' instead of 'most dire' or 'cruel'"
+    },
+    "diya_lit_macbeth_context": {
+      "cause": "concept",
+      "cause_evidence": "Context is vague: 'Jacobean women didn't have ambition' — true but generic, could apply to any female character"
+    },
+    "diya_chem_q014_waterbath": {
+      "cause": "concept",
+      "cause_evidence": "Used Bunsen burner + beaker setup instead of named equipment"
+    },
+    "diya_chem_q016_sodium": {
+      "cause": "careless",
+      "cause_evidence": "Wrote 'creative' instead of 'reactive' — word-choice error, not concept gap"
+    },
+    "diya_chem_q027_gp7trends": {
+      "cause": "concept",
+      "cause_evidence": "Got boiling point trend backwards — decreases instead of increases"
+    },
+    "diya_chem_q033_isotopes": {
+      "cause": "careless",
+      "cause_evidence": "Wrote 'protons' twice — second should be 'neutrons': 'same number of protons, different number of neutrons'"
+    },
+    "diya_chem_q051_cacl2": {
+      "cause": "concept",
+      "cause_evidence": "Confused electrolysis terminology with ionic bonding — 'anode/cathode' belong in electrolysis, not ionic compound formation"
+    },
+    "diya_chem_q053_electrode": {
+      "cause": "concept",
+      "cause_evidence": "Said 'anions' — fundamentally wrong. Anions go to the POSITIVE electrode (anode), not the negative electrode"
+    },
+    "diya_chem_q071_thermal": {
+      "cause": "concept",
+      "cause_evidence": "Generic 'heat passes through particles' — this describes any solid, not specifically metals"
+    },
+    "diya_chem_q073_equation": {
+      "cause": "careless",
+      "cause_evidence": "Initially ticked wrong answer (FeCl₂) — but self-corrected through working"
+    },
+    "diya_chem_q074_ionratio": {
+      "cause": "concept",
+      "cause_evidence": "Got Fe²⁺:Fe³⁺ ratio backwards — ticked 2Fe²⁺:1Fe³⁺ instead of 1Fe³⁺:2Fe²⁺"
+    },
+    "diya_chem_q075_percentmass": {
+      "cause": "careless",
+      "cause_evidence": "Used WRONG compound: Fe₃O₄ instead of Fe₂O₃ — read the question incorrectly"
+    },
+    "diya_chem_q081_boiling": {
+      "cause": "concept",
+      "cause_evidence": "CRITICAL misconception: breaking COVALENT BONDS (C-H, C-C) requires enormous energy — these bonds do NOT break during boiling"
+    },
+    "diya_chem_q091_weakacid": {
+      "cause": "concept",
+      "cause_evidence": "Described OBSERVATIONS (pH, colour) instead of DEFINITION (partially ionised)"
+    },
+    "diya_chem_q094_titration": {
+      "cause": "careless",
+      "cause_evidence": "Used 0.045 instead of 0.0045 — DECIMAL PLACE ERROR (factor of 10)"
+    },
+    "diya_phys_hw_q2b_2026-05-29": {
+      "cause": "concept",
+      "cause_evidence": "Resistance actually INCREASES (not decreases) with pd in a filament lamp"
+    },
+    "diya_phys_hw_q2d_2026-05-29": {
+      "cause": "concept",
+      "cause_evidence": "NTC thermistor: as temperature ↓, resistance ↑ (not decreases)"
+    },
+    "diya_phys_hw_q4a_2026-05-29": {
+      "cause": "concept",
+      "cause_evidence": "Missing: most alpha particles passed straight through → atom mostly empty space"
+    },
+    "diya_phys_hw_q10c_2026-05-29": {
+      "cause": "concept",
+      "cause_evidence": "Wrong answer: X has greater resistance, not Y"
+    },
+    "diya_phys_hw_q13a_2026-05-29": {
+      "cause": "careless",
+      "cause_evidence": "Named FACTORS affecting resistance, not TYPES of variable resistors"
+    },
+    "diya_phys_hw_q5a_2026-05-29": {
+      "cause": "concept",
+      "cause_evidence": "Current DECREASES (not increases) — higher total R means lower I from same V"
+    },
+    "diya_phys_hw_q7c_2026-05-29": {
+      "cause": "concept",
+      "cause_evidence": "Confused high-voltage transmission benefits with step-down transformer functions"
+    },
+    "diya_math_hw_q2e_2026-05-29": {
+      "cause": "careless",
+      "cause_evidence": "Algebraic slip: wrote 4+7 instead of y+7 — treated y as a number"
+    },
+    "diya_math_hw_q4d_2026-05-29": {
+      "cause": "careless",
+      "cause_evidence": "Incorrect final expression for q"
+    },
+    "diya_math_hw_q8_2026-05-29": {
+      "cause": "concept",
+      "cause_evidence": "Square root error: did not √ the entire right side expression"
+    },
+    "diya_chem_bonding_forces_20260530": {
+      "cause": "concept",
+      "cause_evidence": "Uses 'intermolecular forces' for ionic bonding (Q4.3) — ionic compounds don't have molecules"
+    },
+    "diya_chem_energy_sign_20260530": {
+      "cause": "concept",
+      "cause_evidence": "Can calculate bond energies (Q9.1, Q9.2 both correct) but can't interpret final ΔH"
+    },
+    "diya_chem_extended_response_20260530": {
+      "cause": "concept",
+      "cause_evidence": "Missing key comparison points (pollution, energy density, storage)"
+    },
+    "diya_chem_le_chatelier_20260530": {
+      "cause": "concept",
+      "cause_evidence": "Identified fewer moles on product side but drew wrong conclusion"
+    },
+    "diya_english_evaluation_q4_20260530": {
+      "cause": "concept",
+      "cause_evidence": "Focuses on WHAT happens rather than HOW the writer creates effects"
+    },
+    "diya_history_source_utility_20260530": {
+      "cause": "concept",
+      "cause_evidence": "Doesn't evaluate author BIAS/PURPOSE — mentions 'insider' and 'eyewitness' but doesn't question reliability"
+    },
+    "diya_physics_ohms_law_20260601": {
+      "cause": "concept",
+      "cause_evidence": "Writes Ohm's Law as R=I/V instead of R=V/I — FUNDAMENTAL formula error appearing twice"
+    },
+    "diya_physics_thermistor_circuit_20260601": {
+      "cause": "concept",
+      "cause_evidence": "Doesn't know thermistor is NTC: temp↓ → R↑"
+    },
+    "diya_physics_conventional_current_20260601": {
+      "cause": "concept",
+      "cause_evidence": "Doesn't state direction of conventional current (+ to -)"
+    },
+    "diya_physics_iv_graph_resistance_20260601": {
+      "cause": "concept",
+      "cause_evidence": "Picks Y instead of X — comparison is backwards"
+    },
+    "diya_physics_variable_resistor_20260601": {
+      "cause": "concept",
+      "cause_evidence": "Confuses 'factors that affect resistance' with 'types of variable resistors'"
+    },
+    "diya_physics_transformers_20260601": {
+      "cause": "concept",
+      "cause_evidence": "Ticked 'reduces wasted energy in transmission' — this is step-UP's role"
+    },
+    "diya_physics_contamination_irradiation_20260601": {
+      "cause": "careless",
+      "cause_evidence": "Table format confused her — put '5' and '6' under irradiation without proper pairing"
+    },
+    "diya_physics_ldr_behavior_20260601": {
+      "cause": "concept",
+      "cause_evidence": "R↑ correct, but says I also↑ — violates Ohm's Law"
+    }
+  }
+}

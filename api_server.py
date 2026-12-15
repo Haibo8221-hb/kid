@@ -5450,5 +5450,59 @@ def competition_calendar_api():
     return jsonify({'ok': True, 'child': child, 'verified_at': cal.get('verified_at'),
                     'sources': cal.get('sources', {}), 'items': items})
 
+# ── 启动迁移（2026-12-15 专家团改版）：data/ 是服务器真源、部署不 rsync，
+#    因此把"真实错因标注 + 报告 updatedAt"做成只补缺的迁移，绝不覆盖家长/孩子已有数据。
+def _migrate_diya_error_causes():
+    seed_path = os.path.join(os.path.dirname(__file__), 'data-seed', 'error_causes_diya.json')
+    err_path = os.path.join(DATA_DIR, 'errors_diya.json')
+    if not (os.path.exists(seed_path) and os.path.exists(err_path)):
+        return 0
+    try:
+        with open(seed_path, encoding='utf-8') as f:
+            mapping = (json.load(f) or {}).get('causes') or {}
+        with open(err_path, encoding='utf-8') as f:
+            errors = json.load(f)
+        if not isinstance(errors, list) or not mapping:
+            return 0
+        changed = 0
+        for e in errors:
+            if not isinstance(e, dict) or e.get('cause'):
+                continue
+            hit = mapping.get(e.get('id'))
+            if hit and hit.get('cause'):
+                e['cause'] = hit['cause']
+                if hit.get('cause_evidence'):
+                    e['cause_evidence'] = hit['cause_evidence']
+                changed += 1
+        if changed:
+            atomic_write(err_path, errors, ensure_ascii=False, indent=2)
+            _json_cache.pop(err_path, None)
+        return changed
+    except Exception:
+        return 0
+
+
+def _migrate_diya_report_updated_at():
+    path = os.path.join(DATA_DIR, 'reports_diya.json')
+    if not os.path.exists(path):
+        return False
+    try:
+        with open(path, encoding='utf-8') as f:
+            doc = json.load(f)
+        if not isinstance(doc, dict) or doc.get('updatedAt') or not (doc.get('reports') or []):
+            return False
+        doc['updatedAt'] = '2026-12-14T18:00:00+03:00'
+        atomic_write(path, doc, ensure_ascii=False, indent=2)
+        _json_cache.pop(path, None)
+        return True
+    except Exception:
+        return False
+
+
+_MIGRATION_RESULT = {
+    'diya_error_causes_added': _migrate_diya_error_causes(),
+    'diya_report_updated_at': _migrate_diya_report_updated_at(),
+}
+
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=int(os.environ.get('PORT', 5000)), debug=False)

@@ -547,7 +547,38 @@ function runPage(page) {
                   pass.push('R8：Subject Analysis 失败时给出原因 + 重试按钮（可自助排查）');
                 else fail.push('R8：Subject Analysis 失败态信息不足：' + failTxt.replace(/\s+/g, ' ').slice(0, 90));
               })
-              .then(() => { resolve({ pass, fail }); });
+              .then(() => {
+                // ── R13：Diya 专家团改版 — 报告真源 / 动态 Risks / 历史保留 / 真实错因 ──
+                try {
+                  const raw13 = fs.readFileSync(path.resolve(__dirname, '..', 'app.html'), 'utf-8');
+                  if (/function getDiyaReportData/.test(raw13) && /api\/reports\/diya/.test(raw13)) pass.push('R13：Diya 报告单一真源已定义');
+                  else fail.push('R13：Diya 报告单一真源缺失');
+                  if (!/Oct26 · 7|Maths 75% — Near-perfect/.test(raw13)) pass.push('R13：首页 Oct 硬编码成绩/优势文案已清理');
+                  else fail.push('R13：首页仍有 Oct 硬编码成绩或优势文案');
+                  if (/id="diya-risk-heatmap"/.test(raw13) && /function renderDiyaHomeSummary/.test(raw13)) pass.push('R13：Risks/Strengths/Upgrade 由报告动态生成');
+                  else fail.push('R13：Risks/Strengths/Upgrade 动态容器或渲染函数缺失');
+                  if (/October 2026 snapshot — kept for progress comparison/.test(raw13)) pass.push('R13：October 历史快照折叠保留（可查进展）');
+                  else fail.push('R13：October 历史快照未保留');
+                  if (/id="diya-report-view-summary"/.test(raw13) && /id="diya-report-view-subjects"/.test(raw13) && /Refresh report/.test(raw13)) pass.push('R13：Diya 报告双视角 + Refresh 就位');
+                  else fail.push('R13：Diya 报告双视角 / Refresh 缺失');
+                  ['getDiyaReportData', 'renderDiyaHomeSummary', 'setDiyaReportView', 'addDiyaReportFocusTasks', 'addErrorCauseDrill'].forEach(fn => {
+                    if (typeof window[fn] === 'function') pass.push('R13：' + fn + ' 已定义');
+                    else fail.push('R13：' + fn + ' 未定义');
+                  });
+                  const rep13 = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'data', 'reports_diya.json'), 'utf-8'));
+                  if (rep13.updatedAt && rep13.updated === '2026-12-14') pass.push('R13：报告 updatedAt 就位且为 12 月');
+                  else fail.push('R13：报告 updatedAt 缺失或不是 12 月');
+                  const err13 = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'data', 'errors_diya.json'), 'utf-8'));
+                  const causes13 = err13.reduce((m, e) => { if (e.cause) m[e.cause] = (m[e.cause] || 0) + 1; return m; }, {});
+                  if ((causes13.concept || 0) > 60 && (causes13.careless || 0) > 10 && err13.length === 113)
+                    pass.push('R13：真实错因已补（concept ' + causes13.concept + ' / careless ' + causes13.careless + ' / time ' + (causes13.time || 0) + '，113 条全保留）');
+                  else fail.push('R13：错因分布异常 → ' + JSON.stringify(causes13) + ' n=' + err13.length);
+                  const seed13 = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'data-seed', 'goals_seed.json'), 'utf-8'));
+                  if (seed13.goals.length >= 12 && seed13.goals.some(g => g['目标ID'] === 'diya-dec-art-submit')) pass.push('R13：目标种子保留历史 + 新增 12 月 focus 目标');
+                  else fail.push('R13：目标种子未含 12 月 focus 目标');
+                } catch (e) { fail.push('R13：断言抛错 ' + e.message); }
+                resolve({ pass, fail });
+              });
               return;
             } catch (e) { fail.push('R8：断言抛错 ' + e.message); }
             resolve({ pass, fail });

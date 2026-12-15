@@ -654,6 +654,29 @@ try:
 except Exception as _e:
     check(False, 'Reloc 自动闭环自检异常：%s' % _e)
 
+print('\n== 2026-12-15 Diya 报告改版迁移（只补缺、不覆盖）==')
+try:
+    _seed_map = os.path.join(os.path.dirname(A.__file__), 'data-seed', 'error_causes_diya.json')
+    check(os.path.exists(_seed_map), '错因种子映射文件存在')
+    _seed_doc = json.load(open(_seed_map, encoding='utf-8'))
+    check(len(_seed_doc.get('causes') or {}) == 113, '错因种子覆盖 113 条历史错题')
+    _sample = [{'id': 'diya_math_q20_surds', 'question': 'x'}, {'id': 'diya_math_q4a_sequences'},
+               {'id': 'diya_math_q13_recurring', 'cause': 'careless'}]
+    A.atomic_write(os.path.join(tmp, 'errors_diya.json'), _sample, ensure_ascii=False)
+    _added = A._migrate_diya_error_causes()
+    _after = json.load(open(os.path.join(tmp, 'errors_diya.json'), encoding='utf-8'))
+    check(_added == 2, f'迁移只补缺 cause 的 2 条（实际 {_added}）')
+    check(_after[2]['cause'] == 'careless', '已有 cause 不被迁移覆盖（仍为 careless）')
+    check(_after[0]['cause'] == 'careless' and _after[1]['cause'] == 'concept', '缺项按真实种子补齐')
+    A.atomic_write(os.path.join(tmp, 'reports_diya.json'),
+                   {'child': 'diya', 'updated': '2026-12-14', 'reports': [{'period': 'December 2026'}]},
+                   ensure_ascii=False)
+    check(A._migrate_diya_report_updated_at() is True, '报告 updatedAt 迁移执行')
+    _rep = json.load(open(os.path.join(tmp, 'reports_diya.json'), encoding='utf-8'))
+    check(bool(_rep.get('updatedAt')), '报告 updatedAt 已落盘')
+except Exception as _e:
+    check(False, 'Diya 改版迁移自检异常：%s' % _e)
+
 print('\n结果:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAILED -> {FAILS}')
 if FAILS:
     import sys as _sys

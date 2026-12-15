@@ -642,7 +642,7 @@ canvas.radar{width:240px!important;height:240px!important}
 <div id="twp-cycle-hint" class="section" hidden style="border-left:4px solid var(--orange);padding:10px 16px;font-size:13px;line-height:1.7;color:var(--text2);margin-bottom:10px"></div>
 <div class="section" style="border-left:4px solid var(--accent2)">
 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
- <div class="section-title" style="margin:0"> 📌 Next 3 Weeks · 15 Oct → 4 Nov</div>
+ <div class="section-title" style="margin:0"> 📌 Next 3 Weeks · <span id="diya-twp-range">17 Dec → 5 Jan · holiday</span></div>
 </div>
 <div id="twp-diya" class="twp-grid"></div>
 </div>
@@ -671,7 +671,7 @@ canvas.radar{width:240px!important;height:240px!important}
 
 <!-- Subject Analysis -->
 <div class="section" style="background:linear-gradient(135deg,var(--surface) 0%,var(--surface2) 100%)">
-<div class="section-title"> Latest Grades Analysis · Headington Oct 2026 Half-Term (Y11)</div>
+<div class="section-title"> Latest Grades Analysis · <span id="diya-report-period">Loading…</span></div>
 <div class="subject-grid" id="subject-grid"></div>
 <div class="stats-row">
  <div class="radar-wrap-mini">
@@ -686,63 +686,41 @@ canvas.radar{width:240px!important;height:240px!important}
 </div>
 </div>
 
-<!-- Strengths + Risk -->
+<!-- Strengths + Upgrade：全部由 /api/reports/diya 动态生成（ October 原文见下方历史对照） -->
 <div class="dash-grid">
 <div class="section">
-<div class="section-title"> Strengths</div>
-<div style="font-size:14px;line-height:1.8;color:var(--accent2)">
- Maths 75% — Near-perfect calculator paper (dropped 6 marks)<br>
- Physics 71% — Confidence + skills growing steadily<br>
- English ⬆️ 4/3→6/5 — Biggest win this term<br>
- FMaths enrolled + UKMT SMC eligible<br>
- Headington Oxbridge Prep Programme<br>
- Accepted Learning Development support — mindset shift
-</div>
+<div class="section-title"> Strengths <span id="diya-report-stamp" style="font-size:11px;color:var(--text2);font-weight:400;margin-left:6px"></span></div>
+<div id="diya-strengths" style="font-size:14px;line-height:1.8;color:var(--accent2)">Loading…</div>
 </div>
 <div class="section kid-focus-card">
 <div class="section-title"> My Upgrade List</div>
-<div style="font-size:15px;line-height:2;color:var(--text2)">
- <div class="kid-focus-item" data-goal="chem7"><b>Chemistry</b> — Level 6 in Oct (44% in the Jun/Jul mocks → clearly recovering). Next step: one more level to 7.<span class="goal-progress" id="gp-chem7" style="color:var(--accent2);font-weight:600"></span></div>
- <div class="kid-focus-item" data-goal="petal"><b>English analysis depth</b> — vocabulary keeps growing. Next step: add words that go deeper.<span class="goal-progress" id="gp-petal" style="color:var(--accent2);font-weight:600"></span></div>
- <div class="kid-focus-item" data-goal="practical"><b>Physics required practicals</b> — Next step: learn the method descriptions by heart.<span class="goal-progress" id="gp-practical" style="color:var(--accent2);font-weight:600"></span></div>
- <div class="kid-focus-item" data-goal="chem-alevel"><b>Chemistry A-level</b> — still deciding after the GCSE results (not on my main path — just a backup).<span class="goal-progress" id="gp-chem-alevel" style="color:var(--accent2);font-weight:600"></span></div>
- <div class="kid-focus-item" data-goal="hist16"><b>History 16-markers</b> — Next step: practise the answer steps for 16-mark questions.<span class="goal-progress" id="gp-hist16" style="color:var(--accent2);font-weight:600"></span></div>
- <div class="kid-focus-item" data-goal="smc"><b>SMC mock 70/125</b> — number theory and algebra reasoning have gaps (Q9-13 not scored yet). Next step: drill those question types.<span class="goal-progress" id="gp-smc" style="color:var(--accent2);font-weight:600"></span></div>
-</div>
+<div id="diya-upgrade" style="font-size:15px;line-height:2;color:var(--text2)">Loading…</div>
 </div>
 </div>
 
-<!-- Risk Heatmap + Core Assessment：成人分析语域，折叠收起，不占孩子每日视野 -->
+<!-- Risk Heatmap + Core Assessment：成人分析语域，动态渲染；折叠收起，不占孩子每日视野 -->
 <details class="section" style="background:linear-gradient(135deg,var(--surface) 0%,var(--surface2) 100%)">
 <summary style="cursor:pointer;font-weight:600;color:var(--text2);user-select:none">Grown-up notes: risk &amp; strategy (for parents/teachers)</summary>
-<div class="section-title" style="margin-top:10px"> Risk Heatmap</div>
-<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
-<div style="padding:14px 16px;min-height:80px;background:rgba(255,107,107,0.1);border-radius:10px;border-left:4px solid var(--red);font-size:14px;line-height:1.7">
-<div style="font-weight:700;color:var(--red);margin-bottom:4px">HIGH RISK</div>
-Chemistry — A-level decision pending: only evaluated at ≥7, decided after GCSE results
+<div class="section-title" style="margin-top:10px"> Risk Heatmap <span style="font-size:11px;color:var(--text2);font-weight:400">· from latest report</span></div>
+<div id="diya-risk-heatmap" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px">Loading…</div>
+<div id="diya-core-assessment" style="margin-top:12px;font-size:14px;color:var(--text2);line-height:1.8"></div>
+<!-- 历史对照：10 月原文保留，方便家长查进展（只读，不参与当前渲染） -->
+<details style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px">
+<summary style="cursor:pointer;font-size:12px;color:var(--text2);user-select:none">📚 October 2026 snapshot — kept for progress comparison (not current)</summary>
+<div style="font-size:13px;line-height:1.8;color:var(--text2);margin-top:8px">
+<b>Strengths then:</b> Maths 75% near-perfect calculator paper · Physics 71% growing · English 4/3→6/5 biggest win · FMaths enrolled + SMC eligible · Learning Development support accepted.<br>
+<b>Upgrade list then:</b> Chemistry 6 → push for 7 · English analysis depth · Physics required practicals · Chemistry A-level decision after GCSE · History 16-markers · SMC mock 70/125 number theory + algebra gap.<br>
+<b>Risks then:</b> HIGH — Chemistry A-level decision pending (≥7). MEDIUM — English/History analysis depth and 16-marker steps. LOW — Maths/Physics/English confirmed, Drama 68%.<br>
+<b>Core assessment then:</b> Year 11 = GCSE year, exams 12 May 2027; English must hold 5/6; Chemistry conditional not in Plan A; English priority + past-paper cycle.
 </div>
-<div style="padding:14px 16px;min-height:80px;background:rgba(255,169,77,0.1);border-radius:10px;border-left:4px solid var(--orange);font-size:14px;line-height:1.7">
-<div style="font-weight:700;color:var(--orange);margin-bottom:4px">MEDIUM RISK</div>
-English · History — analysis depth and 16-marker steps, trainable in 4–6 weeks
-</div>
-<div style="padding:14px 16px;min-height:80px;background:rgba(56,217,169,0.1);border-radius:10px;border-left:4px solid var(--accent2);font-size:14px;line-height:1.7">
-<div style="font-weight:700;color:var(--accent2);margin-bottom:4px">LOW / CONFIRMED</div>
-Maths · Physics · English ⬆️ — strengths confirmed; Drama 68% a pleasant surprise, maintain
-</div>
-</div>
-<div style="margin-top:12px;font-size:14px;color:var(--text2);line-height:1.8">
-<div style="color:var(--accent2);font-weight:600;margin-bottom:4px">Diya Core Assessment:</div>
-<b>Year 11 = GCSE Year.</b> Exams start 12 May 2027 — about 7 months out. English must hold 5/6; <b>Chemistry is NOT in Plan A</b> — only evaluated if a third subject is needed (if FMaths fails), needs ≥7.<br>
-Maths+Physics are strong but not a free pass — A-level is 3–4× harder than GCSE.<br>
-<b style="color:var(--accent2)">Strategy:</b> <b>English priority</b> (Chemistry conditional, not in Plan A) · past-paper cycle every subject · maintain Maths/Physics advantage · all subjects 7+.
-</div>
+</details>
 </details>
 
 <!-- SMC Progress -->
 <div class="section" style="border-left:4px solid var(--orange)">
 <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
 <div class="section-title" style="margin:0"> 🏆 SMC Progress</div>
-<span style="font-size:12px;color:var(--text2)">Sat 7 Oct 2026 · result to school in Nov · 2025 thresholds: Gold 72+ / Silver 57+ / Bronze 46+</span>
+<span style="font-size:12px;color:var(--text2)">2026 sat · Bronze Award confirmed in December report · 2025 thresholds: Gold 72+ / Silver 57+ / Bronze 46+</span>
 <button onclick="toggleSMCForm()" style="margin-left:auto;background:var(--accent);color:#fff;border:none;padding:6px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer">+ New Mock</button>
 </div>
 
@@ -837,10 +815,11 @@ After GCSE: A-level bridging start
 <div style="padding:10px 12px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--accent)">
 <b>Phase A · Y11 GCSE Year (now)</b><br>
 GCSE target 887776+<br>
-SMC sat Oct — review when result lands<br>
-BPhO IPC entry (Feb-Mar 2027)<br>
-Chemistry ≥7 decides 4th A-level (the 4th subject must be a DAAD List A subject if taking the German route)<br>
-English hold 5/6
+SMC Bronze confirmed Dec — number theory / algebra gap still worth drilling<br>
+Art final submission 6 Jan · BPhO IPC entry (Feb-Mar 2027)<br>
+Chemistry reached 7 in Dec — A-level decision moves to after GCSE results<br>
+Physics 7→6 with effort Above→Meeting — the one red flag to fix<br>
+English hold 5/6 · English Lit technique + precise expression
 </div>
 <div style="padding:10px 12px;background:var(--surface2);border-radius:8px;border-left:3px solid var(--accent2)">
 <b>Phase B · Y12 Sprint</b><br>
@@ -895,7 +874,7 @@ Hong Kong parallel: HKUST+PolyU
 <!-- 规划整合区：当前主计划 + 规划文档导航 -->
 <div class="section" style="border-left:4px solid var(--accent2)">
 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
- <div class="section-title" style="margin:0"> 📌 Current Main Plan · Next 3 Weeks (15 Oct → 4 Nov)</div>
+ <div class="section-title" style="margin:0"> 📌 Current Main Plan · Next 3 Weeks (<span class="diya-twp-range-mirror">17 Dec → 5 Jan · holiday</span>)</div>
 </div>
 <div style="font-size:13px;color:var(--text2);line-height:1.7">📌 This week's 3-week plan: see <a href="#" onclick="switchTab('dashboard');return false" style="color:var(--accent)">Dashboard → Current Main Plan</a> (one plan lives only on Dashboard — no editing in two places)</div>
 <div style="margin-top:10px;font-size:11px;color:var(--text2)">
@@ -1121,7 +1100,13 @@ ERROR BOOK
  SUBJECT ANALYSIS
  -->
 <div id="tab-subject-analysis" class="tab-panel">
-<div class="panel-title"> My Grades · Diya</div>
+<div class="panel-title"> My Grades · Diya
+ <span style="margin-left:10px;display:inline-flex;gap:6px;vertical-align:middle">
+  <button class="filter-btn active" id="diya-report-view-summary" onclick="setDiyaReportView('summary')">Summary</button>
+  <button class="filter-btn" id="diya-report-view-subjects" onclick="setDiyaReportView('subjects')">Subject by subject</button>
+  <button class="btn" style="font-size:11px" onclick="loadDiyaReport(true)">↻ Refresh report</button>
+ </span>
+</div>
 <div id="diya-report"><div class="error-empty">Loading report…</div></div>
 <div id="sa-grid" class="sa-grid"><div class="error-empty">Loading...</div></div>
 </div>
@@ -1828,7 +1813,8 @@ async function loadRoutes(){
    </div>
    <div style="margin-top:12px;font-weight:600;font-size:12px">Key Dates</div>
    <table class="compare-table">
-    <tr><td>Nov 2026</td><td>SMC result to school · review + error log</td></tr>
+    <tr><td>Dec 2026</td><td>SMC Bronze confirmed · number theory / algebra gap still open</td></tr>
+    <tr><td>6 Jan 2027</td><td>Art final submission (non-negotiable) · GCSE Art project starts</td></tr>
     <tr><td>Feb-Mar 2027</td><td>BPhO IPC (Y11 physics olympiad entry)</td></tr>
     <tr><td>12 May 2027</td><td>GCSE exams begin</td></tr>
     <tr><td>Oct 2027</td><td>UCAS Cambridge/Oxford deadline (Oct 15)</td></tr>
@@ -2122,12 +2108,14 @@ function switchTab(tab){
  if(group==='dashboard') loadDashboard();
  if(group==='chat') loadChatHistory();
  if(group==='errors') loadErrorBook();
- if(group==='subject-analysis'){ loadSubjectAnalysis(); loadDiyaReport(); }
+ if(group==='subject-analysis'){ loadSubjectAnalysis(); loadDiyaReport(true); }
  // 内嵌页：src 一旦被设过就保持不变，切走再切回不重载（保留孩子的滚动位置与输入）
 }
 
 // Dashboard 
 async function loadDashboard(){
+ // 报告单一真源：先取一次，下面所有区块共享同一份数据
+ await getDiyaReportData(false);
  try{
  const dj = await fetch('/api/dashboard/diya').then(r=>r.json()).catch(()=>({tasks_done:0,tasks_total:0}));
  const dp=dj.tasks_total>0?Math.round(dj.tasks_done/dj.tasks_total*100):0;
@@ -2173,6 +2161,7 @@ async function loadDashboard(){
  }catch(e){}
  initDiyaGrades();
  drawMainRadar();
+ renderDiyaHomeSummary();
  renderCountdownStrip();
  updateCountdownStrip();
  loadLiveBrief();   // pipeline 动态层：挑战/过期提醒/API倒计时合并
@@ -2345,31 +2334,115 @@ function loadStreak(bump){
  }catch(e){ /* KidStreak 未加载时静默：侧栏维持原文案，不影响其他功能 */ }
 }
 
-// Diya Grades (Jemma-style subject cards) 
+// ── Diya 报告单一真源（/api/reports/diya；localStorage 仅离线兜底）──────────
+let DIYA_REPORT_DATA=null, DIYA_REPORT_FETCH=null;
+const DIYA_REPORT_CACHE_KEY='diya_report_cache';
+function getDiyaReportData(force){
+ if(force || !DIYA_REPORT_FETCH){
+  DIYA_REPORT_FETCH=(async()=>{
+   try{
+    const r=await fetch('/api/reports/diya',{cache:'no-store'});
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d=await r.json();
+    if(d && (d.reports||[]).length){
+     DIYA_REPORT_DATA=d;
+     try{ localStorage.setItem(DIYA_REPORT_CACHE_KEY,JSON.stringify(d)); }catch(_){}
+    }
+   }catch(e){
+    try{
+     const cached=JSON.parse(localStorage.getItem(DIYA_REPORT_CACHE_KEY)||'null');
+     if(cached && (cached.reports||[]).length) DIYA_REPORT_DATA=cached;
+    }catch(_){}
+   }
+   return DIYA_REPORT_DATA;
+  })();
+ }
+ return DIYA_REPORT_FETCH;
+}
+
+// Diya Grades (报告真源驱动 · 9→11 科，含 Oct→Dec 变化)
 function initDiyaGrades(){
-const subjects=[
-{name:'Maths', grade:'Oct26 · 7', status:'above', trend:'Effort Meeting (Mrs O\'Flaherty) · July paper 75% → Grade 7 steady, pushing for 8/9', bar:70, tag:'Push to 8/9', tagClass:'green'},
-{name:'FMaths', grade:'Oct26 · not graded yet', status:'risk', trend:'Mr Channer · Effort Meeting · first assessment not graded yet; entry confirmed after the Nov mock (threshold GCSE 7+ / archive benchmark 8-9)', bar:0, tag:'Awaiting 1st grade', tagClass:'yellow'},
-{name:'Physics', grade:'Oct26 · 7', status:'above', trend:'Only subject with Effort Above Standard (Mrs Streule) · BPhO IPC route on track', bar:70, tag:'Strongest Effort', tagClass:'green'},
-{name:'Chemistry', grade:'Oct26 · 6', status:'risk', trend:'July mock 44% → Grade 6, clear recovery; but A-level Chemistry needs 7 — one grade to go (Mrs Rossington)', bar:60, tag:'PUSH TO 7', tagClass:'yellow'},
-{name:'History', grade:'Oct26 · 5', status:'meeting', trend:'Dropped after GCSE — a pass is enough (Mrs Compton)', bar:50, tag:'Drop after GCSE', tagClass:'yellow'},
-{name:'Drama', grade:'Oct26 · 8/7', status:'above', trend:'Highest grade of all subjects (Mr Rogers)', bar:80, tag:'Top Grade', tagClass:'green'},
-{name:'Art', grade:'Oct26 · 6/5', status:'meeting', trend:'July Grade 4 → 6, strong recovery (Mrs Dalgleish)', bar:60, tag:'Recovered', tagClass:'green'},
-{name:'Eng Lang', grade:'Oct26 · 6', status:'meeting', trend:'Steady 6, LD support continues (Dr Westwood) · meets the Imperial Engineering language line', bar:60, tag:'Steady', tagClass:'green'},
-{name:'Eng Lit', grade:'Oct26 · 5', status:'meeting', trend:'Y11 target: push for 6 (Dr Westwood)', bar:50, tag:'Building', tagClass:'yellow'}
-];
  const grid=document.getElementById('subject-grid');
  if(!grid) return;
+ const d=DIYA_REPORT_DATA;
+ const subjects=(d&&(d.reports||[])[0]&&d.reports[0].subjects)||[];
+ if(!subjects.length){ grid.innerHTML='<div class="error-empty">No report data yet.</div>'; return; }
+ const gradeNum=v=>{ const n=parseFloat(String(v||'')); return isNaN(n)?null:n; };
+ const shortName=n=>({'Mathematics':'Maths','Further Maths':'FMaths','English':'Eng Lang','English Literature':'Eng Lit','Physical Education':'PE'}[n]||n);
  grid.innerHTML=subjects.map(s=>{
- const cardClass=s.status==='risk'?' subject-card risk':s.status==='above'?' subject-card excellent':' subject-card';
- return `<div class="${cardClass.trim()}">
- <div class="sj-name">${s.name}</div>
- <div class="sj-grade ${s.status}">${s.grade}</div>
- <div class="sj-trend">${s.trend}</div>
- <div class="sj-bar"><div class="sj-bar-fill" style="width:${s.bar}%;background:${s.status==='risk'?'var(--red)':s.status==='above'?'var(--accent2)':'var(--accent)'}"></div></div>
- ${s.tag?`<span class="sj-tag tag ${s.tagClass}">${s.tag}</span>`:''}
- </div>`;
+  const num=gradeNum(s.performance), oct=gradeNum(s.oct_score);
+  const down=s.change==='down';
+  const up=s.change==='up';
+  const status=down?'risk':(up||s.effort==='above'?'above':'meeting');
+  const bar=num!=null?Math.round(num*10):(oct!=null?Math.round(oct*10):0);
+  const gradelabel=s.performance?('Dec · '+s.performance):(s.oct_score&&s.oct_score!=='-'?('Oct · '+s.oct_score):'no grade');
+  let tag='', tagClass='';
+  if(down){ tag='↓ Watch'; tagClass='red'; }
+  else if(up){ tag='↑ Improved'; tagClass='green'; }
+  else if(s.effort==='above'){ tag='Effort Above'; tagClass='green'; }
+  else if(!s.performance){ tag='No Dec data'; tagClass='yellow'; }
+  const trend=(s.oct_score&&s.oct_score!=='-'?('Oct '+s.oct_score+' → '):'')+
+   (s.performance?('Dec '+s.performance):'—')+(s.effort?(' · effort '+s.effort):'')+
+   (s.note?(' · '+s.note.slice(0,92)):'');
+  const cardClass=status==='risk'?' subject-card risk':status==='above'?' subject-card excellent':' subject-card';
+  return `<div class="${cardClass}">
+  <div class="sj-name">${shortName(s.name)}</div>
+  <div class="sj-grade ${status}">${gradelabel}</div>
+  <div class="sj-trend">${trend}</div>
+  <div class="sj-bar"><div class="sj-bar-fill" style="width:${bar}%;background:${status==='risk'?'var(--red)':status==='above'?'var(--accent2)':'var(--accent)'}"></div></div>
+  ${tag?`<span class="sj-tag tag ${tagClass}">${tag}</span>`:''}
+  </div>`;
  }).join('');
+ const periodEl=document.getElementById('diya-report-period');
+ if(periodEl) periodEl.textContent=(d.reports[0].period||'') + (d.updated?(' · updated '+d.updated):'');
+ const stampEl=document.getElementById('diya-report-stamp');
+ if(stampEl) stampEl.textContent=(d.updated?('from '+d.updated):'');
+}
+
+// Strengths / Upgrade List / Risk Heatmap / Core Assessment — 从最新报告动态生成
+function renderDiyaHomeSummary(){
+ const d=DIYA_REPORT_DATA;
+ const rep=d&&(d.reports||[])[0];
+ const strengthsEl=document.getElementById('diya-strengths');
+ const upgradeEl=document.getElementById('diya-upgrade');
+ const riskEl=document.getElementById('diya-risk-heatmap');
+ const coreEl=document.getElementById('diya-core-assessment');
+ if(!rep) return;
+ if(strengthsEl){
+  const up=(rep.subjects||[]).filter(s=>s.change==='up'&&s.performance);
+  const above=(rep.subjects||[]).filter(s=>s.effort==='above');
+  const lines=[
+   ...(rep.highlights||[]).filter(h=>!/slipped|red flag|down/i.test(h)).map(h=>'✓ '+h),
+   up.length?('✓ Improved: '+up.map(s=>s.name+' ('+(s.oct_score||'—')+'→'+s.performance+')').join(' · ')):'',
+   above.length?('✓ Effort Above: '+above.map(s=>s.name).join(' · ')):'',
+   ...(rep.activities||[]).map(a=>'✓ '+a)
+  ].filter(Boolean);
+  strengthsEl.innerHTML=lines.map(x=>x+'<br>').join('');
+ }
+ if(upgradeEl){
+  upgradeEl.innerHTML=(rep.focus||[]).map(f=>
+   `<div class="kid-focus-item"><b>${f.subject}</b> — ${f.issue}<br><span style="color:var(--accent2)">Next step: ${f.action}</span></div>`).join('')||'<div class="kid-focus-item">No focus points this term.</div>';
+ }
+ if(riskEl){
+  const subs=rep.subjects||[];
+  const down=subs.filter(s=>s.change==='down');
+  const watch=(rep.focus||[]).map(f=>f.subject);
+  const up=subs.filter(s=>s.change==='up');
+  const cell=(tone,title,body)=>`<div style="padding:14px 16px;min-height:80px;background:var(--surface);border-radius:10px;border-left:4px solid ${tone};font-size:14px;line-height:1.7"><div style="font-weight:700;color:${tone};margin-bottom:4px">${title}</div>${body}</div>`;
+  const high=down.length?cell('var(--red)','Watch closely',down.map(s=>s.name+' ('+(s.oct_score||'—')+'→'+(s.performance||'—')+', effort '+(s.effort||'n/a')+')').join(' · ')+'<br>'+down.map(s=>s.target||'').filter(Boolean).join(' ')):'';
+  const med=watch.length?cell('var(--orange)','Focus this term',watch.join(' · ')+'<br>'+(rep.focus||[]).map(f=>f.action).join(' ')):'';
+  const good=up.length?cell('var(--accent2)','Confirmed strengths',up.map(s=>s.name+(s.performance?' '+s.performance:'')).join(' · ')):'';
+  riskEl.innerHTML=(high+med+good)||'<div style="font-size:13px;color:var(--text2)">No risk signals in the latest report.</div>';
+ }
+ if(coreEl){
+  const hm=rep.housemistress||{};
+  coreEl.innerHTML='<div style="color:var(--accent2);font-weight:600;margin-bottom:4px">Diya Core Assessment · '+(rep.period||'')+'</div>'+
+   '<b>Year 11 = GCSE year.</b> Exams start 12 May 2027. Latest grades: '+
+   (rep.subjects||[]).filter(s=>s.performance).map(s=>s.name.replace('English Literature','Eng Lit')+' '+s.performance).join(' · ')+'.<br>'+
+   ((rep.highlights||[]).find(x=>/slipped|red flag/i.test(x))||'')+'<br>'+
+   '<b style="color:var(--accent2)">Strategy:</b> '+(rep.focus||[]).map(f=>f.subject+': '+f.action).join(' · ')+'<br>'+
+   (hm.text?'<span style="color:var(--text2)">Housemistress · '+(hm.house||'')+': '+hm.text+'</span>':'');
+ }
 }
 
 // Radar Chart — SVG data + HTML labels (never clipped)
@@ -2442,8 +2515,18 @@ function drawRadar(svgId, labels, datasets, legendId){
  } else if(leg){ leg.innerHTML=''; }
 }
 function drawMainRadar(){
-const labels=['Math','Phys','Chem','Drama','Art','Eng L.','Eng Lt.','Hist'];
-drawRadar('radarChart', labels, [[70,70,60,80,60,60,50,50]], 'radar-legend');
+ const rep=DIYA_REPORT_DATA&&(DIYA_REPORT_DATA.reports||[])[0];
+ if(!rep){ drawRadar('radarChart',[],[],'radar-legend'); return; }
+ const map=[['Mathematics','Math'],['Physics','Phys'],['Chemistry','Chem'],['Drama','Drama'],['Art','Art'],['English','Eng L.'],['English Literature','Eng Lt.'],['History','Hist']];
+ const labels=[], vals=[];
+ map.forEach(([full,short])=>{
+  const s=(rep.subjects||[]).find(x=>x.name===full);
+  const n=parseFloat(String((s&&s.performance)||''));
+  if(!isNaN(n)){ labels.push(short); vals.push(Math.round(n*10)); }
+ });
+ drawRadar('radarChart', labels, [vals], 'radar-legend');
+ const leg=document.getElementById('radar-legend');
+ if(leg) leg.innerHTML='<span style="color:#4f8cff"> Diya</span> <span style="color:var(--text2);font-size:11px"> · Dec 2026 grade ×10 (not exam %)</span>';
 }
 
 // Chat 
@@ -3302,22 +3385,54 @@ async function deleteError(id){
 
 // Subject Analysis 
 // ── Diya School Report (from /api/reports/diya) ──────────────
-let _diyaReportLoaded=false;
+let DIYA_REPORT_VIEW='summary';
+function setDiyaReportView(view){
+ DIYA_REPORT_VIEW=view||'summary';
+ const s=document.getElementById('diya-report-view-summary');
+ const b=document.getElementById('diya-report-view-subjects');
+ if(s) s.classList.toggle('active',DIYA_REPORT_VIEW==='summary');
+ if(b) b.classList.toggle('active',DIYA_REPORT_VIEW==='subjects');
+ const wrap=document.getElementById('diya-report');
+ if(!wrap) return;
+ const a=wrap.querySelector('[data-diya-report-view="summary"]');
+ const c=wrap.querySelector('[data-diya-report-view="subjects"]');
+ if(a) a.hidden=DIYA_REPORT_VIEW!=='summary';
+ if(c) c.hidden=DIYA_REPORT_VIEW!=='subjects';
+}
 async function loadDiyaReport(force){
- if(_diyaReportLoaded && !force) return;
  const box=document.getElementById('diya-report');
  if(!box) return;
  box.innerHTML='<div class="error-empty">Loading report…</div>';
+ const d=await getDiyaReportData(!!force);
+ const rep=d&&(d.reports||[])[0];
+ if(!rep){ box.innerHTML='<div class="error-empty">No report available yet. Refresh to try again.</div>'; return; }
+ renderDiyaReport(rep,d.updated||'');
+ setDiyaReportView(DIYA_REPORT_VIEW);
+ // 同源同步首页三区块，避免家长在两个 tab 看到不同口径
+ initDiyaGrades(); drawMainRadar(); renderDiyaHomeSummary();
+}
+// 报告 focus → My Plan 可勾选步骤（按 id 去重，不覆盖家长改动）
+async function addDiyaReportFocusTasks(){
+ const d=DIYA_REPORT_DATA||await getDiyaReportData(false);
+ const rep=d&&(d.reports||[])[0];
+ const status=document.getElementById('diya-focus-status');
+ if(!rep){ if(status) status.textContent='No report available.'; return; }
+ let all={};
  try{
-  const r=await fetch('/api/reports/diya');
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const d=await r.json();
-  const rep=(d.reports||[])[0];
-  if(!rep){ box.innerHTML='<div class="error-empty">No report yet.</div>'; return; }
-  renderDiyaReport(rep,d.updated||'');
-  _diyaReportLoaded=true;
+  const r=await fetch('/api/tasks?user=diya',{cache:'no-store'});
+  if(r.ok) all=(await r.json())||{};
+ }catch(_){}
+ let added=0;
+ (rep.focus||[]).forEach((f,i)=>{
+  const id='dr-focus-'+(rep.period||'report').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+(i+1);
+  if(!all[id]){ all[id]={done:false,name:f.subject+': '+f.action}; added++; }
+ });
+ try{
+  await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:'diya',tasks:all})});
+  try{ localStorage.setItem('tasks_diya',JSON.stringify(all)); }catch(_){}
+  if(status) status.textContent=added?('Added '+added+' focus step(s) to My Plan.'):'Focus steps are already in My Plan.';
  }catch(e){
-  box.innerHTML='<div class="error-empty">Could not load report: '+e.message+'</div>';
+  if(status) status.textContent='Could not save focus steps: '+e.message;
  }
 }
 
@@ -3354,12 +3469,14 @@ function renderDiyaReport(rep,updated){
   const bg=s.change==='down'?'background:rgba(239,68,68,.06);':'';
   const oct=s.oct_score&&s.oct_score!=='-'?'<span style="color:'+scoreColor(s.oct_score)+'">'+s.oct_score+'</span>':'<span style="color:var(--text2)">—</span>';
   const dec=s.performance?'<span style="color:'+scoreColor(s.performance)+';font-weight:800">'+s.performance+'</span>':'<span style="color:var(--text2)">no data</span>';
+  const eff=s.effort?('<span style="color:'+(s.effort==='above'?'var(--accent2)':'var(--text2)')+'">'+s.effort+'</span>'):'—';
   return '<tr style="'+bg+'">'+
-   '<td style="padding:10px 8px;border-top:1px solid var(--border);font-weight:600;white-space:nowrap">'+s.name+'</td>'+
+   '<td style="padding:10px 8px;border-top:1px solid var(--border);font-weight:600;white-space:nowrap">'+trend(s.change)+' '+s.name+'</td>'+
    '<td style="padding:10px 8px;border-top:1px solid var(--border);white-space:nowrap">'+oct+'</td>'+
    '<td style="padding:10px 8px;border-top:1px solid var(--border);white-space:nowrap">'+dec+'</td>'+
-   '<td style="padding:10px 8px;border-top:1px solid var(--border);white-space:nowrap">'+trend(s.change)+'</td>'+
+   '<td style="padding:10px 8px;border-top:1px solid var(--border);white-space:nowrap;font-size:12px">'+eff+'</td>'+
    '<td style="padding:10px 8px;border-top:1px solid var(--border);font-size:13px;color:var(--text2)">'+(s.target||'')+'</td>'+
+   '<td style="padding:10px 8px;border-top:1px solid var(--border);font-size:12px;color:var(--text2)">'+(s.note||'')+'</td>'+
   '</tr>';
  }).join('');
 
@@ -3368,30 +3485,71 @@ function renderDiyaReport(rep,updated){
    '<div style="font-size:11px;color:var(--text2);letter-spacing:.4px;text-transform:uppercase;margin-bottom:6px">Housemistress · '+(hm.house||'')+'</div>'+
    '<div style="font-size:15px;line-height:1.7">'+hm.text+'</div></div>':'';
 
- document.getElementById('diya-report').innerHTML=
+ const focusBtn='<button class="btn" style="font-size:11px;margin-top:10px" onclick="addDiyaReportFocusTasks()">Add focus steps to My Plan</button><span id="diya-focus-status" style="font-size:11px;color:var(--accent2);margin-left:8px"></span>';
+ const summaryBlock=
   '<div style="display:flex;gap:10px;flex-wrap:wrap;margin:4px 0 14px">'+
    stat('Graded',graded,'var(--text)')+
    stat('7 or above',sev,'var(--accent)')+
    stat('Moved up',upN,'var(--accent2)')+
    stat('Moved down',downN,downN?'var(--red)':'var(--text2)')+
   '</div>'+
-  '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap">'+
-   '<div style="font-size:18px;font-weight:800">'+rep.period+'</div>'+
-   '<div style="font-size:13px;color:var(--text2)">'+rep.year+' · Form '+rep.form+' · '+rep.label+'</div>'+
-   '<div style="font-size:11px;color:var(--text2);margin-left:auto">Updated '+updated+'</div>'+
-  '</div>'+
   '<div class="section"><div class="section-title">What the report says</div><ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.7">'+hl+'</ul></div>'+
-  '<div class="section"><div class="section-title">Focus now</div><div style="display:grid;gap:10px">'+fo+'</div></div>'+
+  '<div class="section"><div class="section-title">Focus now</div><div style="display:grid;gap:10px">'+fo+focusBtn+'</div></div>'+
+  hmBlock;
+ const subjectsBlock=
   '<div class="section"><div class="section-title">Every subject · October to December</div>'+
    '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:14px">'+
     '<thead><tr style="text-align:left">'+
      '<th style="padding:8px;font-size:11px;color:var(--text2);text-transform:uppercase">Subject</th>'+
      '<th style="padding:8px;font-size:11px;color:var(--text2);text-transform:uppercase">Oct</th>'+
      '<th style="padding:8px;font-size:11px;color:var(--text2);text-transform:uppercase">Dec</th>'+
-     '<th style="padding:8px;font-size:11px;color:var(--text2);text-transform:uppercase"></th>'+
+     '<th style="padding:8px;font-size:11px;color:var(--text2);text-transform:uppercase">Effort</th>'+
      '<th style="padding:8px;font-size:11px;color:var(--text2);text-transform:uppercase">Teacher target</th>'+
-    '</tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
-  hmBlock;
+     '<th style="padding:8px;font-size:11px;color:var(--text2);text-transform:uppercase">Evidence</th>'+
+    '</tr></thead><tbody>'+rows+'</tbody></table></div></div>';
+ document.getElementById('diya-report').innerHTML=
+  '<div style="display:flex;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap">'+
+   '<div style="font-size:18px;font-weight:800">'+rep.period+'</div>'+
+   '<div style="font-size:13px;color:var(--text2)">'+rep.year+' · Form '+rep.form+' · '+rep.label+'</div>'+
+   '<div style="font-size:11px;color:var(--text2);margin-left:auto">Updated '+(updated||(dUpdated()))+'</div>'+
+  '</div>'+
+  '<div data-diya-report-view="summary">'+summaryBlock+'</div>'+
+  '<div data-diya-report-view="subjects" hidden>'+subjectsBlock+'</div>';
+}
+function dUpdated(){ return (DIYA_REPORT_DATA&&DIYA_REPORT_DATA.updated)||''; }
+
+// 把错因分布里最高频的学科+错因转成 1 条可勾选任务（不自动堆量；去重）
+async function addErrorCauseDrill(){
+ const status=document.getElementById('error-drill-status');
+ let errs=[];
+ try{
+  const r=await fetch('/api/errors/diya?limit=200',{cache:'no-store'});
+  const data=await r.json();
+  errs=Array.isArray(data)?data:(data.errors||data.entries||[]);
+ }catch(e){ if(status) status.textContent='Could not read errors: '+e.message; return; }
+ const bySub={}, byCause={};
+ errs.forEach(e=>{
+  if(e.subject) bySub[e.subject]=(bySub[e.subject]||0)+1;
+  if(e.cause) byCause[e.cause]=(byCause[e.cause]||0)+1;
+ });
+ const topSub=Object.entries(bySub).sort((a,b)=>b[1]-a[1])[0];
+ const topCause=Object.entries(byCause).sort((a,b)=>b[1]-a[1])[0];
+ if(!topSub){ if(status) status.textContent='No errors to drill.'; return; }
+ let all={};
+ try{
+  const r=await fetch('/api/tasks?user=diya',{cache:'no-store'});
+  if(r.ok) all=(await r.json())||{};
+ }catch(_){}
+ const id='dr-cause-'+(topSub[0]||'subject').toLowerCase().replace(/[^a-z0-9]+/g,'-')+'-'+(topCause&&topCause[0]||'concept');
+ const causeText=topCause?(CAUSE_LABELS[topCause[0]]||topCause[0]):'review';
+ const name='Drill '+topSub[0]+' · '+causeText+' — redo 2 wrong questions with full working';
+ const isNew=!all[id];
+ if(isNew) all[id]={done:false,name:name};
+ try{
+  await fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:'diya',tasks:all})});
+  try{ localStorage.setItem('tasks_diya',JSON.stringify(all)); }catch(_){}
+  if(status) status.textContent=isNew?('Added 1 cause drill ('+topSub[0]+').'):'Already in plan.';
+ }catch(e){ if(status) status.textContent='Could not save drill: '+e.message; }
 }
 
 async function loadSubjectAnalysis(){
@@ -3433,7 +3591,8 @@ async function loadSubjectAnalysis(){
  </div>
  <div style="width:56px;text-align:right;color:var(--text2)">${n} · ${pct}%</div>
  </div>`;}).join('')}
- <div style="font-size:12px;color:var(--text2);margin-top:8px">🧩 Mostly "didn't get it" → relearn the concept; ⚡ lots of carelessness → slow down and write out the steps; ⏱ lots of "no time" → timed practice to find your pace.</div>
+ <div style="font-size:12px;color:var(--text2);margin-top:8px">${causeTotal}/${errors.length} errors have a cause labelled. 🧩 Mostly "didn't get it" → relearn the concept; ⚡ lots of carelessness → slow down and write out the steps; ⏱ lots of "no time" → timed practice to find your pace.</div>
+ <button class="btn" style="font-size:11px;margin-top:10px" onclick="addErrorCauseDrill()">Add one cause drill to My Plan</button><span id="error-drill-status" style="font-size:11px;color:var(--accent2);margin-left:8px"></span>
  </div>`:'';
  const sorted = Object.entries(bySubject).sort((a,b)=>b[1].count-a[1].count);
  if(!sorted.length){ container.innerHTML='<div class="error-empty">No data yet. Add errors to see analysis.</div>'; return; }
@@ -4052,6 +4211,15 @@ async function loadThreeWeekPlan(){
   window.onTwpReconciled = function(){ renderThreeWeekPlan('twp-diya'); renderToday3Diya(); renderHolidayBanner(); };
   const apply=(plan)=>{
     THREE_WEEK_PLAN = plan || {weeks:[]};
+    const ws=THREE_WEEK_PLAN.weeks||[];
+    let rangeText='';
+    if(THREE_WEEK_PLAN.holiday) rangeText=THREE_WEEK_PLAN.holiday.label||'holiday plan';
+    else if(ws.length) rangeText=ws[0].start.slice(5).replace('-','/')+' → '+ws[ws.length-1].end.slice(5).replace('-','/');
+    if(rangeText){
+      const rangeEl=document.getElementById('diya-twp-range');
+      if(rangeEl) rangeEl.textContent=rangeText;
+      document.querySelectorAll('.diya-twp-range-mirror').forEach(el=>el.textContent=rangeText);
+    }
     const todayKey=_holidayDateKey();
     if(_holidayIsActive(todayKey) && _holidayIsRest(todayKey)){
       try{ localStorage.setItem('kid-holiday-grace-diya', JSON.stringify({date:todayKey, until:THREE_WEEK_PLAN.holiday && THREE_WEEK_PLAN.holiday.end || '2027-01-05'})); }catch(_){}
