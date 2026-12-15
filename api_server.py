@@ -6422,13 +6422,20 @@ def _site_safe_rel(rel):
     return None
 
 
-def _site_static_root():
-    """按 nginx 透传的 $document_root 选择站点根；只允许已登记的两个根目录。"""
+def _site_static_roots():
+    """按 nginx 透传的 $document_root 选择优先站点根，并保留已登记根目录兜底。
+
+    历史坑：systemd 未显式设置 SITE_ROOT 时，后端默认根是 /opt/plan-api-app，
+    而不是站点根；若 nginx 的 X-Site-Root 未透传或为空，login.html 会 404。
+    这里按「优先根 + 其它已登记根」顺序查找，兼顾 IP vhost(/var/www/plan)
+    与域名 vhost(/www/wwwroot/kid)，且绝不读取登记外的路径。
+    """
     raw = (request.headers.get('X-Site-Root') or '').strip()
-    if not raw:
-        return SITE_STATIC_ROOT
-    root = os.path.realpath(raw)
-    return root if root in SITE_STATIC_ROOTS else SITE_STATIC_ROOT
+    preferred = os.path.realpath(raw) if raw else ''
+    if preferred not in SITE_STATIC_ROOTS:
+        preferred = os.path.realpath(SITE_STATIC_ROOT)
+    roots = [preferred] + [r for r in sorted(SITE_STATIC_ROOTS) if r != preferred]
+    return roots
 
 
 def _site_login_redirect():
@@ -6451,20 +6458,24 @@ def site_guarded_page(site_path):
     rel = _site_safe_rel(site_path)
     if not rel:
         abort(404)
-    root = _site_static_root()
     is_public = rel in SITE_PUBLIC_FILES or os.path.splitext(rel)[1].lower() in SITE_PUBLIC_EXTS
     if not is_public:
         sess = _parse_token(_auth_token_from_request())
         if not sess:
             return _site_login_redirect()
-    full = os.path.realpath(os.path.join(root, rel))
-    # realpath 再校验一次：即使 rel 安全，也不允许解析到站点根之外
-    if os.path.commonpath([root, full]) != root or not os.path.isfile(full):
-        abort(404)
-    resp = send_file(full)
-    if rel.endswith('.html'):
-        resp.headers['Cache-Control'] = 'no-store'
-    return resp
+    for root in _site_static_roots():
+        full = os.path.realpath(os.path.join(root, rel))
+        # realpath 再校验一次：即使 rel 安全，也不允许解析到站点根之外
+        try:
+            inside = os.path.commonpath([root, full]) == root
+        except ValueError:
+            inside = False
+        if inside and os.path.isfile(full):
+            resp = send_file(full)
+            if rel.endswith('.html'):
+                resp.headers['Cache-Control'] = 'no-store'
+            return resp
+    abort(404)
 
 
 if __name__ == '__main__':
