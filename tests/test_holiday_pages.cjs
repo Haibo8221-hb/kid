@@ -79,7 +79,7 @@ function makeFetch(child, other, state, requests, opts) {
     const body = init.body ? JSON.parse(init.body) : null;
     requests.push({ url, method, body });
 
-    if (url === '/api/auth/status') return reply({ authenticated: true });
+    if (url === '/api/auth/status') return reply((opts && opts.session) || { authenticated: true });
     if (url === '/api/auth/logout') return reply({ ok: true });
 
     const holidayGet = url === '/api/holiday/' + child;
@@ -559,6 +559,42 @@ function scenarioEntries() {
     '进度环使用 conic-gradient');
 }
 
+/* ── 场景 9：儿童账号只能查看自己的规划 ───────────────────── */
+async function scenarioChildSession() {
+  console.log('\n== 场景 9：儿童账号只能查看自己的规划 ==');
+  const childSession = { authenticated: true, role: 'child', child: 'diya', name: 'Diya' };
+  // 9a：Diya 账号打开自己的假期页
+  const p = await openPage({ child: 'diya', date: '2026-12-18', session: childSession });
+  check(p.loaded && p.errors.length === 0, 'Diya 儿童会话加载自己的假期页成功');
+  check(p.doc.getElementById('h-other-child-link').hidden === true, '儿童会话隐藏「看另一个孩子假期页」链接');
+  check(p.doc.getElementById('h-parent-btn').hidden === true, '儿童会话隐藏家长视角按钮');
+  const note = p.doc.getElementById('h-session-note');
+  check(!!note && note.textContent.indexOf('Diya 的账号') >= 0 && note.textContent.indexOf('只能查看和编辑自己的规划') >= 0,
+    '侧栏显示儿童账号身份提示');
+  const editLink = p.doc.getElementById('h-edit-plan-link');
+  check(!!editLink && editLink.getAttribute('href') === '/my-plan.html', '儿童会话的编辑入口指向自己的规划页');
+  p.window.toggleParent();
+  check(p.doc.getElementById('h-parent').hidden === true, '儿童会话调用家长视角不展开');
+  check(p.doc.getElementById('h-toast').textContent.indexOf('家长视角仅家长账号可用') >= 0, '儿童点击家长视角有明确提示');
+  check(!p.requests.some((r) => r.url === '/api/holiday/jemma'), '儿童会话不会请求另一个孩子的规划');
+  // 9b：Diya 账号打开 Jemma 的假期页 → 明确无权限，不请求数据
+  const p2 = await openPage({ child: 'jemma', date: '2026-12-18', session: childSession, settleMs: 180 });
+  check(!p2.loaded && p2.errors.length === 0, '跨孩子打开假期页不加载对方规划');
+  const errBox = p2.doc.getElementById('h-error');
+  check(!errBox.hidden && errBox.textContent.indexOf('Diya 的账号') >= 0
+    && errBox.textContent.indexOf('只能查看和编辑自己的规划') >= 0,
+    '跨孩子打开假期页显示明确无权限提示');
+  check(!!errBox.querySelector('a[href="/my-plan.html"]'), '无权限提示提供「打开我的规划」入口');
+  check(!p2.requests.some((r) => r.url === '/api/holiday/jemma'), '跨孩子打开假期页不请求对方规划接口');
+  check(!p2.doc.getElementById('view-today').classList.contains('active'), '无权限时不展示今日任务视图');
+  // 9c：家长会话仍可互跳 / 展开家长视角
+  const p3 = await openPage({ child: 'diya', date: '2026-12-18', session: { authenticated: true, role: 'parent', child: null, name: '家长' } });
+  check(p3.loaded && p3.doc.getElementById('h-other-child-link').hidden === false
+    && p3.doc.getElementById('h-parent-btn').hidden === false, '家长会话保留互跳与家长视角入口');
+  const editLink3 = p3.doc.getElementById('h-edit-plan-link');
+  check(editLink3.getAttribute('href') === '/my-plan.html?child=diya', '家长会话的编辑入口带上 child 参数');
+}
+
 /* ── 场景 8：习惯项增删（可配置）────────────────────────────── */
 async function scenarioHabitsManage() {
   console.log('\n== 场景 8：习惯项增删（Diya 2026-12-18）==');
@@ -722,6 +758,7 @@ async function scenarioMilestoneRule() {
     await scenarioRollback();
     await scenarioOffline();
     scenarioEntries();
+    await scenarioChildSession();
     await scenarioHabitsManage();
     await scenarioHabitDefsFail();
     await scenarioMilestoneRule();

@@ -1,0 +1,167 @@
+/* my-plan.css — 儿童端「我的规划」在线编辑器（Diya / Jemma 共用）
+ * 与 holiday.css 同一套视觉语言：假期绿 #10b981 → #065f46，完成 #22c55e，警示红仅用于错误提示。
+ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f8f9fa;--surface:#ffffff;--surface2:#f0f2f5;--border:#e2e6ea;--text:#1a1d28;--text2:#6b7280;
+  --done:#22c55e;--done-bg:#f0fdf4;--accent:#10b981;--accent2:#065f46;--danger:#dc2626;--danger-bg:#fef2f2;
+  --warn-bg:#fffbeb;--warn-border:#fde68a;--warn-text:#92400e;--radius:12px;--radius-lg:16px;
+}
+html,body{min-height:100%}
+body{font-family:-apple-system,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+a{color:var(--accent2)}
+[hidden]{display:none !important}
+
+/* ── 顶部栏 ── */
+.mp-shell{min-height:100vh}
+.mp-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 24px;background:rgba(255,255,255,.96);border-bottom:1px solid var(--border);backdrop-filter:blur(6px)}
+.mp-brand{display:flex;align-items:center;gap:12px;min-width:0}
+.mp-avatar{width:42px;height:42px;border-radius:50%;background:var(--accent);color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.mp-brand-text{min-width:0}
+.mp-kicker{font-size:11px;font-weight:600;color:var(--text2);letter-spacing:.02em}
+.mp-brand h1{font-size:16px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+.mp-top-actions{margin-left:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mp-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--surface2);color:var(--text2)}
+.mp-badge.child{background:#ecfdf5;color:#065f46;border:1px solid #a7f3d0}
+.mp-badge.parent{background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe}
+.mp-switcher{display:flex;gap:4px;background:var(--surface2);padding:3px;border-radius:999px}
+.mp-chip{border:none;background:transparent;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer}
+.mp-chip.active{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(15,23,42,.12)}
+
+/* ── 按钮 ── */
+.mp-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;transition:background .15s,border-color .15s,transform .1s}
+.mp-btn:hover{background:var(--surface2)}
+.mp-btn:disabled{opacity:.6;cursor:wait}
+.mp-btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.mp-btn-primary:hover{background:#0d9668;border-color:#0d9668}
+.mp-btn-danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.mp-btn-danger:hover{background:#b91c1c;border-color:#b91c1c}
+.mp-btn-ghost{background:transparent;font-weight:500;color:var(--text2)}
+.mp-btn-ghost:hover{color:var(--text)}
+.mp-mini{border:1px solid var(--border);background:var(--surface);border-radius:7px;padding:4px 9px;font-size:12px;color:var(--text2);cursor:pointer}
+.mp-mini:hover{color:var(--text);border-color:#cbd5e1}
+.mp-mini-danger:hover{color:var(--danger);border-color:#fca5a5;background:var(--danger-bg)}
+
+/* ── 主区 ── */
+.mp-main{max-width:980px;margin:0 auto;padding:20px 24px 80px}
+.mp-state{padding:36px 16px;text-align:center;color:var(--text2);font-size:14px}
+
+/* ── 面板：无权限 / 读取失败 ── */
+.mp-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px 24px;text-align:center;margin:20px 0}
+.mp-panel-icon{font-size:34px;line-height:1;margin-bottom:8px}
+.mp-panel h2{font-size:18px;font-weight:700;margin-bottom:8px}
+.mp-panel p{color:var(--text2);font-size:14px;max-width:560px;margin:0 auto 6px}
+.mp-panel-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.mp-denied{border-color:#fecaca;background:#fffafa}
+.mp-denied h2{color:#b91c1c}
+.mp-error{border-color:#fecaca;background:#fffafa}
+.mp-error h2{color:#b91c1c}
+
+/* ── Hero：规划名称 / 说明 / 统计 ── */
+.mp-hero{display:flex;align-items:flex-start;gap:18px;flex-wrap:wrap;background:linear-gradient(135deg,#10b981,#065f46);color:#fff;border-radius:var(--radius-lg);padding:20px 22px;margin-bottom:14px}
+.mp-hero-main{min-width:0;flex:1}
+.mp-hero .mp-kicker{color:rgba(255,255,255,.78)}
+.mp-hero h2{font-size:22px;font-weight:700;line-height:1.35;word-break:break-word;margin:2px 0 6px}
+.mp-note{font-size:13px;line-height:1.55;opacity:.94;white-space:pre-wrap;word-break:break-word}
+.mp-meta{font-size:12px;opacity:.82;margin-top:8px}
+.mp-hero-actions{flex:0 0 auto;display:flex;align-items:center}
+.mp-hero-actions .mp-btn-primary{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.4);color:#fff}
+.mp-hero-actions .mp-btn-primary:hover{background:rgba(255,255,255,.28)}
+.mp-link{color:inherit;text-decoration:underline;font-weight:600}
+
+/* ── 同步状态条 ── */
+.mp-sync{border-radius:10px;padding:9px 13px;font-size:13px;margin-bottom:12px;border:1px solid var(--border);background:var(--surface);color:var(--text2)}
+.mp-sync.busy{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.mp-sync.ok{background:#ecfdf5;border-color:#a7f3d0;color:#065f46}
+.mp-sync.err{background:var(--danger-bg);border-color:#fecaca;color:#b91c1c;font-weight:500}
+
+/* ── 工具条：周筛选 + 新增 ── */
+.mp-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.mp-week-tabs{display:flex;gap:6px;flex-wrap:wrap;flex:1;min-width:0}
+.mp-tab{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.mp-tab:hover{color:var(--text)}
+.mp-tab.active{background:var(--text);color:#fff;border-color:var(--text)}
+
+/* ── 天卡片 ── */
+.mp-days{display:flex;flex-direction:column;gap:12px}
+.mp-day{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px}
+.mp-day.rest{background:#f8fafc;border-style:dashed}
+.mp-day-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.mp-day-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;min-width:0}
+.mp-day-title b{font-size:14px;font-weight:700;white-space:nowrap}
+.mp-day-label{font-size:12px;color:var(--text2)}
+.mp-pill{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--surface2);color:var(--text2);font-size:11px;font-weight:600;white-space:nowrap}
+.mp-pill.rest{background:#e2e8f0;color:#475569}
+.mp-rest{font-size:13px;color:var(--text2);padding:6px 2px}
+.mp-empty{font-size:13px;color:var(--text2);padding:4px 2px 8px}
+
+/* ── 任务行 ── */
+.mp-tasks{display:flex;flex-direction:column;gap:8px}
+.mp-task{display:flex;align-items:flex-start;gap:11px;border:1px solid var(--border);border-left:4px solid #cbd5e1;border-radius:var(--radius);padding:10px 12px;background:var(--surface);transition:background-color .2s,border-color .2s,box-shadow .3s}
+.mp-task.done{background:var(--done-bg);border-color:#bbf7d0}
+.mp-task.flash,.mp-task.mp-flash{box-shadow:0 0 0 3px rgba(16,185,129,.35);border-color:var(--accent)}
+.mp-check{width:24px;height:24px;border-radius:50%;border:1.5px solid #cbd5e1;background:var(--surface);color:#fff;font-size:13px;font-weight:700;cursor:pointer;flex:0 0 auto;margin-top:1px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.mp-check.on{background:var(--done);border-color:var(--done)}
+.mp-check:focus-visible,.mp-btn:focus-visible,.mp-mini:focus-visible,.mp-tab:focus-visible{outline:3px solid rgba(79,140,255,.45);outline-offset:2px}
+.mp-task-body{min-width:0;flex:1}
+.mp-task-title{font-size:14px;font-weight:600;line-height:1.45;word-break:break-word}
+.mp-task.done .mp-task-title{text-decoration:line-through;color:var(--text2)}
+.mp-task-sub{font-size:12px;color:var(--text2);line-height:1.5;margin-top:2px;word-break:break-word}
+.mp-task-meta{font-size:11px;color:#0f766e;margin-top:4px;font-weight:600}
+.mp-task-actions{display:flex;gap:6px;flex:0 0 auto;align-items:center}
+.mp-add-day{margin-top:10px;border:1px dashed #cbd5e1;background:transparent;border-radius:9px;padding:6px 12px;font-size:12px;font-weight:600;color:var(--text2);cursor:pointer}
+.mp-add-day:hover{color:var(--accent2);border-color:var(--accent);background:#f6fef9}
+
+/* ── 弹窗 ── */
+.mp-modal{position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.48);display:flex;align-items:center;justify-content:center;padding:18px}
+.mp-modal-box{width:100%;max-width:560px;max-height:90vh;overflow-y:auto;background:var(--surface);border-radius:var(--radius-lg);box-shadow:0 24px 60px rgba(15,23,42,.28);padding:20px 22px}
+.mp-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.mp-modal-head h3{font-size:16px;font-weight:700}
+.mp-modal-x{border:none;background:var(--surface2);width:30px;height:30px;border-radius:50%;font-size:18px;line-height:1;color:var(--text2);cursor:pointer}
+.mp-modal-x:hover{color:var(--text)}
+.mp-form{display:flex;flex-direction:column;gap:12px}
+.mp-field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:var(--text2)}
+.mp-field input,.mp-field textarea,.mp-field select{width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:9px;font-size:14px;font-family:inherit;color:var(--text);background:var(--surface);outline:none}
+.mp-field input:focus,.mp-field textarea:focus,.mp-field select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+.mp-field textarea{resize:vertical;min-height:64px}
+.mp-field-hint{font-weight:400;color:var(--text2);font-size:11px}
+.mp-req{color:var(--danger)}
+.mp-form-row{display:flex;gap:10px;flex-wrap:wrap}
+.mp-form-row .mp-field{flex:1;min-width:130px}
+.mp-form-row .mp-field-grow{flex:2;min-width:200px}
+.mp-form-err{background:var(--danger-bg);border:1px solid #fecaca;color:#b91c1c;border-radius:9px;padding:9px 12px;font-size:13px;line-height:1.5;word-break:break-word}
+.mp-modal-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:4px}
+.mp-confirm p{font-size:14px;line-height:1.6;margin-bottom:10px}
+.mp-confirm-task{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;background:var(--surface2)}
+.mp-confirm-task b{display:block;font-size:14px}
+.mp-confirm-task span{font-size:12px;color:var(--text2)}
+
+/* ── Toast ── */
+.mp-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);max-width:min(92vw,520px);background:#1a1d28;color:#fff;font-size:13px;line-height:1.5;padding:10px 16px;border-radius:10px;box-shadow:0 10px 28px rgba(15,23,42,.28);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:100}
+.mp-toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ── 响应式：≤768px ── */
+@media (max-width:768px){
+  .mp-top{padding:10px 14px;gap:8px}
+  .mp-brand h1{font-size:14px;max-width:56vw}
+  .mp-badge{font-size:11px;padding:3px 8px;order:3;width:100%;justify-content:center;white-space:normal;text-align:center}
+  .mp-top-actions{gap:6px}
+  .mp-btn{padding:7px 11px;font-size:12px}
+  .mp-main{padding:14px 14px 64px}
+  .mp-hero{padding:16px}
+  .mp-hero h2{font-size:19px}
+  .mp-hero-actions{width:100%}
+  .mp-hero-actions .mp-btn-primary{width:100%}
+  .mp-toolbar{align-items:stretch}
+  .mp-toolbar>.mp-btn-primary{width:100%}
+  .mp-week-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+  .mp-day{padding:12px}
+  .mp-task{flex-wrap:wrap}
+  .mp-task-actions{width:100%;justify-content:flex-end;padding-top:2px}
+  .mp-form-row{flex-direction:column}
+  .mp-form-row .mp-field,.mp-form-row .mp-field-grow{min-width:0}
+  .mp-modal{padding:10px;align-items:flex-end}
+  .mp-modal-box{max-height:92vh;padding:16px}
+  .mp-modal-actions .mp-btn{flex:1}
+}

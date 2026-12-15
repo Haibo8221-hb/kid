@@ -113,8 +113,11 @@ which rsync || (apt-get update && apt-get install -y rsync)   # Debian/Ubuntu
    CHAT_MAX_HISTORY=20
    APP_PASSWORD=<你的访问密码>    # 应用层登录密码，必须显式设置（代码已不再提供默认密码）
    APP_STRICT_PASSWORD=1         # 配好密码后开启：未配置密码时拒绝所有登录
+   DIYA_PASSWORD=<Diya 的密码>    # 儿童账号：登录后只能查看/编辑自己的规划
+   JEMMA_PASSWORD=<Jemma 的密码>  # 不设置时回退内置默认 diya2026 / jemma2026，建议显式改掉
    # APP_SECRET=<随机串>         # 可选；留空则从密码派生（改密码=吊销全部会话）
    ```
+   > 儿童账号用登录页顶部的 家长 / Diya / Jemma 身份按钮登录；家长账号（APP_PASSWORD）仍可查看和编辑两个孩子的规划。
 
 **用 systemd 时改环境变量（推荐，线上就是这个做法）**——写 drop-in，不要改主 unit：
 ```bash
@@ -123,6 +126,8 @@ cat > /etc/systemd/system/plan-api.service.d/10-app-auth.conf <<'EOF'
 [Service]
 Environment="APP_PASSWORD=<你的强密码>"
 Environment="APP_STRICT_PASSWORD=1"
+Environment="DIYA_PASSWORD=<Diya 的密码>"
+Environment="JEMMA_PASSWORD=<Jemma 的密码>"
 EOF
 systemctl daemon-reload && systemctl restart plan-api
 ```

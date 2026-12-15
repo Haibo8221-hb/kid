@@ -10,6 +10,7 @@ var HOLIDAY_OTHER = HOLIDAY_CHILD === 'diya' ? 'jemma' : 'diya';
 
 var H = {
   plan: null,
+  session: null,
   tasksDone: {},
   habits: {},
   reviews: [],
@@ -266,12 +267,14 @@ function hTaskHtml(it) {
   var done = hIsDone(it.id);
   var sub = String(it.sub || '');
   var dur = '';
+  if (typeof it.minutes === 'number' && it.minutes > 0) dur = it.minutes + ' 分钟';
   var m = /[·•]\s*(\d+(?:\s*[-–~]\s*\d+)?\s*min)\s*$/i.exec(sub);
-  if (m) { dur = m[1].replace(/\s+/g, ' '); sub = sub.slice(0, m.index).trim(); }
+  if (m) { if (!dur) dur = m[1].replace(/\s+/g, ' '); sub = sub.slice(0, m.index).trim(); }
+  var timePill = it.time ? '<span class="h-min">🕐 ' + hEsc(it.time) + '</span>' : '';
   return '<div class="h-task' + (done ? ' done' : '') + ' h-cat-' + hSubjectClass(it.label) + '" data-task-id="' + hEsc(it.id) + '">' +
     '<button type="button" class="h-check' + (done ? ' on' : '') + '" aria-pressed="' + (done ? 'true' : 'false') + '" aria-label="' + hEsc(it.label) + '" onclick="toggleTask(\'' + hEscJs(it.id) + '\')">' + (done ? '✓' : '') + '</button>' +
     '<div class="h-task-body"><div class="h-task-title">' + hEsc(it.label) +
-      (dur ? '<span class="h-min">' + hEsc(dur) + '</span>' : '') + '</div>' +
+      (dur ? '<span class="h-min">' + hEsc(dur) + '</span>' : '') + timePill + '</div>' +
       (sub ? '<div class="h-task-sub">' + hEsc(sub) + '</div>' : '') + '</div></div>';
 }
 function hRenderToday() {
@@ -562,6 +565,10 @@ function hRenderPlan() {
 /* ── 整体渲染 ────────────────────────────────────────────────── */
 function hRender() {
   if (!H.plan) return;
+  var pname = H.plan.planName || ((HOLIDAY_CHILD === 'jemma' ? 'Jemma' : 'Diya') + ' 的圣诞新年');
+  var titleEl = document.getElementById('h-plan-title');
+  if (titleEl) titleEl.textContent = pname;
+  try { document.title = pname + ' · 圣诞新年三周计划'; } catch (e) {}
   hRenderBanner();
   hRenderToday();
   hRenderHabits();
@@ -717,6 +724,10 @@ function submitReview() {
 /* ── 家长视角（折叠区：报告 / 错题 / 习惯趋势 / 里程碑 / 跨孩子） ── */
 function toggleParent() {
   var p = document.getElementById('h-parent'); if (!p) return;
+  if (H.session && H.session.role === 'child') {
+    hToast('家长视角仅家长账号可用；你当前是孩子账号，只能查看和编辑自己的规划。');
+    return;
+  }
   H.parentOpen = !H.parentOpen;
   p.hidden = !H.parentOpen;
   if (H.parentOpen) {
@@ -822,11 +833,41 @@ function hRenderParent() {
 }
 
 /* ── 数据加载 / 刷新 / 登录 ─────────────────────────────────── */
+function hShowAccessDenied(msg) {
+  ['today', 'week', 'plan'].forEach(function (v) {
+    var el = document.getElementById('view-' + v);
+    if (el) el.classList.remove('active');
+  });
+  var box = document.getElementById('h-error');
+  if (box) {
+    box.hidden = false;
+    box.innerHTML = hEsc(msg) + ' <a href="/my-plan.html">打开我的规划</a> · <a href="/login.html">切换账号登录</a>';
+  }
+}
+function hApplySessionUi() {
+  var s = H.session || {};
+  var isChild = s.role === 'child';
+  var note = document.getElementById('h-session-note');
+  if (note) note.textContent = isChild ? ('🔒 ' + (s.name || (HOLIDAY_CHILD === 'jemma' ? 'Jemma' : 'Diya')) + ' 的账号 · 只能查看和编辑自己的规划') : '';
+  var other = document.getElementById('h-other-child-link');
+  if (other) other.hidden = isChild;
+  var parentBtn = document.getElementById('h-parent-btn');
+  if (parentBtn) parentBtn.hidden = isChild;
+  var editLink = document.getElementById('h-edit-plan-link');
+  if (editLink) editLink.href = isChild ? '/my-plan.html' : ('/my-plan.html?child=' + HOLIDAY_CHILD);
+}
 function hLoadState() {
   var box = document.getElementById('h-error');
   return fetch('/api/holiday/' + HOLIDAY_CHILD, { cache: 'no-store', credentials: 'same-origin' })
     .then(function (r) {
       if (r.status === 401) throw new Error('unauthorized');
+      if (r.status === 403) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          var err = new Error('forbidden');
+          err.data = d || {};
+          throw err;
+        });
+      }
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     })
@@ -844,6 +885,10 @@ function hLoadState() {
     .catch(function (e) {
       if (e && e.message === 'unauthorized') {
         try { location.replace('/login.html?next=' + encodeURIComponent(location.pathname + location.search)); } catch (err) {}
+        return;
+      }
+      if (e && e.message === 'forbidden') {
+        hShowAccessDenied((e.data && e.data.message) || '无权限：你只能查看和编辑自己的规划。');
         return;
       }
       if (hLoadCache()) {
@@ -866,12 +911,24 @@ function holidayLogout() {
 }
 function hCheckAuth() {
   return fetch('/api/auth/status', { cache: 'no-store', credentials: 'same-origin' })
-    .then(function (r) { return r.json(); })
+    .then(function (r) { return r.json().catch(function () { return {}; }); })
     .then(function (d) {
       if (d && d.authenticated === false) {
         try { location.replace('/login.html?next=' + encodeURIComponent(location.pathname + location.search)); } catch (e) {}
         return false;
       }
+      H.session = {
+        role: (d && d.role) || 'parent',
+        child: (d && d.child) || null,
+        name: (d && d.name) || ''
+      };
+      if (H.session.role === 'child' && H.session.child && H.session.child !== HOLIDAY_CHILD) {
+        hShowAccessDenied('你登录的是 ' + (H.session.name || (H.session.child === 'jemma' ? 'Jemma' : 'Diya')) +
+          ' 的账号，只能查看和编辑自己的规划，不能查看 ' + (HOLIDAY_CHILD === 'jemma' ? 'Jemma' : 'Diya') + ' 的假期页。');
+        hApplySessionUi();
+        return false;
+      }
+      hApplySessionUi();
       return true;
     })
     .catch(function () { return true; });

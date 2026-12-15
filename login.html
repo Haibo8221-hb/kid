@@ -6,21 +6,29 @@
 <title>登录 · Study Compass</title>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-:root{--bg:#0f1117;--surface:#1a1d28;--surface2:#232736;--border:#2a2f42;--text:#e2e6f0;--text2:#8892b0;--accent:#4f8cff;--red:#ff6b6b}
+:root{--bg:#0f1117;--surface:#1a1d28;--surface2:#232736;--border:#2a2f42;--text:#e2e6f0;--text2:#8892b0;--accent:#4f8cff;--green:#10b981;--red:#ff6b6b}
 body{font-family:-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:36px 32px;width:100%;max-width:380px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:32px 30px;width:100%;max-width:400px}
 .icon{text-align:center;font-size:40px;display:block;margin-bottom:10px}
 h1{font-size:20px;font-weight:700;text-align:center;margin-bottom:6px}
-.sub{font-size:12px;color:var(--text2);text-align:center;margin-bottom:24px}
+.sub{font-size:12px;color:var(--text2);text-align:center;margin-bottom:22px}
+.roles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.role-btn{padding:10px 6px;border-radius:9px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;line-height:1.35}
+.role-btn small{display:block;font-size:10px;font-weight:400;opacity:.8;margin-top:1px}
+.role-btn:hover{border-color:#3d4560;color:var(--text)}
+.role-btn.active{border-color:var(--accent);background:rgba(79,140,255,.16);color:var(--text);box-shadow:0 0 0 1px rgba(79,140,255,.35)}
+.role-btn[data-role="diya"].active,.role-btn[data-role="jemma"].active{border-color:var(--green);background:rgba(16,185,129,.16);box-shadow:0 0 0 1px rgba(16,185,129,.35)}
 label{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
 input{width:100%;padding:11px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-size:16px;color:var(--text);outline:none;box-sizing:border-box}
 input:focus{border-color:var(--accent)}
-button{width:100%;margin-top:16px;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}
-button:hover{background:#7aa5ff}
-button:disabled{opacity:.6;cursor:wait}
-.err{margin-top:12px;padding:9px 12px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);border-radius:8px;font-size:12px;color:var(--red);display:none}
+button[type="submit"]{width:100%;margin-top:16px;padding:12px;background:var(--accent);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}
+button[type="submit"]:hover{background:#7aa5ff}
+button[type="submit"]:disabled{opacity:.6;cursor:wait}
+.err{margin-top:12px;padding:9px 12px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);border-radius:8px;font-size:12px;color:var(--red);display:none;line-height:1.5}
 .err.show{display:block}
-.hint{margin-top:18px;font-size:11px;color:var(--text2);text-align:center;line-height:1.6}
+.hint{margin-top:16px;font-size:11px;color:var(--text2);text-align:center;line-height:1.7}
+.role-note{margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);font-size:11px;color:#8fe3c4;line-height:1.6;display:none}
+.role-note.show{display:block}
 </style>
 </head>
 <body>
@@ -29,30 +37,60 @@ button:disabled{opacity:.6;cursor:wait}
   <h1>Study Compass</h1>
   <div class="sub">Diya (Y11) · Jemma (Y9) · Headington School</div>
   <form id="f" autocomplete="off">
-    <label for="pwd">访问密码</label>
-    <input type="password" id="pwd" placeholder="请输入访问密码" autofocus required>
+    <div class="roles" role="group" aria-label="选择登录身份">
+      <button type="button" class="role-btn active" data-role="parent" onclick="pickRole('parent')">家长<small>全部权限</small></button>
+      <button type="button" class="role-btn" data-role="diya" onclick="pickRole('diya')">Diya<small>我的规划</small></button>
+      <button type="button" class="role-btn" data-role="jemma" onclick="pickRole('jemma')">Jemma<small>我的规划</small></button>
+    </div>
+    <div class="role-note" id="roleNote">孩子登录后只能查看和编辑自己的规划。</div>
+    <label for="pwd" id="pwdLabel">访问密码</label>
+    <input type="password" id="pwd" placeholder="请输入家长访问密码" autofocus required>
     <button type="submit" id="btn">登 录</button>
     <div class="err" id="err"></div>
   </form>
-  <div class="hint">登录后 30 天内免密访问<br>忘记密码请联系管理员（服务器 APP_PASSWORD 环境变量）</div>
+  <div class="hint">登录后 30 天内免密访问<br>孩子请选择自己的名字登录；忘记密码请联系家长</div>
 </div>
 <script>
+let selectedRole = 'parent';
+const ROLE_NAMES = {diya: 'Diya', jemma: 'Jemma'};
 const errBox = document.getElementById('err');
 const btn = document.getElementById('btn');
+const pwd = document.getElementById('pwd');
+const pwdLabel = document.getElementById('pwdLabel');
+const roleNote = document.getElementById('roleNote');
 function showErr(msg){
   errBox.textContent = msg;
   errBox.classList.add('show');
+}
+function pickRole(role){
+  if(role !== 'diya' && role !== 'jemma') role = 'parent';
+  selectedRole = role;
+  document.querySelectorAll('.role-btn').forEach(function(b){
+    b.classList.toggle('active', b.getAttribute('data-role') === role);
+  });
+  if(role === 'parent'){
+    pwdLabel.textContent = '访问密码';
+    pwd.placeholder = '请输入家长访问密码';
+    roleNote.classList.remove('show');
+  }else{
+    pwdLabel.textContent = ROLE_NAMES[role] + ' 的密码';
+    pwd.placeholder = '请输入 ' + ROLE_NAMES[role] + ' 的密码';
+    roleNote.textContent = ROLE_NAMES[role] + ' 登录后只能查看和编辑自己的规划，不能查看或修改另一个孩子的规划。';
+    roleNote.classList.add('show');
+  }
+  errBox.classList.remove('show');
+  pwd.value = '';
+  pwd.focus();
 }
 document.getElementById('f').addEventListener('submit', async (e) => {
   e.preventDefault();
   errBox.classList.remove('show');
   btn.disabled = true; btn.textContent = '登录中…';
-  const pwd = document.getElementById('pwd').value;
   try{
     const r = await fetch('/api/auth/login', {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({password: pwd}),
+      body: JSON.stringify({password: pwd.value, user: selectedRole}),
     });
     const d = await r.json().catch(() => ({}));
     if(r.ok && d.ok){
@@ -61,7 +99,13 @@ document.getElementById('f').addEventListener('submit', async (e) => {
       let verified = true;
       try{
         const st = await fetch('/api/auth/status', {credentials:'same-origin', cache:'no-store'});
-        verified = !!(st.ok && (await st.json().catch(() => ({}))).authenticated);
+        const sd = await st.json().catch(() => ({}));
+        verified = !!(st.ok && sd.authenticated);
+        if(verified && sd.role === 'child' && selectedRole !== 'parent' && sd.child !== selectedRole){
+          verified = false;
+          showErr('登录身份与所选账号不一致，请重试。');
+          btn.disabled = false; btn.textContent = '登 录'; return;
+        }
       }catch(_){ verified = false; }
       if(!verified){
         showErr('登录接口返回成功，但浏览器未保存会话 Cookie。请确认浏览器允许本站 Cookie，或换一个浏览器/无痕窗口重试。');
@@ -69,8 +113,11 @@ document.getElementById('f').addEventListener('submit', async (e) => {
       }
       btn.textContent = '✓ 登录成功，跳转中…';
       // 回跳来源页（仅允许本站相对路径，防开放跳转）
-      let next = new URLSearchParams(location.search).get('next') || 'index.html';
-      if(!/^\/[^/]|^[^:/]+\.html|^index\.html/.test(next) || next.includes('//') || next.includes(':')) next = 'index.html';
+      let next = new URLSearchParams(location.search).get('next') || '';
+      const validNext = next && /^\/[^/]|^[^:/]+\.html|^index\.html/.test(next) && !next.includes('//') && !next.includes(':');
+      if(!validNext){
+        next = (d.role === 'child') ? '/my-plan.html' : 'index.html';
+      }
       location.replace(next);
     }else{
       showErr(d.error || ('登录失败 (HTTP ' + r.status + ')'));

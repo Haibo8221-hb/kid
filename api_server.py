@@ -2,7 +2,7 @@
 """Flask API for planner data storage + AI chat + wiki logs"""
 import base64, hashlib, hmac, json, logging, os, re, sys, tempfile, time, uuid
 from datetime import datetime, timedelta
-from flask import Flask, request, jsonify, Response, stream_with_context
+from flask import Flask, request, jsonify, Response, stream_with_context, g
 import httpx
 import reloc_workbench as reloc_core
 
@@ -60,6 +60,31 @@ if not PASSWORD_CONFIGURED:
                  '严格模式=%s；生产请设置 APP_PASSWORD 并置 APP_STRICT_PASSWORD=1。',
                  APP_STRICT_PASSWORD)
 
+# ── 儿童账号（2026-12-15）：孩子用独立身份登录，只能查看/编辑自己的规划 ──
+# 密码优先级：DIYA_PASSWORD / JEMMA_PASSWORD 环境变量 → CHILD_PASSWORDS JSON
+#   （如 {"diya":"...","jemma":"..."}）→ 内置默认（首次可用，家长应在服务器改掉）。
+# 登录 token 带 sub=child 时视为儿童会话；token 签名串带上 sub，无法把家长 token
+# 改写成儿童 token（HMAC 校验失败）。无 sub 的旧 token 一律按家长会话处理（向后兼容）。
+CHILD_NAMES = {'diya': 'Diya', 'jemma': 'Jemma'}
+_DEFAULT_CHILD_PASSWORDS = {'diya': 'diya2026', 'jemma': 'jemma2026'}
+
+def _child_password(child):
+    c = str(child or '').strip().lower()
+    if c not in CHILD_NAMES:
+        return ''
+    p = os.environ.get(f'{c.upper()}_PASSWORD', '').strip()
+    if p:
+        return p
+    raw = os.environ.get('CHILD_PASSWORDS', '').strip()
+    if raw:
+        try:
+            d = json.loads(raw)
+            if isinstance(d, dict) and str(d.get(c) or '').strip():
+                return str(d.get(c)).strip()
+        except Exception:
+            pass
+    return _DEFAULT_CHILD_PASSWORDS.get(c, '')
+
 # ── Cookie 安全属性 ───────────────────────────────────────────────────
 # 默认按请求协议自适应：HTTPS 请求加 Secure；HTTP 请求不加 Secure，
 # 避免公网唯一入口 http://112.74.40.8 下 Secure Cookie 被浏览器拒收导致
@@ -114,10 +139,10 @@ def _mark_logout(now=None):
         log.error('写入登出水位线失败: %s', e)
     return now
 
-def _make_token(now=None):
-    """token = exp.iat.sig —— iat 为毫秒级浮点签发时间，用于登出后精确吊销。
-    新签 token 保证 iat（毫秒截断后）严格晚于登出水位线，避免同毫秒登出后
-    重新登录被误杀：比较必须基于截断后的 iat，而非未截断的 now。"""
+def _make_token(now=None, sub=None):
+    """token = exp.iat.sig（家长）或 exp.iat.sub.sig（儿童，sub=diya/jemma）。
+    iat 为毫秒级签发时间，用于登出后精确吊销。新签 token 保证 iat（毫秒截断后）
+    严格晚于登出水位线，避免同毫秒登出后重新登录被误杀。"""
     supplied = now
     now = float(now or time.time())
     iat_ms = int(now * 1000)
@@ -126,24 +151,45 @@ def _make_token(now=None):
     now = iat_ms / 1000.0
     exp = int(now + AUTH_TTL)
     iat_s = str(iat_ms)               # 毫秒整型，避免 token 中出现额外小数点
-    sig = hmac.new(_auth_secret(), f'{exp}.{iat_s}'.encode(), hashlib.sha256).hexdigest()[:32]
-    return f'{exp}.{iat_s}.{sig}'
+    sub = str(sub or '').strip().lower()
+    if sub not in CHILD_NAMES:
+        sub = ''
+    payload = f'{exp}.{iat_s}' + (f'.{sub}' if sub else '')
+    sig = hmac.new(_auth_secret(), payload.encode(), hashlib.sha256).hexdigest()[:32]
+    return f'{payload}.{sig}'
+
+def _parse_token(tok):
+    """解析并校验 token，返回会话字典（role/child/exp/iat）；非法返回 None。"""
+    if not tok or not isinstance(tok, str):
+        return None
+    parts = tok.split('.')
+    if len(parts) == 3:
+        exp_s, iat_s, sig = parts
+        sub = None
+    elif len(parts) == 4:
+        exp_s, iat_s, sub, sig = parts
+        if sub not in CHILD_NAMES:
+            return None
+    else:
+        return None
+    try:
+        exp = int(exp_s)
+        iat = int(iat_s) / 1000.0
+    except ValueError:
+        return None
+    payload = f'{exp_s}.{iat_s}' + (f'.{sub}' if sub else '')
+    good = hmac.new(_auth_secret(), payload.encode(), hashlib.sha256).hexdigest()[:32]
+    if not hmac.compare_digest(sig, good):
+        return None
+    if iat <= _logout_epoch():    # 登出时刻及之前签发的 token 全部失效（含同毫秒）
+        return None
+    if exp <= time.time():
+        return None
+    return {'role': 'child' if sub else 'parent', 'child': sub, 'exp': exp, 'iat': iat}
 
 def _verify_token(tok):
     """校验 token；过期/签名不符/早于登出水位线均拒绝（恒定时间比较）。"""
-    if not tok or tok.count('.') < 2:
-        return False
-    try:
-        exp_s, iat_s, sig = tok.split('.', 2)
-        exp, iat = int(exp_s), int(iat_s) / 1000.0
-    except ValueError:
-        return False
-    good = hmac.new(_auth_secret(), f'{exp}.{iat_s}'.encode(), hashlib.sha256).hexdigest()[:32]
-    if not hmac.compare_digest(sig, good):
-        return False
-    if iat <= _logout_epoch():    # 登出时刻及之前签发的 token 全部失效（含同毫秒）
-        return False
-    return exp > time.time()
+    return _parse_token(tok) is not None
 
 def _auth_token_from_request():
     # 优先 cookie；兼容 Authorization: Bearer <token>（非浏览器/测试场景）
@@ -173,11 +219,55 @@ def _is_public_api_path():
     return p in ('/api/auth/login', '/api/auth/logout', '/api/auth/status',
                 '/api/reloc/bootstrap')
 
+def _auth_forbidden(message, code='forbidden'):
+    resp = jsonify({'ok': False, 'error': 'forbidden', 'code': code, 'message': message})
+    _set_cors(resp)
+    return resp, 403
+
+
+# 儿童会话只允许访问自己的规划与打卡相关接口（以及公开的 auth 接口）。
+# 其余接口（报告 / 错题 / 家长视角 / 另一个孩子）一律 403，并给出明确中文提示。
+_CHILD_SCOPED_PREFIXES = (
+    '/api/holiday/', '/api/habits/', '/api/reviews/', '/api/twp/', '/api/planner',
+    '/api/tasks', '/api/dashboard/', '/api/reports/', '/api/errors/', '/api/notes/',
+    '/api/metacog/', '/api/decide/', '/api/uploads/', '/api/upload/', '/api/activity/',
+    '/api/sync/', '/api/chat/', '/api/wiki/', '/api/goals',
+)
+
+
+def _child_scope_denied(sess):
+    """儿童会话越权检查：返回 403 响应或 None（放行）。"""
+    own = sess.get('child')
+    if not own:
+        return _auth_forbidden('儿童账号状态异常，请重新登录。', 'child_scope')
+    path = request.path
+    if '..' in path or '//' in path:
+        return _auth_forbidden('请求路径不合法。', 'child_scope')
+    other_names = [v for k, v in CHILD_NAMES.items() if k != own]
+    other_label = other_names[0] if other_names else '另一位孩子'
+    for prefix in _CHILD_SCOPED_PREFIXES:
+        if path.startswith(prefix):
+            # 取前缀后的第一段作为 child 标识（如 /api/holiday/jemma → jemma）
+            rest = path[len(prefix):]
+            seg = rest.split('/')[0].strip().lower() if rest else ''
+            if seg and seg != own:
+                if seg in CHILD_NAMES:
+                    return _auth_forbidden(
+                        f'你登录的是 {CHILD_NAMES.get(own, own)} 的账号，只能查看和编辑自己的规划，'
+                        f'不能访问或修改 {other_label} 的内容。', 'cross_child')
+                return _auth_forbidden('儿童账号只能查看和编辑自己的规划。', 'child_scope')
+    for prefix in (f'/api/holiday/{own}', f'/api/habits/{own}', f'/api/reviews/{own}'):
+        if path == prefix or path.startswith(prefix + '/'):
+            return None
+    return _auth_forbidden('儿童账号只能查看和编辑自己的规划；其他功能请使用家长账号。', 'child_scope')
+
+
 @app.before_request
 def _auth_gate():
     """统一入口拦截：/api/* 需要有效会话（静态页面由前端 401 跳转兜底）；
     /api/hrd/* 是例外——工作台页面无登录态，改用 X-HRD-Token 头校验
-    （令牌文件由部署 workflow 写入 data/hrd_token.txt，见文件末 HRD 区块）。"""
+    （令牌文件由部署 workflow 写入 data/hrd_token.txt，见文件末 HRD 区块）。
+    儿童会话（token 带 sub）进一步限制为只能访问自己的规划/打卡接口。"""
     if not request.path.startswith('/api/'):
         return None
     if request.path.startswith('/api/hrd/'):
@@ -192,7 +282,13 @@ def _auth_gate():
         return _hrd_unauthorized()
     if _is_public_api_path():
         return None
-    if _verify_token(_auth_token_from_request()):
+    sess = _parse_token(_auth_token_from_request())
+    if sess:
+        g.kid_session = sess
+        if sess.get('role') == 'child':
+            denied = _child_scope_denied(sess)
+            if denied:
+                return denied
         return None
     resp = jsonify({'error': 'unauthorized', 'hint': '请先登录'})
     _set_cors(resp)
@@ -232,11 +328,19 @@ def _login_rate_clear(ip):
 
 @app.route('/api/auth/login', methods=['POST', 'OPTIONS'])
 def auth_login():
-    """校验密码，签发会话 cookie。错误响应不区分「密码错」与「用户不存在」（单用户场景只有前者）。"""
+    """校验密码，签发会话 cookie。user=parent（或省略）用 APP_PASSWORD；
+    user=diya/jemma 用各自的孩子密码，签发只能访问本人规划的儿童会话。"""
     if request.method == 'OPTIONS':
         return _cors()
     data = request.get_json(force=True, silent=True) or {}
     pwd = str(data.get('password') or '')
+    raw_user = str(data.get('user') or data.get('child') or '').strip().lower()
+    if raw_user in ('', 'parent', 'admin'):
+        raw_user = ''
+    elif raw_user not in CHILD_NAMES:
+        resp = jsonify({'ok': False, 'error': '未知账号'})
+        _set_cors(resp)
+        return resp, 400
     # 严格模式下未配置密码 → 一律拒绝登录（避免内置默认密码被利用）
     if APP_STRICT_PASSWORD and not PASSWORD_CONFIGURED:
         resp = jsonify({'ok': False, 'error': '服务端未配置 APP_PASSWORD，请联系管理员'})
@@ -252,15 +356,24 @@ def auth_login():
                         'retry_after': wait})
         _set_cors(resp)
         return resp, 429
-    if not hmac.compare_digest(pwd.encode(), APP_PASSWORD.encode()):
+    if raw_user:
+        expected = _child_password(raw_user)
+        okpwd = bool(expected) and hmac.compare_digest(pwd.encode(), expected.encode())
+    else:
+        okpwd = hmac.compare_digest(pwd.encode(), APP_PASSWORD.encode())
+    if not okpwd:
         time.sleep(0.4)  # 恒定延迟，抬高暴力破解成本
         _login_rate_note_failure(ip)
         resp = jsonify({'ok': False, 'error': '密码错误'})
         _set_cors(resp)
         return resp, 401
     _login_rate_clear(ip)
-    tok = _make_token()
-    resp = jsonify({'ok': True, 'expires_in': AUTH_TTL})
+    tok = _make_token(sub=raw_user or None)
+    if raw_user:
+        resp = jsonify({'ok': True, 'expires_in': AUTH_TTL, 'role': 'child',
+                        'child': raw_user, 'name': CHILD_NAMES.get(raw_user, raw_user)})
+    else:
+        resp = jsonify({'ok': True, 'expires_in': AUTH_TTL, 'role': 'parent', 'child': None})
     _set_auth_cookie(resp, tok)
     _set_cors(resp)
     return resp
@@ -278,20 +391,25 @@ def auth_logout():
 
 @app.route('/api/auth/status', methods=['GET', 'OPTIONS'])
 def auth_status():
-    """前端页面加载时探活；会话剩余不足 15 天时滚动续期。"""
+    """前端页面加载时探活；会话剩余不足 15 天时滚动续期。返回角色与儿童身份。"""
     if request.method == 'OPTIONS':
         return _cors()
     tok = _auth_token_from_request()
-    if not _verify_token(tok):
+    sess = _parse_token(tok)
+    if not sess:
         resp = jsonify({'authenticated': False})
         _set_cors(resp)
         return resp, 401
-    resp = jsonify({'authenticated': True})
-    # 滑动续期：登录态活跃用户可长期免密
+    payload = {'authenticated': True, 'role': sess['role'], 'child': sess.get('child')}
+    if sess.get('role') == 'child':
+        payload['name'] = CHILD_NAMES.get(sess['child'], sess['child'])
+    else:
+        payload['name'] = '家长'
+    resp = jsonify(payload)
+    # 滑动续期：登录态活跃用户可长期免密（儿童会话保留 sub）
     try:
-        exp = int(tok.split('.', 1)[0])
-        if exp - time.time() < AUTH_RENEW:
-            _set_auth_cookie(resp, _make_token())
+        if sess['exp'] - time.time() < AUTH_RENEW:
+            _set_auth_cookie(resp, _make_token(sub=sess.get('child')))
     except (ValueError, AttributeError):
         pass
     _set_cors(resp)
@@ -2485,7 +2603,8 @@ def _holiday_child_or_400(child):
     return v, None
 
 
-def _holiday_v2_plan(child):
+def _holiday_v2_seed_plan(child):
+    """只读 v2 种子文件（保持种子原样，不被在线编辑改写）。"""
     try:
         with open(_holiday_v2_seed_path(child), encoding='utf-8') as f:
             d = json.load(f)
@@ -2493,6 +2612,144 @@ def _holiday_v2_plan(child):
     except Exception as e:
         log.warning('holiday v2 seed read failed: %s', e)
         return {}
+
+
+def _holiday_default_plan_name(child):
+    return f'{CHILD_NAMES.get(child, child)} 的圣诞新年三周计划'
+
+
+def _holiday_runtime_plan_path(child):
+    """在线编辑后的规划真源（data/holiday_plan_<child>.json）；种子只做初值。"""
+    return _holiday_state_file(child, 'holiday_plan')
+
+
+def _holiday_runtime_plan(child):
+    path = _holiday_runtime_plan_path(child)
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, encoding='utf-8') as f:
+            d = json.load(f)
+        if isinstance(d, dict) and isinstance(d.get('days'), list) and isinstance(d.get('weeks'), list):
+            return d
+    except Exception as e:
+        log.warning('holiday runtime plan read failed: %s', e)
+    return None
+
+
+def _holiday_v2_plan(child):
+    """当前生效规划：在线编辑后的运行时版本优先，否则回退 v2 种子。"""
+    plan = _holiday_runtime_plan(child)
+    if plan is None:
+        plan = _holiday_v2_seed_plan(child)
+    if isinstance(plan, dict) and plan:
+        plan.setdefault('planName', _holiday_default_plan_name(child))
+        hol = plan.get('holiday')
+        if isinstance(hol, dict):
+            hol.setdefault('note', '')
+    return plan if isinstance(plan, dict) else {}
+
+
+def _holiday_plan_for_edit(child):
+    """取一份可修改的规划（运行时不存在时从种子深拷贝，首次编辑落盘）。"""
+    rt = _holiday_runtime_plan(child)
+    if rt is not None:
+        rt.setdefault('planName', _holiday_default_plan_name(child))
+        if not isinstance(rt.get('holiday'), dict):
+            rt['holiday'] = {}
+        rt['holiday'].setdefault('note', '')
+        return rt
+    seed = _holiday_v2_seed_plan(child)
+    if not seed:
+        return {}
+    plan = json.loads(json.dumps(seed))
+    plan['planName'] = _holiday_default_plan_name(child)
+    if not isinstance(plan.get('holiday'), dict):
+        plan['holiday'] = {}
+    plan['holiday'].setdefault('note', '')
+    return plan
+
+
+def _holiday_save_runtime_plan(child, plan):
+    plan['child'] = child
+    plan['updatedAt'] = datetime.now().isoformat(timespec='seconds')
+    path = _holiday_runtime_plan_path(child)
+    atomic_write(path, plan, ensure_ascii=False, indent=2)
+    _json_cache.pop(path, None)
+    return path
+
+
+# ── 在线规划编辑：字段上限 / 校验 helper ────────────────────────────
+PLAN_NAME_MAX = 60
+PLAN_NOTE_MAX = 300
+TASK_LABEL_MAX = 60
+TASK_SUB_MAX = 200
+TASK_MAX_PER_DAY = 12
+TASK_TIME_RE = re.compile(r'^([01]\d|2[0-3]):[0-5]\d$')
+
+
+def _holiday_find_day(plan, date):
+    for d in (plan.get('days') if isinstance(plan, dict) else None) or []:
+        if isinstance(d, dict) and d.get('date') == date:
+            return d
+    return None
+
+
+def _holiday_find_task(plan, tid):
+    """返回 (day, index, task)；找不到返回 (None, -1, None)。"""
+    for d in (plan.get('days') if isinstance(plan, dict) else None) or []:
+        if not isinstance(d, dict):
+            continue
+        for idx, it in enumerate(d.get('items') or []):
+            if isinstance(it, dict) and it.get('id') == tid:
+                return d, idx, it
+    return None, -1, None
+
+
+def _holiday_validate_task_fields(body, require_label=True):
+    """校验任务内容/时间字段；返回 (fields, error_message)。"""
+    out = {}
+    if require_label or 'label' in body:
+        label = str(body.get('label') or '').strip()
+        if not label:
+            return None, '任务内容不能为空'
+        if len(label) > TASK_LABEL_MAX:
+            return None, f'任务内容不能超过 {TASK_LABEL_MAX} 个字'
+        out['label'] = label
+    sub = str(body.get('sub') or '').strip()
+    if len(sub) > TASK_SUB_MAX:
+        return None, f'任务说明不能超过 {TASK_SUB_MAX} 个字'
+    out['sub'] = sub
+    t = str(body.get('time') or '').strip()
+    if t and not TASK_TIME_RE.match(t):
+        return None, '开始时间格式应为 HH:MM（例如 09:30）'
+    out['time'] = t
+    raw = body.get('minutes')
+    if raw is None or raw == '':
+        out['minutes'] = None
+    else:
+        try:
+            m = int(raw)
+        except (TypeError, ValueError):
+            return None, '时长应为 5–240 之间的整数分钟'
+        if m < 5 or m > 240:
+            return None, '时长应为 5–240 之间的整数分钟'
+        out['minutes'] = m
+    return out, None
+
+
+def _holiday_cleanup_task_done(child, tid):
+    """删除任务时同步移除 tasks_<child>.json 的 twp-<id> 勾选记录。"""
+    path = os.path.join(DATA_DIR, f'tasks_{child}.json')
+    try:
+        with open(path, encoding='utf-8') as f:
+            tasks = json.load(f)
+        if isinstance(tasks, dict) and ('twp-' + tid) in tasks:
+            tasks.pop('twp-' + tid, None)
+            atomic_write(path, tasks, ensure_ascii=False)
+            _json_cache.pop(path, None)
+    except Exception:
+        pass
 
 
 def _holiday_state_file(child, kind):
@@ -2665,6 +2922,12 @@ def holiday_task_toggle_api(child):
         _set_cors(resp)
         return resp, 400
     done = bool(body.get('done'))
+    # 只允许勾选当前规划里存在的任务（防止为已删除任务写入孤儿状态）
+    plan = _holiday_v2_plan(child)
+    if not _holiday_find_task(plan, tid)[2]:
+        resp = jsonify({'ok': False, 'error': 'not_found', 'message': '任务不存在，可能已被删除，请刷新后查看最新规划'})
+        _set_cors(resp)
+        return resp, 404
     path = os.path.join(DATA_DIR, f'tasks_{child}.json')
     try:
         with open(path, encoding='utf-8') as f:
@@ -2683,6 +2946,213 @@ def holiday_task_toggle_api(child):
     atomic_write(path, tasks, ensure_ascii=False)
     _json_cache.pop(path, None)
     resp = jsonify({'ok': True, 'id': tid, 'done': done})
+    _set_cors(resp)
+    return resp
+
+
+@app.route('/api/holiday/<child>/plan', methods=['PUT', 'OPTIONS'])
+def holiday_plan_info_api(child):
+    """在线修改规划名称 / 计划说明；首次修改时从 v2 种子生成运行时规划文件。"""
+    if request.method == 'OPTIONS':
+        return _cors()
+    child, err = _holiday_child_or_400(child)
+    if err:
+        _set_cors(err[0])
+        return err
+    body = request.get_json(force=True, silent=True) or {}
+    if not isinstance(body, dict) or ('name' not in body and 'planName' not in body and 'note' not in body):
+        resp = jsonify({'ok': False, 'error': 'nothing_to_update', 'message': '没有需要保存的内容'})
+        _set_cors(resp)
+        return resp, 400
+    plan = _holiday_plan_for_edit(child)
+    if not plan:
+        resp = jsonify({'ok': False, 'error': 'holiday plan not found'})
+        _set_cors(resp)
+        return resp, 404
+    if 'name' in body or 'planName' in body:
+        raw_name = body.get('name') if 'name' in body else body.get('planName')
+        name = str(raw_name or '').strip()
+        if not name:
+            resp = jsonify({'ok': False, 'error': 'invalid_name', 'message': '规划名称不能为空'})
+            _set_cors(resp)
+            return resp, 400
+        if len(name) > PLAN_NAME_MAX:
+            resp = jsonify({'ok': False, 'error': 'invalid_name', 'message': f'规划名称不能超过 {PLAN_NAME_MAX} 个字'})
+            _set_cors(resp)
+            return resp, 400
+        plan['planName'] = name
+    if 'note' in body:
+        note = str(body.get('note') or '').strip()
+        if len(note) > PLAN_NOTE_MAX:
+            resp = jsonify({'ok': False, 'error': 'invalid_note', 'message': f'计划说明不能超过 {PLAN_NOTE_MAX} 个字'})
+            _set_cors(resp)
+            return resp, 400
+        if not isinstance(plan.get('holiday'), dict):
+            plan['holiday'] = {}
+        plan['holiday']['note'] = note
+    _holiday_save_runtime_plan(child, plan)
+    resp = jsonify({'ok': True, 'planName': plan.get('planName', ''),
+                    'note': (plan.get('holiday') or {}).get('note', ''),
+                    'updatedAt': plan.get('updatedAt', '')})
+    _set_cors(resp)
+    return resp
+
+
+@app.route('/api/holiday/<child>/tasks', methods=['POST', 'OPTIONS'])
+def holiday_task_create_api(child):
+    """在线新增任务（内容 / 日期 / 开始时间 / 时长），写入运行时规划。"""
+    if request.method == 'OPTIONS':
+        return _cors()
+    child, err = _holiday_child_or_400(child)
+    if err:
+        _set_cors(err[0])
+        return err
+    body = request.get_json(force=True, silent=True) or {}
+    if not isinstance(body, dict):
+        body = {}
+    date = str(body.get('date') or '').strip()
+    if not _DATE_RE.match(date):
+        resp = jsonify({'ok': False, 'error': 'invalid_date', 'message': '请选择有效的日期'})
+        _set_cors(resp)
+        return resp, 400
+    fields, emsg = _holiday_validate_task_fields(body, require_label=True)
+    if emsg:
+        resp = jsonify({'ok': False, 'error': 'invalid_task', 'message': emsg})
+        _set_cors(resp)
+        return resp, 400
+    plan = _holiday_plan_for_edit(child)
+    if not plan:
+        resp = jsonify({'ok': False, 'error': 'holiday plan not found'})
+        _set_cors(resp)
+        return resp, 404
+    day = _holiday_find_day(plan, date)
+    if not day:
+        resp = jsonify({'ok': False, 'error': 'invalid_date', 'message': '该日期不在本次三周规划范围内'})
+        _set_cors(resp)
+        return resp, 400
+    if day.get('rest'):
+        resp = jsonify({'ok': False, 'error': 'rest_day', 'message': '休息日不安排任务，请选择学习日'})
+        _set_cors(resp)
+        return resp, 400
+    items = day.get('items')
+    if not isinstance(items, list):
+        items = []
+        day['items'] = items
+    if len(items) >= TASK_MAX_PER_DAY:
+        resp = jsonify({'ok': False, 'error': 'too_many_tasks', 'message': f'单日任务最多 {TASK_MAX_PER_DAY} 项'})
+        _set_cors(resp)
+        return resp, 400
+    existing_ids = set()
+    for d in plan.get('days') or []:
+        for it in (d.get('items') or []) if isinstance(d, dict) else []:
+            if isinstance(it, dict) and it.get('id'):
+                existing_ids.add(it['id'])
+    prefix = child[0].upper()
+    new_id = ''
+    for _ in range(10):
+        cand = f'{prefix}-E-{uuid.uuid4().hex[:8]}'
+        if cand not in existing_ids:
+            new_id = cand
+            break
+    if not new_id:
+        resp = jsonify({'ok': False, 'error': 'id_generation_failed', 'message': '生成任务编号失败，请重试'})
+        _set_cors(resp)
+        return resp, 500
+    task = {'id': new_id, 'label': fields['label'], 'sub': fields.get('sub', '')}
+    if fields.get('time'):
+        task['time'] = fields['time']
+    if fields.get('minutes') is not None:
+        task['minutes'] = fields['minutes']
+    items.append(task)
+    _holiday_save_runtime_plan(child, plan)
+    resp = jsonify({'ok': True, 'task': task, 'date': date, 'days': plan.get('days') or [],
+                    'tasksDone': _holiday_tasks_done(child), 'updatedAt': plan.get('updatedAt', '')})
+    _set_cors(resp)
+    return resp
+
+
+@app.route('/api/holiday/<child>/tasks/<tid>', methods=['PUT', 'DELETE', 'OPTIONS'])
+def holiday_task_item_api(child, tid):
+    """在线修改（内容 / 日期迁移 / 时间安排）或删除单个任务。"""
+    if request.method == 'OPTIONS':
+        return _cors()
+    child, err = _holiday_child_or_400(child)
+    if err:
+        _set_cors(err[0])
+        return err
+    tid = str(tid or '').strip()
+    if not tid or len(tid) > 120 or not re.match(r'^[A-Za-z0-9_\-]+$', tid):
+        resp = jsonify({'ok': False, 'error': 'invalid task id', 'message': '任务编号不合法'})
+        _set_cors(resp)
+        return resp, 400
+    plan = _holiday_plan_for_edit(child)
+    if not plan:
+        resp = jsonify({'ok': False, 'error': 'holiday plan not found'})
+        _set_cors(resp)
+        return resp, 404
+    day, idx, task = _holiday_find_task(plan, tid)
+    if not task:
+        resp = jsonify({'ok': False, 'error': 'not_found', 'message': '任务不存在，可能已被删除，请刷新后查看最新规划'})
+        _set_cors(resp)
+        return resp, 404
+    if request.method == 'DELETE':
+        day['items'].pop(idx)
+        _holiday_save_runtime_plan(child, plan)
+        _holiday_cleanup_task_done(child, tid)
+        resp = jsonify({'ok': True, 'deleted': tid, 'days': plan.get('days') or [],
+                        'tasksDone': _holiday_tasks_done(child), 'updatedAt': plan.get('updatedAt', '')})
+        _set_cors(resp)
+        return resp
+    body = request.get_json(force=True, silent=True) or {}
+    if not isinstance(body, dict):
+        body = {}
+    fields, emsg = _holiday_validate_task_fields(body, require_label=True)
+    if emsg:
+        resp = jsonify({'ok': False, 'error': 'invalid_task', 'message': emsg})
+        _set_cors(resp)
+        return resp, 400
+    new_date = str(body.get('date') or day.get('date') or '').strip()
+    if not _DATE_RE.match(new_date):
+        resp = jsonify({'ok': False, 'error': 'invalid_date', 'message': '请选择有效的日期'})
+        _set_cors(resp)
+        return resp, 400
+    target_day = _holiday_find_day(plan, new_date)
+    if not target_day:
+        resp = jsonify({'ok': False, 'error': 'invalid_date', 'message': '该日期不在本次三周规划范围内'})
+        _set_cors(resp)
+        return resp, 400
+    if target_day.get('rest'):
+        resp = jsonify({'ok': False, 'error': 'rest_day', 'message': '休息日不安排任务，请选择学习日'})
+        _set_cors(resp)
+        return resp, 400
+    from_date = day.get('date')
+    moving = new_date != from_date
+    if moving:
+        t_items = target_day.get('items')
+        if not isinstance(t_items, list):
+            t_items = []
+            target_day['items'] = t_items
+        if len(t_items) >= TASK_MAX_PER_DAY:
+            resp = jsonify({'ok': False, 'error': 'too_many_tasks', 'message': f'单日任务最多 {TASK_MAX_PER_DAY} 项'})
+            _set_cors(resp)
+            return resp, 400
+    task['label'] = fields['label']
+    task['sub'] = fields.get('sub', '')
+    if fields.get('time'):
+        task['time'] = fields['time']
+    else:
+        task.pop('time', None)
+    if fields.get('minutes') is not None:
+        task['minutes'] = fields['minutes']
+    else:
+        task.pop('minutes', None)
+    if moving:
+        day['items'].pop(idx)
+        target_day['items'].append(task)
+    _holiday_save_runtime_plan(child, plan)
+    resp = jsonify({'ok': True, 'task': task, 'fromDate': from_date, 'toDate': new_date,
+                    'days': plan.get('days') or [], 'tasksDone': _holiday_tasks_done(child),
+                    'updatedAt': plan.get('updatedAt', '')})
     _set_cors(resp)
     return resp
 

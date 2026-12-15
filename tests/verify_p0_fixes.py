@@ -870,6 +870,229 @@ except Exception as _e:
     _tb.print_exc()
     check(False, 'Holiday API 自检异常：%s' % _e)
 
+print('\n== 儿童账号登录与在线规划编辑（2026-12-15）==')
+try:
+    import re as _re2
+    os.environ['DIYA_PASSWORD'] = 'diya-test-pw'
+    os.environ['JEMMA_PASSWORD'] = 'jemma-test-pw'
+    anon = app.test_client()
+    # 未登录访问新编辑接口 → 401
+    for _m, _ep, _pl in [
+        ('put', '/api/holiday/diya/plan', {'name': 'x'}),
+        ('post', '/api/holiday/diya/tasks', {'date': '2026-12-17', 'label': 'x'}),
+        ('put', '/api/holiday/diya/tasks/D-D1-T1', {'label': 'x'}),
+        ('delete', '/api/holiday/diya/tasks/D-D1-T1', None),
+    ]:
+        if _m == 'delete':
+            r = getattr(anon, _m)(_ep)
+        else:
+            r = getattr(anon, _m)(_ep, json=_pl)
+        check(r.status_code == 401, f'未登录 {_m.upper()} {_ep} 401（实际 {r.status_code}）')
+    # 登录：未知账号 400 / 孩子密码错误 401 / 正确 200 且带角色
+    r = app.test_client().post('/api/auth/login', json={'user': '../evil', 'password': 'x'},
+                               environ_base={'REMOTE_ADDR': '198.51.100.21'})
+    check(r.status_code == 400, f'登录未知账号 400（实际 {r.status_code}）')
+    r = app.test_client().post('/api/auth/login', json={'user': 'diya', 'password': 'wrong'},
+                               environ_base={'REMOTE_ADDR': '198.51.100.22'})
+    check(r.status_code == 401, f'孩子密码错误 401（实际 {r.status_code}）')
+    dc = app.test_client()
+    r = dc.post('/api/auth/login', json={'user': 'diya', 'password': 'diya-test-pw'},
+                environ_base={'REMOTE_ADDR': '198.51.100.23'})
+    _dj = r.get_json() or {}
+    _sc = r.headers.get('Set-Cookie', '')
+    check(r.status_code == 200 and _dj.get('role') == 'child' and _dj.get('child') == 'diya'
+          and _dj.get('name') == 'Diya' and 'kid_auth=' in _sc,
+          'Diya 儿童登录 200，返回 role=child/child=diya 并签发 cookie')
+    _dtok = _sc.split('kid_auth=')[1].split(';')[0]
+    check(len(_dtok.split('.')) == 4, '儿童 token 使用四段格式 exp.iat.sub.sig')
+    r = dc.get('/api/auth/status')
+    _st = r.get_json() or {}
+    check(r.status_code == 200 and _st.get('authenticated') is True and _st.get('role') == 'child'
+          and _st.get('child') == 'diya' and _st.get('name') == 'Diya',
+          'auth/status 返回儿童会话角色与身份')
+    pc = Authed(A._make_token())
+    _pst = (pc.get('/api/auth/status').get_json() or {})
+    check(_pst.get('role') == 'parent' and _pst.get('child') is None, '家长 token（无 sub）仍按家长会话处理')
+    # 越权：Diya 账号访问 / 修改 Jemma 的规划全部 403，且给出明确中文提示
+    r = dc.get('/api/holiday/jemma')
+    _fj = r.get_json() or {}
+    check(r.status_code == 403 and _fj.get('error') == 'forbidden' and _fj.get('code') == 'cross_child'
+          and 'Diya' in str(_fj.get('message', '')) and '自己的规划' in str(_fj.get('message', ''))
+          and 'days' not in _fj,
+          'Diya 账号 GET Jemma 规划 403 + 明确无权限提示（不泄露数据）')
+    for _m, _ep, _pl in [
+        ('post', '/api/holiday/jemma/task', {'id': 'J-D1-T1', 'done': True}),
+        ('put', '/api/holiday/jemma/plan', {'name': 'hack'}),
+        ('post', '/api/holiday/jemma/tasks', {'date': '2026-12-17', 'label': 'hack'}),
+        ('put', '/api/holiday/jemma/tasks/J-D1-T1', {'label': 'hack'}),
+        ('delete', '/api/holiday/jemma/tasks/J-D1-T1', None),
+        ('get', '/api/habits/jemma', None),
+        ('post', '/api/reviews/jemma', {'week': 1, 'weekStart': '2026-12-17'}),
+        ('get', '/api/reports/diya', None),
+        ('get', '/api/errors/diya', None),
+        ('get', '/api/dashboard/jemma', None),
+        ('get', '/api/planner?user=diya', None),
+    ]:
+        if _m == 'delete':
+            r = getattr(dc, _m)(_ep)
+        elif _pl is None:
+            r = dc.get(_ep)
+        else:
+            r = getattr(dc, _m)(_ep, json=_pl)
+        _j = r.get_json() or {}
+        check(r.status_code == 403 and (_j.get('error') == 'forbidden' or _j.get('code')),
+              f'Diya 儿童会话 {_m.upper()} {_ep} 403（实际 {r.status_code}）')
+    check(not os.path.exists(os.path.join(tmp, 'holiday_plan_jemma.json')),
+          '越权写入未生成 holiday_plan_jemma.json')
+    # 伪造 token：把 sub 改成 jemma → 签名校验失败 401
+    _forged = _dtok.replace('.diya.', '.jemma.')
+    r = Authed(_forged).get('/api/holiday/jemma')
+    check(r.status_code == 401, f'篡改 sub 的儿童 token 401（实际 {r.status_code}）')
+    # 家长仍可访问两个孩子规划
+    check(pc.get('/api/holiday/diya').status_code == 200 and pc.get('/api/holiday/jemma').status_code == 200,
+          '家长会话可读取两个孩子规划')
+    # 读取自己规划：带 planName；种子保持不变
+    _seed_diya = A._holiday_v2_seed_path('diya')
+    _seed_before = open(_seed_diya, encoding='utf-8').read()
+    r = dc.get('/api/holiday/diya')
+    _plan0 = r.get_json() or {}
+    check(r.status_code == 200 and _plan0.get('planName') == 'Diya 的圣诞新年三周计划',
+          'GET 自己规划 200 且返回默认 planName')
+    # 修改规划名称 / 说明 → 实时持久化
+    r = dc.put('/api/holiday/diya/plan', json={'name': 'Diya 的圣诞冲刺计划', 'note': '每天先做最小的一步'})
+    _pr = r.get_json() or {}
+    check(r.status_code == 200 and _pr.get('ok') is True and _pr.get('planName') == 'Diya 的圣诞冲刺计划'
+          and _pr.get('note') == '每天先做最小的一步',
+          'PUT /api/holiday/diya/plan 修改规划名称/说明 200')
+    _rt_file = os.path.join(tmp, 'holiday_plan_diya.json')
+    check(os.path.exists(_rt_file) and json.load(open(_rt_file, encoding='utf-8')).get('planName') == 'Diya 的圣诞冲刺计划',
+          '规划名称写入运行时文件 holiday_plan_diya.json')
+    A._json_cache.clear()
+    _reload = dc.get('/api/holiday/diya').get_json() or {}
+    check(_reload.get('planName') == 'Diya 的圣诞冲刺计划'
+          and (_reload.get('holiday') or {}).get('note') == '每天先做最小的一步',
+          '重新 GET（模拟刷新）返回最新规划名称/说明')
+    check(open(_seed_diya, encoding='utf-8').read() == _seed_before,
+          '在线编辑不改写 data-seed 种子文件')
+    for _pl, _lb in [({'name': ''}, '空名称'), ({'name': '字' * 61}, '名称超 60 字'),
+                     ({'note': '字' * 301}, '说明超 300 字'), ({}, '空载荷')]:
+        r = dc.put('/api/holiday/diya/plan', json=_pl)
+        check(r.status_code == 400, f'PUT 规划信息 {_lb} 400（实际 {r.status_code}）')
+    r = pc.put('/api/holiday/evil/plan', json={'name': 'x'})
+    check(r.status_code == 400, f'PUT 规划信息未知 child 400（实际 {r.status_code}）')
+    # 新增任务：内容 / 日期 / 开始时间 / 时长
+    _new_payload = {'date': '2026-12-18', 'label': 'Physics 错题重做 2 道', 'sub': '遮住答案写完整过程',
+                    'time': '09:30', 'minutes': 30}
+    r = dc.post('/api/holiday/diya/tasks', json=_new_payload)
+    _nj = r.get_json() or {}
+    _new_task = _nj.get('task') or {}
+    _new_id = _new_task.get('id') or ''
+    check(r.status_code == 200 and _nj.get('ok') is True
+          and _re2.match(r'^[A-Za-z0-9_\-]+$', _new_id)
+          and _new_task.get('label') == _new_payload['label'] and _new_task.get('time') == '09:30'
+          and _new_task.get('minutes') == 30,
+          'POST /api/holiday/diya/tasks 新增任务 200（返回新 id 与时间字段）')
+    _days18 = [d for d in (_nj.get('days') or []) if d.get('date') == '2026-12-18'][0]
+    check(any(it.get('id') == _new_id for it in _days18.get('items') or []),
+          '新任务加入 2026-12-18 当天任务列表')
+    _reload = dc.get('/api/holiday/diya').get_json() or {}
+    _d18 = [d for d in _reload.get('days') or [] if d.get('date') == '2026-12-18'][0]
+    check(any(it.get('id') == _new_id for it in _d18.get('items') or []),
+          '刷新后（重新 GET）仍能看到新增任务')
+    for _pl, _lb in [
+        ({'date': '2026-12-18', 'label': ''}, '空内容'),
+        ({'date': '2026-12-18', 'label': '字' * 61}, '内容超 60 字'),
+        ({'date': '2026-12-18', 'label': 'ok', 'sub': '字' * 201}, '说明超 200 字'),
+        ({'date': '2026-12-18', 'label': 'ok', 'time': '9:30'}, '非法时间 9:30'),
+        ({'date': '2026-12-18', 'label': 'ok', 'time': '25:00'}, '非法时间 25:00'),
+        ({'date': '2026-12-18', 'label': 'ok', 'minutes': 3}, '时长过小'),
+        ({'date': '2026-12-18', 'label': 'ok', 'minutes': 241}, '时长过大'),
+        ({'date': '2026-12-18', 'label': 'ok', 'minutes': 'abc'}, '时长非数字'),
+        ({'date': '2026-12-20', 'label': 'ok'}, '休息日'),
+        ({'date': '2027-01-06', 'label': 'ok'}, '超出规划窗口'),
+        ({'date': 'bad-date', 'label': 'ok'}, '非法日期'),
+    ]:
+        r = dc.post('/api/holiday/diya/tasks', json=_pl)
+        check(r.status_code == 400 and (r.get_json() or {}).get('message'), f'POST 新增任务 {_lb} 400 且有明确提示')
+    # 修改任务（改内容 / 改时间 / 跨天移动）
+    r = dc.put(f'/api/holiday/diya/tasks/{_new_id}', json={
+        'date': '2026-12-19', 'label': '改：Physics 错题重做', 'sub': '换成 3 道并计时',
+        'time': '10:15', 'minutes': 45})
+    _uj = r.get_json() or {}
+    _ut = _uj.get('task') or {}
+    check(r.status_code == 200 and _ut.get('label') == '改：Physics 错题重做' and _ut.get('time') == '10:15'
+          and _ut.get('minutes') == 45 and _uj.get('fromDate') == '2026-12-18' and _uj.get('toDate') == '2026-12-19',
+          'PUT 修改任务内容/时间并跨天移动到 2026-12-19 200')
+    _reload = dc.get('/api/holiday/diya').get_json() or {}
+    _d18 = [d for d in _reload['days'] if d['date'] == '2026-12-18'][0]
+    _d19 = [d for d in _reload['days'] if d['date'] == '2026-12-19'][0]
+    check(not any(it.get('id') == _new_id for it in _d18['items'])
+          and any(it.get('id') == _new_id and it.get('minutes') == 45 for it in _d19['items']),
+          '移动后原日期不再包含该任务，目标日期包含修改后的任务')
+    for _pl, _lb in [
+        ({'date': '2026-12-19', 'label': ''}, '空内容'),
+        ({'date': '2026-12-20', 'label': 'ok'}, '移动到休息日'),
+        ({'date': '2026-12-19', 'label': 'ok', 'time': 'bad'}, '非法时间'),
+        ({'date': '2026-12-19', 'label': 'ok', 'minutes': 999}, '非法时长'),
+    ]:
+        r = dc.put(f'/api/holiday/diya/tasks/{_new_id}', json=_pl)
+        check(r.status_code == 400, f'PUT 修改任务 {_lb} 400（实际 {r.status_code}）')
+    r = dc.put('/api/holiday/diya/tasks/NOPE-1234', json={'label': 'x'})
+    check(r.status_code == 404 and '不存在' in str((r.get_json() or {}).get('message', '')),
+          'PUT 不存在的任务 404 且提示已删除/不存在')
+    r = dc.put('/api/holiday/diya/tasks/bad%20id', json={'label': 'x'})
+    check(r.status_code in (400, 404), f'PUT 非法任务 id 被拒（实际 {r.status_code}）')
+    # 完成状态：勾选新任务 → 刷新仍保留 → 删除任务同步清理勾选
+    r = dc.post('/api/holiday/diya/task', json={'id': _new_id, 'done': True})
+    check(r.status_code == 200 and (r.get_json() or {}).get('done') is True, 'POST 新任务勾选 200')
+    _reload = dc.get('/api/holiday/diya').get_json() or {}
+    check((_reload.get('tasksDone') or {}).get(_new_id) is True, '刷新后完成状态保留')
+    r = dc.delete(f'/api/holiday/diya/tasks/{_new_id}')
+    check(r.status_code == 200 and (r.get_json() or {}).get('deleted') == _new_id, 'DELETE 删除任务 200')
+    _reload = dc.get('/api/holiday/diya').get_json() or {}
+    check(not any(it.get('id') == _new_id for d in _reload['days'] for it in d.get('items') or []),
+          '刷新后任务已被删除')
+    check(_new_id not in (_reload.get('tasksDone') or {}), '删除任务同步清理 tasksDone')
+    _tf_after = json.load(open(os.path.join(tmp, 'tasks_diya.json'), encoding='utf-8'))
+    check(('twp-' + _new_id) not in _tf_after and 'general-1' in _tf_after,
+          '删除任务清理 twp- 勾选键且不影响日常任务')
+    r = dc.post('/api/holiday/diya/task', json={'id': _new_id, 'done': True})
+    check(r.status_code == 404 and '不存在' in str((r.get_json() or {}).get('message', '')),
+          '对已删除任务勾选 404 且有明确提示')
+    r = dc.delete(f'/api/holiday/diya/tasks/{_new_id}')
+    check(r.status_code == 404, f'重复删除任务 404（实际 {r.status_code}）')
+    # Jemma 账号只看/改自己的规划，且与 Diya 隔离
+    jc = app.test_client()
+    r = jc.post('/api/auth/login', json={'user': 'jemma', 'password': 'jemma-test-pw'},
+                environ_base={'REMOTE_ADDR': '198.51.100.24'})
+    check(r.status_code == 200 and (r.get_json() or {}).get('child') == 'jemma', 'Jemma 儿童登录 200')
+    r = jc.get('/api/holiday/jemma')
+    check(r.status_code == 200 and (r.get_json() or {}).get('child') == 'jemma', 'Jemma 可读取自己的规划')
+    r = jc.get('/api/holiday/diya')
+    _jj = r.get_json() or {}
+    check(r.status_code == 403 and 'Jemma' in str(_jj.get('message', '')) and '自己的规划' in str(_jj.get('message', '')),
+          'Jemma 读取 Diya 规划 403 + 明确提示')
+    r = jc.put('/api/holiday/diya/plan', json={'name': '被 Jemma 改了'})
+    check(r.status_code == 403, 'Jemma 修改 Diya 规划名称 403')
+    r = pc.put('/api/holiday/jemma/plan', json={'name': 'Jemma 的轻松假期计划'})
+    check(r.status_code == 200 and (r.get_json() or {}).get('planName') == 'Jemma 的轻松假期计划',
+          '家长账号可修改 Jemma 规划名称')
+    _dj_plan = jc.get('/api/holiday/jemma').get_json() or {}
+    check(_dj_plan.get('planName') == 'Jemma 的轻松假期计划'
+          and (dc.get('/api/holiday/diya').get_json() or {}).get('planName') == 'Diya 的圣诞冲刺计划',
+          '两个孩子规划名称互不串改')
+    # 登出后儿童 token 立即失效
+    r = dc.post('/api/auth/logout')
+    check(r.status_code == 200, '儿童账号登出 200')
+    r = Authed(_dtok).get('/api/holiday/diya')
+    check(r.status_code == 401, f'登出后儿童 token 401（实际 {r.status_code}）')
+    os.environ.pop('DIYA_PASSWORD', None)
+    os.environ.pop('JEMMA_PASSWORD', None)
+except Exception as _e2:
+    import traceback as _tb2
+    _tb2.print_exc()
+    check(False, '儿童账号 / 在线规划编辑自检异常：%s' % _e2)
+
 print('\n结果:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAILED -> {FAILS}')
 if FAILS:
     import sys as _sys

@@ -28,6 +28,9 @@ button{font-family:inherit}
 .h-sidebar-bottom{margin-top:auto;padding:12px 16px 0;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
 .h-sidebar-bottom a,.h-sidebar-bottom button{display:block;font-size:12px;color:var(--text2);padding:5px 4px;text-decoration:none;background:none;border:none;text-align:left;cursor:pointer}
 .h-sidebar-bottom a:hover,.h-sidebar-bottom button:hover{color:var(--accent)}
+.h-session-note{font-size:11px;line-height:1.5;color:#065f46;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;padding:6px 8px;margin-bottom:4px}
+.h-session-note:empty{display:none}
+.h-error a{color:inherit;font-weight:600;text-decoration:underline}
 .h-backdrop{display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:90}
 .h-backdrop.open{display:block}
 .h-main{margin-left:220px;flex:1;min-width:0;padding:0 0 60px}

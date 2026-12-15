@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>我的规划 · 在线编辑</title>
+<link rel="stylesheet" href="/assets/my-plan.css">
+</head>
+<body>
+<div class="mp-shell">
+  <header class="mp-top">
+    <div class="mp-brand">
+      <div class="mp-avatar" id="mp-avatar" aria-hidden="true">D</div>
+      <div class="mp-brand-text">
+        <div class="mp-kicker">我的假期规划 · 在线编辑</div>
+        <h1 id="mp-plan-name">我的规划</h1>
+      </div>
+    </div>
+    <div class="mp-top-actions">
+      <span class="mp-badge" id="mp-role-badge">正在确认登录身份…</span>
+      <div class="mp-switcher" id="mp-switcher" hidden>
+        <button type="button" class="mp-chip" data-child="diya" onclick="mpSwitchChild('diya')">Diya</button>
+        <button type="button" class="mp-chip" data-child="jemma" onclick="mpSwitchChild('jemma')">Jemma</button>
+      </div>
+      <a class="mp-btn mp-btn-ghost" id="mp-back" href="/index.html">← 返回</a>
+      <button type="button" class="mp-btn mp-btn-ghost" onclick="mpLogout()">退出登录</button>
+    </div>
+  </header>
+
+  <main class="mp-main">
+    <div class="mp-state" id="mp-loading">正在从云端读取你的规划…</div>
+    <section class="mp-panel mp-denied" id="mp-denied" hidden aria-live="assertive"></section>
+    <section class="mp-panel mp-error" id="mp-error" hidden aria-live="assertive"></section>
+
+    <div id="mp-content" hidden>
+      <section class="mp-hero">
+        <div class="mp-hero-main">
+          <div class="mp-kicker">规划名称</div>
+          <h2 id="mp-title">—</h2>
+          <p class="mp-note" id="mp-note"></p>
+          <p class="mp-meta" id="mp-meta"></p>
+        </div>
+        <div class="mp-hero-actions">
+          <button type="button" class="mp-btn mp-btn-primary" id="mp-edit-info" onclick="mpOpenInfo()">✎ 编辑规划名称 / 说明</button>
+        </div>
+      </section>
+
+      <div class="mp-sync" id="mp-sync" role="status" aria-live="polite" hidden></div>
+
+      <section class="mp-toolbar" aria-label="筛选与新增">
+        <div class="mp-week-tabs" id="mp-week-tabs"></div>
+        <button type="button" class="mp-btn mp-btn-primary" id="mp-add-global" onclick="mpOpenTask(null,'')">＋ 新增任务</button>
+      </section>
+
+      <div id="mp-days" class="mp-days"></div>
+    </div>
+  </main>
+</div>
+
+<div id="mp-modal" class="mp-modal" hidden>
+  <div class="mp-modal-box" role="dialog" aria-modal="true" aria-labelledby="mp-modal-title">
+    <div class="mp-modal-head">
+      <h3 id="mp-modal-title">编辑</h3>
+      <button type="button" class="mp-modal-x" aria-label="关闭" onclick="mpCloseModal()">×</button>
+    </div>
+    <div id="mp-modal-body"></div>
+  </div>
+</div>
+
+<div id="mp-toast" class="mp-toast" role="status" aria-live="polite"></div>
+<script src="/assets/my-plan.js"></script>
+</body>
+</html>
