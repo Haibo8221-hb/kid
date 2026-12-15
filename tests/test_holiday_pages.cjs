@@ -90,6 +90,7 @@ function makeFetch(child, other, state, requests, opts) {
         tasksDone: state.tasksDone, habitRecords: state.habits, reviews: state.reviews,
       });
       if (state.habitDefs) payload.habitDefs = state.habitDefs;
+      if (opts && typeof opts.mutatePlan === 'function') opts.mutatePlan(payload);
       return reply(payload);
     }
     if (url === '/api/habits/' + child + '/defs' && method === 'POST') {
@@ -397,6 +398,45 @@ async function scenarioDiyaRest() {
   await sleep(30);
   check(!requests.some((r) => r.method === 'POST'), '休息日调用打卡逻辑不会发起任何写入请求');
   check(Object.keys(state.habits).length === 0, '休息日不产生习惯记录');
+}
+
+/* ── 场景 2b：休息日添加任务后（灵活安排）────────────────────── */
+async function scenarioDiyaRestWithTask() {
+  console.log('\n== 场景 2b：Diya 休息日已安排任务（2026-12-20）==');
+  const mutatePlan = (payload) => {
+    payload.days = JSON.parse(JSON.stringify(payload.days));
+    const d20 = payload.days.find((d) => d.date === '2026-12-20');
+    d20.items = [{ id: 'D-E-rest001', label: '休息日家庭桌游', sub: '一起玩 1 小时', time: '15:00', minutes: 60 }];
+  };
+  const p = await openPage({ child: 'diya', date: '2026-12-20', mutatePlan });
+  const { window, doc, errors, requests, state } = p;
+  check(p.loaded && errors.length === 0, '休息日含任务页面正常加载且 JS 无错误' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  check(doc.getElementById('h-today-count').textContent === '休息日 · 0 / 1 完成', '今日计数显示「休息日 · 0 / 1 完成」');
+  const restCard = doc.querySelector('#h-tasks .h-restcard');
+  check(!!restCard && restCard.textContent.indexOf('灵活安排') >= 0, '今日任务区仍显示休息日提示卡（灵活安排）');
+  const taskEl = doc.querySelector('#h-tasks .h-task[data-task-id="D-E-rest001"]');
+  check(!!taskEl && taskEl.textContent.indexOf('休息日家庭桌游') >= 0 && taskEl.textContent.indexOf('60 分钟') >= 0
+    && taskEl.textContent.indexOf('15:00') >= 0, '休息日任务正常渲染内容/时长/开始时间');
+  // 勾选完成（任务可打卡，不触发学习块自动打卡）
+  click(taskEl.querySelector('.h-check'));
+  await sleep(60);
+  check(requests.some((r) => r.url === '/api/holiday/diya/task' && r.method === 'POST' && r.body.id === 'D-E-rest001' && r.body.done === true),
+    '休息日任务勾选发起 POST /api/holiday/diya/task');
+  check(state.tasksDone['D-E-rest001'] === true, '休息日任务完成状态写入');
+  check(!requests.some((r) => r.url === '/api/habits/diya' && r.method === 'POST'), '休息日完成任务不触发习惯自动打卡');
+  check(doc.getElementById('h-today-count').textContent === '休息日 · 1 / 1 完成', '勾选后计数更新为「休息日 · 1 / 1 完成」');
+  // 周概览热力仍为 rest，日详情展示休息日任务
+  window.switchView('week');
+  window.selectHeatDay('2026-12-20');
+  const detail = doc.getElementById('h-heat-detail');
+  check(!!detail && detail.textContent.indexOf('休息日') >= 0 && detail.textContent.indexOf('休息日家庭桌游') >= 0,
+    '周概览点击休息日显示当天已安排的任务');
+  check(window.document.querySelector('#h-week-heat .h-cell.rest[data-date="2026-12-20"]') !== null,
+    '含任务的休息日在热力图中仍标记为 rest');
+  // 无任务休息日仍保持原休息卡（不受影响）
+  const p0 = await openPage({ child: 'diya', date: '2026-12-20' });
+  check(p0.doc.getElementById('h-today-count').textContent === '休息日' && !!p0.doc.querySelector('#h-tasks .h-restcard'),
+    '未安排任务的休息日仍显示原休息卡与「休息日」计数');
 }
 
 /* ── 场景 3：Diya 周日回顾（2026-12-27，Week 2 周日）─────────── */
@@ -753,6 +793,7 @@ async function scenarioMilestoneRule() {
   try {
     await scenarioDiyaActive();
     await scenarioDiyaRest();
+    await scenarioDiyaRestWithTask();
     await scenarioDiyaReview();
     await scenarioJemmaActive();
     await scenarioRollback();

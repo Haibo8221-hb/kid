@@ -286,14 +286,21 @@ function hRenderToday() {
     box.innerHTML = '<div class="h-card h-empty">今天不在三周计划窗口内。可以到「三周计划」查看安排。</div>';
     return;
   }
-  if (day.rest || hIsRest(H.todayKey)) {
+  var items = day.items || [];
+  var rest = day.rest || hIsRest(H.todayKey);
+  if (rest && !items.length) {
     if (cnt) cnt.textContent = '休息日';
     box.innerHTML = '<div class="h-card h-restcard"><div style="font-size:15px;font-weight:600;color:var(--text)">🌿 休息日 · 今天不用打卡</div>' +
       '<div class="h-muted" style="margin-top:6px">连签不会中断。想学就选 1 件，不想学就好好休息。</div></div>';
     return;
   }
-  var items = day.items || [];
   var done = items.filter(function (it) { return hIsDone(it.id); }).length;
+  if (rest) {
+    if (cnt) cnt.textContent = '休息日 · ' + done + ' / ' + items.length + ' 完成';
+    box.innerHTML = '<div class="h-card h-restcard" style="margin-bottom:10px"><div style="font-size:15px;font-weight:600;color:var(--text)">🌿 休息日 · 灵活安排</div>' +
+      '<div class="h-muted" style="margin-top:6px">休息日也可以做想做的事；完成不打断连签。</div></div>' + items.map(hTaskHtml).join('');
+    return;
+  }
   if (cnt) cnt.textContent = done + ' / ' + items.length + ' 完成';
   box.innerHTML = items.map(hTaskHtml).join('');
 }
@@ -439,7 +446,19 @@ function hRenderCheer() {
 function hDayDetailHtml(date) {
   var d = hDayByDate(date);
   if (!d) return '<div class="h-muted">' + hEsc(date) + ' 不在计划内</div>';
-  if (d.rest || hIsRest(date)) return '<div class="h-muted">🌿 休息日 · ' + hEsc(d.label || '') + '</div>';
+  if (d.rest || hIsRest(date)) {
+    var ritems = d.items || [];
+    if (!ritems.length) return '<div class="h-muted">🌿 休息日 · ' + hEsc(d.label || '') + '</div>';
+    var rhtml = '<div class="h-muted" style="margin-bottom:6px">🌿 休息日 · ' + hEsc(d.label || '') + '</div>';
+    ritems.forEach(function (it) {
+      var rdone = hIsDone(it.id);
+      rhtml += '<div class="h-task' + (rdone ? ' done' : '') + ' h-cat-' + hSubjectClass(it.label) + '">' +
+        '<span class="h-check' + (rdone ? ' on' : '') + '">' + (rdone ? '✓' : '') + '</span>' +
+        '<div class="h-task-body"><div class="h-task-title">' + hEsc(it.label) + '</div>' +
+        '<div class="h-task-sub">' + hEsc(it.sub || '') + '</div></div></div>';
+    });
+    return rhtml;
+  }
   var html = '<div class="h-muted" style="margin-bottom:6px">' + hEsc(date) + ' · ' + hEsc(d.label || '') + '</div>';
   (d.items || []).forEach(function (it) {
     var done = hIsDone(it.id);
@@ -660,7 +679,7 @@ function toggleTask(id) {
   hRenderToday(); hRenderHabits(); hRenderStreak(); hRenderWeek(); hRenderPlan();
   /* 学习块自动打勾：当天首个任务完成 → 记录 study done（只做一次） */
   var autoStudy = false;
-  if (next && hHabitKeys().indexOf('study') >= 0 && hHabitIsAuto('study') && !hHabitRecorded(H.todayKey, 'study')) {
+  if (next && !hIsRest(H.todayKey) && hHabitKeys().indexOf('study') >= 0 && hHabitIsAuto('study') && !hHabitRecorded(H.todayKey, 'study')) {
     autoStudy = true;
     hSetHabitLocal(H.todayKey, 'study', true);
     hSaveCache();

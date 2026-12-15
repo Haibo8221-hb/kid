@@ -167,7 +167,6 @@ function makeFetch(opts, flags, state, requests) {
       const date = String((body && body.date) || '');
       const day = findDay(plan, date);
       if (!day) return reply({ ok: false, error: 'invalid_date', message: '该日期不在本次三周规划范围内' }, 400);
-      if (day.rest) return reply({ ok: false, error: 'rest_day', message: '休息日不安排任务，请选择学习日' }, 400);
       const label = String((body && body.label) || '').trim();
       if (!label) return reply({ ok: false, error: 'invalid_task', message: '任务内容不能为空' }, 400);
       if (label.length > 60) return reply({ ok: false, error: 'invalid_task', message: '任务内容不能超过 60 个字' }, 400);
@@ -207,7 +206,6 @@ function makeFetch(opts, flags, state, requests) {
         const newDate = String((body && body.date) || found.day.date);
         const target = findDay(plan, newDate);
         if (!target) return reply({ ok: false, error: 'invalid_date', message: '该日期不在本次三周规划范围内' }, 400);
-        if (target.rest) return reply({ ok: false, error: 'rest_day', message: '休息日不安排任务，请选择学习日' }, 400);
         const fromDate = found.day.date;
         found.task.label = label;
         found.task.sub = String((body && body.sub) || '').trim();
@@ -335,7 +333,8 @@ async function scenarioDiyaLoad() {
   check(doc.querySelectorAll('.mp-task').length === 43, '渲染 Diya 的 43 项任务');
   const restCard = doc.querySelector('.mp-day[data-date="2026-12-20"]');
   check(!!restCard && restCard.classList.contains('rest') && !!restCard.querySelector('.mp-rest')
-    && !restCard.querySelector('.mp-add-day'), '休息日显示休息提示且不提供新增按钮');
+    && !!restCard.querySelector('.mp-add-day') && restCard.querySelectorAll('.mp-task').length === 0,
+    '休息日显示休息提示且也提供「在这天新增任务」按钮');
   const first = taskRow(doc, 'D-D1-T1');
   check(!!first && first.textContent.indexOf('Physics 解释题入门') >= 0 && !first.classList.contains('done'),
     '任务列表展示种子任务内容与完成状态');
@@ -449,7 +448,8 @@ async function scenarioAddTask() {
     '点击当天「新增任务」打开新增弹窗');
   check(doc.getElementById('mp-task-date').value === '2026-12-18', '日期默认选中打开时所在的那一天');
   const restOpt = doc.querySelector('#mp-task-date option[value="2026-12-20"]');
-  check(!!restOpt && restOpt.disabled === true, '日期下拉中休息日不可选');
+  check(!!restOpt && restOpt.disabled === false && restOpt.textContent.indexOf('休息日') >= 0,
+    '日期下拉中休息日可选并标注「休息日」');
   // 空内容
   click(doc.getElementById('mp-task-save'));
   await sleep(20);
@@ -485,23 +485,37 @@ async function scenarioAddTask() {
     '任务总数与统计即时更新为 44');
   check(doc.getElementById('mp-sync').textContent.indexOf('新任务已保存到云端') >= 0, '新增成功提示已保存到云端');
   check(doc.getElementById('mp-toast').textContent.indexOf('新任务已保存到云端') >= 0, '新增成功 Toast 提示');
-  // 休息日不可新增：强制选中后保存应被前端拦截
-  window.mpOpenTask(null, '2026-12-19');
-  const sel = doc.getElementById('mp-task-date');
-  const rOpt = sel.querySelector('option[value="2026-12-20"]');
-  rOpt.disabled = false;
-  sel.value = '2026-12-20';
-  setVal(doc, 'mp-task-label', '休息日任务');
+  // 休息日也可以灵活安排：直接点休息日卡片里的「新增任务」+ 保存
+  click(doc.querySelector('.mp-day[data-date="2026-12-20"] .mp-add-day'));
+  check(doc.getElementById('mp-task-date').value === '2026-12-20', '休息日卡片新增时日期默认选中该休息日');
+  setVal(doc, 'mp-task-label', '休息日家庭桌游');
+  setVal(doc, 'mp-task-time', '15:00');
+  setVal(doc, 'mp-task-min', '45');
   click(doc.getElementById('mp-task-save'));
-  await sleep(20);
-  check(doc.getElementById('mp-modal-err').textContent.indexOf('休息日不安排任务') >= 0
-    && requests.filter((r) => r.method === 'POST' && r.url === '/api/holiday/diya/tasks').length === 1,
-    '休息日提交被前端拦截并提示，不发起请求');
-  window.mpCloseModal();
-  // 刷新保留
+  await sleep(80);
+  const restPost = requests.filter((r) => r.method === 'POST' && r.url === '/api/holiday/diya/tasks')[1];
+  check(!!restPost && restPost.body.date === '2026-12-20' && restPost.body.label === '休息日家庭桌游'
+    && restPost.body.time === '15:00' && restPost.body.minutes === 45,
+    '休息日新增任务成功提交 POST（日期 2026-12-20 / 时间 / 时长）');
+  const day20 = findDay(state.diya, '2026-12-20');
+  const restTask = day20.items[day20.items.length - 1];
+  check(state.diya.days.filter((d) => d.rest).length === 5 && day20.rest === true && restTask.label === '休息日家庭桌游',
+    '休息日仍保持 rest 标记且任务写入当天');
+  const restRow = taskRow(doc, restTask.id);
+  check(!!restRow && restRow.textContent.indexOf('休息日家庭桌游') >= 0
+    && doc.querySelector('.mp-day[data-date="2026-12-20"]').textContent.indexOf('休息日 · 完成 0/1') >= 0,
+    '新任务立即出现在休息日卡片内，计数显示「休息日 · 完成 0/1」');
+  check(doc.getElementById('mp-meta').textContent.indexOf('任务 0/45 已完成') >= 0
+    && doc.querySelectorAll('.mp-day.rest').length === 5, '休息日任务计入总任务数（45），休息日天数仍为 5');
+  check(doc.getElementById('mp-sync').textContent.indexOf('新任务已保存到云端') >= 0, '休息日新增成功提示已保存到云端');
+  // 刷新保留（含休息日任务）
   const p2 = await openPage({ state });
   check(!!taskRow(p2.doc, added.id) && taskRow(p2.doc, added.id).textContent.indexOf('Physics 错题重做 2 道') >= 0,
     '刷新后新增任务仍然存在');
+  const restRow2 = taskRow(p2.doc, restTask.id);
+  check(!!restRow2 && restRow2.textContent.indexOf('休息日家庭桌游') >= 0
+    && p2.doc.querySelector('.mp-day[data-date="2026-12-20"]').classList.contains('rest'),
+    '刷新后休息日任务仍然保留在 2026-12-20');
 }
 
 /* ── 场景 5：编辑任务 / 改期 / 失败保留输入 ───────────────── */
@@ -566,6 +580,27 @@ async function scenarioEditTask() {
   const newRow2 = p2.doc.querySelector('.mp-day[data-date="2026-12-19"] .mp-task[data-task-id="D-D1-T1"]');
   check(!oldRow2 && !!newRow2 && newRow2.textContent.indexOf('改：Physics 解释题 2 道') >= 0
     && newRow2.textContent.indexOf('45 分钟') >= 0, '刷新后修改与改期结果仍然保留');
+  // 改期到休息日（12-20）：休息日也可灵活移入
+  click(newRow2.querySelectorAll('.mp-mini')[0]);
+  await sleep(20);
+  const dp = p2.doc.getElementById('mp-task-date');
+  const opt20 = dp.querySelector('option[value="2026-12-20"]');
+  check(!!opt20 && opt20.disabled === false && opt20.textContent.indexOf('休息日') >= 0, '编辑弹窗中休息日日期可选');
+  dp.value = '2026-12-20';
+  click(p2.doc.getElementById('mp-task-save'));
+  await sleep(80);
+  const movedRest = findTask(state.diya, 'D-D1-T1');
+  check(movedRest && movedRest.day.date === '2026-12-20' && movedRest.day.rest === true
+    && movedRest.day.items.some((it) => it.id === 'D-D1-T1'),
+    '任务成功跨天移入休息日 2026-12-20');
+  const restTarget = p2.doc.querySelector('.mp-day[data-date="2026-12-20"] .mp-task[data-task-id="D-D1-T1"]');
+  check(!!restTarget && p2.doc.querySelector('.mp-day[data-date="2026-12-20"]').classList.contains('rest')
+    && p2.doc.querySelector('.mp-day[data-date="2026-12-20"]').textContent.indexOf('休息日 · 完成 0/1') >= 0,
+    '任务显示在休息日卡片内且保留休息日标记');
+  const p3 = await openPage({ state });
+  check(!!p3.doc.querySelector('.mp-day[data-date="2026-12-20"] .mp-task[data-task-id="D-D1-T1"]')
+    && !p3.doc.querySelector('.mp-day[data-date="2026-12-19"] .mp-task[data-task-id="D-D1-T1"]'),
+    '刷新后任务仍留在休息日 2026-12-20');
 }
 
 /* ── 场景 6：删除任务 ─────────────────────────────────────── */

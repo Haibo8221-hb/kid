@@ -390,17 +390,18 @@ function mpRenderDays() {
     var head = '<header class="mp-day-head">' +
       '<div class="mp-day-title"><b>' + mpEsc(mpFmtDate(day.date)) + '</b>' +
         (day.label ? '<span class="mp-day-label">' + mpEsc(day.label) + '</span>' : '') + '</div>' +
-      '<span class="mp-pill' + (rest ? ' rest' : '') + '">' + (rest ? '休息日' : ('完成 ' + done + '/' + items.length)) + '</span>' +
+      '<span class="mp-pill' + (rest ? ' rest' : '') + '">' + (rest ? ('休息日' + (items.length ? ' · 完成 ' + done + '/' + items.length : '')) : ('完成 ' + done + '/' + items.length)) + '</span>' +
       '</header>';
     var body;
     if (rest) {
-      body = '<div class="mp-rest">🌿 休息日不安排任务，也不用打卡。想调整的话，可以把任务加到其他学习日。</div>';
+      body = '<div class="mp-rest">🌿 休息日：原本不用打卡，也可以按需灵活安排任务。</div>';
     } else {
-      body = '<div class="mp-tasks">' +
-        (items.length ? items.map(function (it) { return mpTaskRowHtml(it); }).join('') : '<div class="mp-empty">这一天还没有任务，点下方按钮添加。</div>') +
-        '</div>' +
-        '<button type="button" class="mp-add-day" onclick="mpOpenTask(null,\'' + mpEscJs(day.date) + '\')">＋ 在这天新增任务</button>';
+      body = '';
     }
+    body += '<div class="mp-tasks">' +
+      (items.length ? items.map(function (it) { return mpTaskRowHtml(it); }).join('') : '<div class="mp-empty">这一天还没有任务，点下方按钮添加。</div>') +
+      '</div>' +
+      '<button type="button" class="mp-add-day" onclick="mpOpenTask(null,\'' + mpEscJs(day.date) + '\')">＋ 在这天新增任务</button>';
     return '<section class="mp-day' + (rest ? ' rest' : '') + '" data-date="' + mpEsc(day.date) + '">' + head + body + '</section>';
   }).join('');
 }
@@ -532,8 +533,8 @@ function mpOpenTask(id, date) {
   var parts = editing ? mpSplitTask(editing) : { sub: '', minutes: null, time: '' };
   var opts = days.map(function (d) {
     var sel = d.date === selected ? ' selected' : '';
-    var label = mpFmtDate(d.date) + (d.rest ? ' · 休息日（不可安排）' : (d.label ? ' · ' + d.label : ''));
-    return '<option value="' + mpEsc(d.date) + '"' + sel + (d.rest ? ' disabled' : '') + '>' + mpEsc(label) + '</option>';
+    var label = mpFmtDate(d.date) + (d.rest ? ' · 休息日' : (d.label ? ' · ' + d.label : ''));
+    return '<option value="' + mpEsc(d.date) + '"' + sel + '>' + mpEsc(label) + '</option>';
   }).join('');
   document.getElementById('mp-modal-title').textContent = id ? '编辑任务' : '新增任务';
   document.getElementById('mp-modal-body').innerHTML =
@@ -577,7 +578,6 @@ function mpReadTaskForm() {
   if (!date) return { error: '请选择日期' };
   var day = mpDayByDate(date);
   if (!day) return { error: '该日期不在本次三周规划范围内' };
-  if (day.rest) return { error: '休息日不安排任务，请选择学习日' };
   if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { error: '开始时间格式应为 HH:MM（例如 09:30）' };
   var minutes = null;
   if (minRaw !== '') {

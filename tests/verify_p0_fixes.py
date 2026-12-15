@@ -1008,12 +1008,28 @@ try:
         ({'date': '2026-12-18', 'label': 'ok', 'minutes': 3}, '时长过小'),
         ({'date': '2026-12-18', 'label': 'ok', 'minutes': 241}, '时长过大'),
         ({'date': '2026-12-18', 'label': 'ok', 'minutes': 'abc'}, '时长非数字'),
-        ({'date': '2026-12-20', 'label': 'ok'}, '休息日'),
         ({'date': '2027-01-06', 'label': 'ok'}, '超出规划窗口'),
         ({'date': 'bad-date', 'label': 'ok'}, '非法日期'),
     ]:
         r = dc.post('/api/holiday/diya/tasks', json=_pl)
         check(r.status_code == 400 and (r.get_json() or {}).get('message'), f'POST 新增任务 {_lb} 400 且有明确提示')
+    # 休息日允许灵活安排：2026-12-20 新增任务 200，保留 rest 标记并可勾选
+    r = dc.post('/api/holiday/diya/tasks', json={
+        'date': '2026-12-20', 'label': '休息日家庭桌游', 'sub': '一起玩 1 小时',
+        'time': '15:00', 'minutes': 60})
+    _rj = r.get_json() or {}
+    _rtid = (_rj.get('task') or {}).get('id', '')
+    check(r.status_code == 200 and _rtid.startswith('D-E-') and _rj.get('date') == '2026-12-20',
+          f'休息日 2026-12-20 新增任务 200（实际 {r.status_code}）')
+    _reload = dc.get('/api/holiday/diya').get_json() or {}
+    _d20 = [d for d in _reload.get('days') or [] if d.get('date') == '2026-12-20'][0]
+    check(_d20.get('rest') is True
+          and any(it.get('id') == _rtid and it.get('time') == '15:00' and it.get('minutes') == 60 for it in _d20.get('items') or []),
+          '休息日新增任务写入 2026-12-20 且当天仍为 rest 日')
+    r = dc.post('/api/holiday/diya/task', json={'id': _rtid, 'done': True})
+    check(r.status_code == 200 and (r.get_json() or {}).get('done') is True, '休息日任务可勾选完成 200')
+    r = dc.delete(f'/api/holiday/diya/tasks/{_rtid}')
+    check(r.status_code == 200 and (r.get_json() or {}).get('deleted') == _rtid, '休息日任务可删除 200')
     # 修改任务（改内容 / 改时间 / 跨天移动）
     r = dc.put(f'/api/holiday/diya/tasks/{_new_id}', json={
         'date': '2026-12-19', 'label': '改：Physics 错题重做', 'sub': '换成 3 道并计时',
@@ -1031,12 +1047,22 @@ try:
           '移动后原日期不再包含该任务，目标日期包含修改后的任务')
     for _pl, _lb in [
         ({'date': '2026-12-19', 'label': ''}, '空内容'),
-        ({'date': '2026-12-20', 'label': 'ok'}, '移动到休息日'),
         ({'date': '2026-12-19', 'label': 'ok', 'time': 'bad'}, '非法时间'),
         ({'date': '2026-12-19', 'label': 'ok', 'minutes': 999}, '非法时长'),
     ]:
         r = dc.put(f'/api/holiday/diya/tasks/{_new_id}', json=_pl)
         check(r.status_code == 400, f'PUT 修改任务 {_lb} 400（实际 {r.status_code}）')
+    # 休息日也允许跨天移入：12-19 → 12-20
+    r = dc.put(f'/api/holiday/diya/tasks/{_new_id}', json={'date': '2026-12-20', 'label': '改：Physics 错题重做', 'minutes': 45})
+    _uj = r.get_json() or {}
+    check(r.status_code == 200 and _uj.get('fromDate') == '2026-12-19' and _uj.get('toDate') == '2026-12-20',
+          f'PUT 任务跨天移入休息日 2026-12-20 200（实际 {r.status_code}）')
+    _reload = dc.get('/api/holiday/diya').get_json() or {}
+    _d19 = [d for d in _reload['days'] if d['date'] == '2026-12-19'][0]
+    _d20 = [d for d in _reload['days'] if d['date'] == '2026-12-20'][0]
+    check(not any(it.get('id') == _new_id for it in _d19['items'])
+          and _d20.get('rest') is True and any(it.get('id') == _new_id for it in _d20['items']),
+          '移入休息日后原日期移除任务、休息日保留任务且仍为 rest 日')
     r = dc.put('/api/holiday/diya/tasks/NOPE-1234', json={'label': 'x'})
     check(r.status_code == 404 and '不存在' in str((r.get_json() or {}).get('message', '')),
           'PUT 不存在的任务 404 且提示已删除/不存在')

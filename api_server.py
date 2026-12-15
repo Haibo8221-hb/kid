@@ -3030,10 +3030,6 @@ def holiday_task_create_api(child):
         resp = jsonify({'ok': False, 'error': 'invalid_date', 'message': '该日期不在本次三周规划范围内'})
         _set_cors(resp)
         return resp, 400
-    if day.get('rest'):
-        resp = jsonify({'ok': False, 'error': 'rest_day', 'message': '休息日不安排任务，请选择学习日'})
-        _set_cors(resp)
-        return resp, 400
     items = day.get('items')
     if not isinstance(items, list):
         items = []
@@ -3121,10 +3117,7 @@ def holiday_task_item_api(child, tid):
         resp = jsonify({'ok': False, 'error': 'invalid_date', 'message': '该日期不在本次三周规划范围内'})
         _set_cors(resp)
         return resp, 400
-    if target_day.get('rest'):
-        resp = jsonify({'ok': False, 'error': 'rest_day', 'message': '休息日不安排任务，请选择学习日'})
-        _set_cors(resp)
-        return resp, 400
+    # 2026-12-15：休息日也允许灵活安排任务（新增 / 跨天移入均不再拦截）
     from_date = day.get('date')
     moving = new_date != from_date
     if moving:
