@@ -92,7 +92,7 @@ function pickRole(role){
 // ── 统一登录入口：已登录提示 + 退出登录（全域共用同一 kid_auth 会话）──
 function targetNext(){
   let n = new URLSearchParams(location.search).get('next') || '';
-  const ok = n && /^\/[^/]|^[^:/]+\.html|^index\.html/.test(n) && !n.includes('//') && !n.includes(':');
+  const ok = n === '/' || (n && /^\/[^/]|^[^:/]+\.html|^index\.html/.test(n) && !n.includes('//') && !n.includes(':'));
   return ok ? n : 'index.html';
 }
 async function doLogout(){
@@ -146,7 +146,7 @@ document.getElementById('f').addEventListener('submit', async (e) => {
       btn.textContent = '✓ 登录成功，跳转中…';
       // 回跳来源页（仅允许本站相对路径，防开放跳转）
       let next = new URLSearchParams(location.search).get('next') || '';
-      const validNext = next && /^\/[^/]|^[^:/]+\.html|^index\.html/.test(next) && !next.includes('//') && !next.includes(':');
+      const validNext = next === '/' || (next && /^\/[^/]|^[^:/]+\.html|^index\.html/.test(next) && !next.includes('//') && !next.includes(':'));
       if(!validNext){
         next = (d.role === 'child') ? '/my-plan.html' : 'index.html';
       }

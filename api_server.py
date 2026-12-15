@@ -280,6 +280,17 @@ def _auth_gate():
         if _hrd_token_valid():
             return None
         return _hrd_unauthorized()
+    # 全站登录（2026-12-15）：nginx 的公网 /llm/* 代理会打 X-Site-Auth-Gate:1，
+    # 此时即使上游 Host 是 127.0.0.1，也必须验证浏览器 kid_auth；否则可直接
+    # 匿名调用付费 LLM 代理。直连 127.0.0.1:5000 的内部自检不带该头，保持可用。
+    if request.headers.get('X-Site-Auth-Gate') == '1' and request.path.startswith('/api/llm/'):
+        sess = _parse_token(_auth_token_from_request())
+        if not sess:
+            resp = jsonify({'error': 'unauthorized', 'hint': '请先登录'})
+            _set_cors(resp)
+            return resp, 401
+        g.kid_session = sess
+        return None
     if _is_public_api_path():
         return None
     sess = _parse_token(_auth_token_from_request())
@@ -6369,6 +6380,90 @@ def hrd_guarded_page(subpath):
     # 3) 静态页不缓存（登录后即时生效；与 nginx 侧 Cache-Control 策略一致）
     resp = send_file(full)
     resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
+# ── 全站页面登录门控（2026-12-15）────────────────────────────────────
+# nginx 的所有 server 块统一把根 location 代理到本服务（见 deploy/ensure_site_auth_location.py）。
+# 由后端按 kid_auth 校验页面请求：未登录 302 到 /login.html?next=<原路径>，登录后原路返回。
+# 仅 login.html 和前端必需静态资源（css/js/图片/字体）匿名可读；数据文件、脚本、
+# 配置、内部目录一律不通过本路由暴露。/hrd/* 仍有独立的家长会话强校验路由。
+SITE_STATIC_ROOT = os.environ.get('SITE_ROOT', os.path.dirname(os.path.abspath(__file__)))
+SITE_STATIC_ROOTS = set(filter(None, {
+    os.path.realpath(SITE_STATIC_ROOT),
+    '/var/www/plan',
+}))
+SITE_PUBLIC_FILES = {'login.html', 'favicon.ico', 'robots.txt'}
+SITE_PUBLIC_EXTS = {'.css', '.js', '.mjs', '.png', '.jpg', '.jpeg', '.gif', '.webp',
+                    '.svg', '.ico', '.woff', '.woff2', '.ttf', '.eot', '.map'}
+SITE_BLOCKED_DIRS = {'api', 'llm', 'data', 'logs', 'backups', 'downloads', 'resources',
+                     'internal', 'tests', 'tools', 'node_modules', 'runtime',
+                     'research_collector.py'}
+
+
+def _site_safe_rel(rel):
+    """把 URL 路径映射为站点内安全相对路径；非法/敏感路径返回 None。"""
+    if not isinstance(rel, str) or '\x00' in rel or '\\' in rel:
+        return None
+    rel = rel.lstrip('/')
+    if not rel:
+        rel = 'index.html'
+    elif rel.endswith('/'):
+        rel = rel + 'index.html'
+    parts = rel.split('/')
+    if any(p in ('', '.', '..') or p.startswith('.') for p in parts):
+        return None
+    if parts[0].lower() in SITE_BLOCKED_DIRS:
+        return None
+    ext = os.path.splitext(parts[-1])[1].lower()
+    if rel in SITE_PUBLIC_FILES or ext == '.html' or ext in SITE_PUBLIC_EXTS:
+        return rel
+    # /goals、/v3 等无扩展名入口：只在确实存在同名 .html 时映射，避免把任意文件暴露出去
+    return None
+
+
+def _site_static_root():
+    """按 nginx 透传的 $document_root 选择站点根；只允许已登记的两个根目录。"""
+    raw = (request.headers.get('X-Site-Root') or '').strip()
+    if not raw:
+        return SITE_STATIC_ROOT
+    root = os.path.realpath(raw)
+    return root if root in SITE_STATIC_ROOTS else SITE_STATIC_ROOT
+
+
+def _site_login_redirect():
+    """未登录访问任意页面：跳统一登录页，并带安全 next 回跳地址。"""
+    from flask import redirect
+    from urllib.parse import quote
+    target = request.full_path.rstrip('?') if request.query_string else request.path
+    if not target.startswith('/') or target.startswith('//') or '\\' in target:
+        target = '/'
+    if any(ord(ch) < 32 for ch in target):
+        target = '/'
+    return redirect('/login.html?next=' + quote(target, safe=''), code=302)
+
+
+@app.route('/', defaults={'site_path': ''}, methods=['GET', 'HEAD'])
+@app.route('/<path:site_path>', methods=['GET', 'HEAD'])
+def site_guarded_page(site_path):
+    """全站页面：服务端校验 kid_auth；仅公开登录页与静态资源。"""
+    from flask import send_file, abort
+    rel = _site_safe_rel(site_path)
+    if not rel:
+        abort(404)
+    root = _site_static_root()
+    is_public = rel in SITE_PUBLIC_FILES or os.path.splitext(rel)[1].lower() in SITE_PUBLIC_EXTS
+    if not is_public:
+        sess = _parse_token(_auth_token_from_request())
+        if not sess:
+            return _site_login_redirect()
+    full = os.path.realpath(os.path.join(root, rel))
+    # realpath 再校验一次：即使 rel 安全，也不允许解析到站点根之外
+    if os.path.commonpath([root, full]) != root or not os.path.isfile(full):
+        abort(404)
+    resp = send_file(full)
+    if rel.endswith('.html'):
+        resp.headers['Cache-Control'] = 'no-store'
     return resp
 
 

@@ -1119,6 +1119,41 @@ except Exception as _e2:
     _tb2.print_exc()
     check(False, '儿童账号 / 在线规划编辑自检异常：%s' % _e2)
 
+print('== 全站页面登录门控（2026-12-15）==')
+try:
+    from urllib.parse import parse_qs, urlparse
+    _site_root = tempfile.mkdtemp(prefix='kidsite_')
+    os.makedirs(os.path.join(_site_root, 'assets'), exist_ok=True)
+    open(os.path.join(_site_root, 'index.html'), 'w', encoding='utf-8').write('<h1>SITE-HOME-OK</h1>')
+    open(os.path.join(_site_root, 'app.html'), 'w', encoding='utf-8').write('<h1>SITE-APP-OK</h1>')
+    open(os.path.join(_site_root, 'login.html'), 'w', encoding='utf-8').write('<h1>LOGIN-OK</h1>')
+    open(os.path.join(_site_root, 'assets', 'kid.css'), 'w', encoding='utf-8').write('body{}')
+    A.SITE_STATIC_ROOTS.add(os.path.realpath(_site_root))
+    _site_hdr = {'X-Site-Root': _site_root}
+    _anon = app.test_client()
+    r = _anon.get('/?x=1', headers=_site_hdr)
+    _q = parse_qs(urlparse(r.headers.get('Location', '')).query)
+    check(r.status_code == 302 and _q.get('next') == ['/?x=1'],
+          f'匿名首页 302 跳登录且 next 回原页（实际 {r.status_code} next={_q}）')
+    r = _anon.get('/app.html', headers=_site_hdr)
+    check(r.status_code == 302 and '/login.html' in r.headers.get('Location', ''),
+          f'匿名 HTML 页面 302 跳登录（实际 {r.status_code}）')
+    r = _anon.get('/login.html', headers=_site_hdr)
+    check(r.status_code == 200 and b'LOGIN-OK' in r.data, f'登录页本身可匿名访问（实际 {r.status_code}）')
+    r = _anon.get('/assets/kid.css', headers=_site_hdr)
+    check(r.status_code == 200, f'登录页所需静态资源可匿名访问（实际 {r.status_code}）')
+    r = _anon.get('/data/llm_config.json', headers=_site_hdr)
+    check(r.status_code == 404, f'数据/配置类文件不得经静态路由暴露（实际 {r.status_code}）')
+    _site_authed = Authed(A._make_token())
+    r = _site_authed.get('/', headers=_site_hdr)
+    check(r.status_code == 200 and b'SITE-HOME-OK' in r.data, f'登录后首页正常返回（实际 {r.status_code}）')
+    r = _anon.get('/api/llm/model', headers={'X-Site-Auth-Gate': '1'})
+    check(r.status_code == 401, f'公网 /llm 代理未登录应 401（实际 {r.status_code}）')
+except Exception as _e3:
+    import traceback as _tb3
+    _tb3.print_exc()
+    check(False, '全站页面门控自检异常：%s' % _e3)
+
 print('\n结果:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAILED -> {FAILS}')
 if FAILS:
     import sys as _sys
