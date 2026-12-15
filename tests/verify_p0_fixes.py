@@ -1138,6 +1138,10 @@ try:
     r = _anon.get('/app.html', headers=_site_hdr)
     check(r.status_code == 302 and '/login.html' in r.headers.get('Location', ''),
           f'匿名 HTML 页面 302 跳登录（实际 {r.status_code}）')
+    r = _anon.get('/hrd/m.html')
+    _q2 = parse_qs(urlparse(r.headers.get('Location', '')).query)
+    check(r.status_code == 302 and _q2.get('next') == ['/hrd/m.html'],
+          f'匿名 HRD 子页 next 回真实来源页（实际 {r.status_code} next={_q2}）')
     r = _anon.get('/login.html', headers=_site_hdr)
     check(r.status_code == 200 and b'LOGIN-OK' in r.data, f'登录页本身可匿名访问（实际 {r.status_code}）')
     r = _anon.get('/assets/kid.css', headers=_site_hdr)

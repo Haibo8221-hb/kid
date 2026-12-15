@@ -6354,9 +6354,12 @@ HRD_SERVED_FILES = ('index.html', 'm.html', 'learn.html', 'rag_weekly.json')
 
 
 def _hrd_login_redirect():
-    """未登录/无权限时跳统一登录页，带 next 回跳来源（防开放跳转由 login.html 处理）。"""
-    from flask import redirect
-    return redirect('/login.html?next=/hrd/', code=302)
+    """未登录/无权限时跳统一登录页，带 next 回跳真实来源页。
+
+    2026-12-15 前固定回 /hrd/，导致 /hrd/m.html、/hrd/learn.html 登录后跳错页；
+    现复用全站安全回跳函数，保留 query string 且由 login.html 做开放跳转二次校验。
+    """
+    return _site_login_redirect()
 
 
 @app.route('/hrd/', defaults={'subpath': ''}, methods=['GET', 'HEAD'])
