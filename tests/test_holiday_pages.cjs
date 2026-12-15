@@ -86,9 +86,31 @@ function makeFetch(child, other, state, requests, opts) {
     if (holidayGet && method === 'GET') {
       if (opts && opts.failHoliday) return Promise.reject(new Error('network down'));
       if (opts && opts.holiday500) return reply({ ok: false, error: 'boom' }, 500);
-      return reply(Object.assign({}, seed, {
+      const payload = Object.assign({}, seed, {
         tasksDone: state.tasksDone, habitRecords: state.habits, reviews: state.reviews,
-      }));
+      });
+      if (state.habitDefs) payload.habitDefs = state.habitDefs;
+      return reply(payload);
+    }
+    if (url === '/api/habits/' + child + '/defs' && method === 'POST') {
+      if (opts && opts.failHabitDefsPost) return reply({ ok: false, error: 'save failed' }, 500);
+      const defs = (body && Array.isArray(body.habits) ? body.habits : []).map((d) => {
+        const item = { key: d.key, icon: d.icon || '·', name: d.name, standard: d.standard || '' };
+        if (d.auto && d.key === 'study') item.auto = true;
+        return item;
+      });
+      state.habitDefs = defs;
+      const keys = defs.map((d) => d.key);
+      Object.keys(state.habits || {}).forEach((date) => {
+        const day = state.habits[date];
+        Object.keys(day).forEach((k) => { if (keys.indexOf(k) < 0) delete day[k]; });
+      });
+      const labels = {};
+      defs.forEach((d) => {
+        labels[d.key] = { icon: d.icon, name: d.name, standard: d.standard };
+        if (d.auto) labels[d.key].auto = true;
+      });
+      return reply({ ok: true, habitDefs: defs, habits: keys, habitLabels: labels });
     }
     if (url === '/api/holiday/' + child + '/task' && method === 'POST') {
       if (opts && opts.failTaskPost) return reply({ ok: false, error: 'save failed' }, 500);
@@ -537,6 +559,160 @@ function scenarioEntries() {
     '进度环使用 conic-gradient');
 }
 
+/* ── 场景 8：习惯项增删（可配置）────────────────────────────── */
+async function scenarioHabitsManage() {
+  console.log('\n== 场景 8：习惯项增删（Diya 2026-12-18）==');
+  const p = await openPage({ child: 'diya', date: '2026-12-18' });
+  const { window, doc, errors, requests, state } = p;
+  check(p.loaded && errors.length === 0, '习惯管理页加载无 JS 错误' + (errors.length ? ' -> ' + errors.join(' | ') : ''));
+  const manageBtn = doc.getElementById('h-habit-manage');
+  check(!!manageBtn && !manageBtn.hidden && manageBtn.textContent === '管理', '习惯卡含管理按钮');
+  click(manageBtn);
+  check(window.H.habitEdit === true && manageBtn.textContent === '完成', '点击管理进入编辑模式');
+  check(doc.querySelectorAll('#h-habits .h-habit-edit').length === 4 && !!doc.getElementById('h-new-habit-name'),
+    '编辑模式展示 4 个习惯项与添加表单');
+  const beforeHabitReq = requests.filter((r) => r.url === '/api/habits/diya').length;
+  click(doc.querySelector('#h-habits .h-habit-edit[data-habit="sleep"]'));
+  await sleep(30);
+  check(requests.filter((r) => r.url === '/api/habits/diya').length === beforeHabitReq, '编辑模式点卡片不触发打卡写入');
+
+  // 删除 screen
+  click(doc.querySelector('.h-habit-edit[data-habit="screen"] .h-habit-del'));
+  await sleep(60);
+  const defsReq = requests.find((r) => r.url === '/api/habits/diya/defs' && r.method === 'POST');
+  check(!!defsReq && defsReq.body.habits.length === 3 && !defsReq.body.habits.some((d) => d.key === 'screen'),
+    '删除 screen → POST /api/habits/diya/defs 提交 3 项');
+  check(Array.isArray(state.habitDefs) && state.habitDefs.length === 3 && !state.habitDefs.some((d) => d.key === 'screen'),
+    '服务端状态已保存 3 项习惯定义');
+  check(doc.querySelectorAll('#h-habits .h-habit-edit').length === 3 && window.H.habitEdit === true,
+    '删除后编辑态剩 3 项并保持管理模式');
+  check(doc.getElementById('h-toast').textContent.indexOf('习惯项已更新') >= 0, '删除成功 Toast 提示');
+
+  // 添加 reading
+  doc.getElementById('h-new-habit-name').value = '阅读';
+  doc.getElementById('h-new-habit-icon').value = '📚';
+  doc.getElementById('h-new-habit-std').value = '20 页';
+  click(doc.querySelector('#h-habits .h-habit-add .h-btn'));
+  await sleep(60);
+  const addReq = requests.filter((r) => r.url === '/api/habits/diya/defs' && r.method === 'POST').slice(-1)[0];
+  const added = state.habitDefs && state.habitDefs[3];
+  check(!!addReq && addReq.body.habits.length === 4 && added && added.name === '阅读' && added.icon === '📚'
+    && added.standard === '20 页' && /^[a-z][a-z0-9_]{0,23}$/.test(added.key),
+    '添加阅读 → POST 4 项且新 key 符合白名单字符集');
+  check(doc.querySelectorAll('#h-habits .h-habit-edit').length === 4 &&
+    doc.querySelector('.h-habit-edit[data-habit="' + added.key + '"]').textContent.indexOf('阅读') >= 0,
+    '添加后编辑态展示新习惯');
+
+  // 退出管理并打卡新习惯
+  click(doc.getElementById('h-habit-manage'));
+  check(window.H.habitEdit === false && manageBtn.textContent === '管理', '再次点击完成退出编辑模式');
+  const newTile = doc.querySelector('.h-habit[data-habit="' + added.key + '"]');
+  check(!!newTile && newTile.textContent.indexOf('阅读') >= 0, '退出管理后打卡面板展示新增习惯');
+  click(newTile);
+  await sleep(50);
+  const newPost = requests.find((r) => r.url === '/api/habits/diya' && r.body && r.body.habit === added.key && r.body.done === true);
+  check(!!newPost && state.habits['2026-12-18'][added.key].done === true, '新增习惯可正常打卡并写入 /api/habits/diya');
+
+  // 同名 / 空名拦截
+  window.toggleHabitEdit();
+  doc.getElementById('h-new-habit-name').value = '阅读';
+  click(doc.querySelector('#h-habits .h-habit-add .h-btn'));
+  await sleep(30);
+  check(doc.getElementById('h-toast').textContent.indexOf('同名') >= 0, '同名习惯被拦截并提示');
+  doc.getElementById('h-new-habit-name').value = '   ';
+  click(doc.querySelector('#h-habits .h-habit-add .h-btn'));
+  await sleep(30);
+  check(doc.getElementById('h-toast').textContent.indexOf('起个名字') >= 0, '空名称被拦截并提示');
+
+  // 至少保留 1 项
+  window.deleteHabit(window.H.plan.habitDefs[0].key);
+  await sleep(50);
+  window.deleteHabit(window.H.plan.habitDefs[0].key);
+  await sleep(50);
+  window.deleteHabit(window.H.plan.habitDefs[0].key);
+  await sleep(50);
+  check(window.H.plan.habitDefs.length === 1, '连续删除后至少保留 1 项习惯');
+  const countBefore = requests.filter((r) => r.url === '/api/habits/diya/defs').length;
+  window.deleteHabit(window.H.plan.habitDefs[0].key);
+  await sleep(30);
+  check(window.H.plan.habitDefs.length === 1 && requests.filter((r) => r.url === '/api/habits/diya/defs').length === countBefore
+    && doc.getElementById('h-toast').textContent.indexOf('至少保留 1 个') >= 0, '仅剩 1 项时阻止删除并提示');
+}
+
+/* ── 场景 9：习惯定义保存失败回滚 ─────────────────────────────── */
+async function scenarioHabitDefsFail() {
+  console.log('\n== 场景 9：习惯定义保存失败（Jemma 2026-12-18）==');
+  const p = await openPage({ child: 'jemma', date: '2026-12-18', failHabitDefsPost: true });
+  const { window, doc, errors, requests, state } = p;
+  check(p.loaded && errors.length === 0, '失败注入页面加载无 JS 错误');
+  window.toggleHabitEdit();
+  click(doc.querySelector('.h-habit-edit[data-habit="screen"] .h-habit-del'));
+  await sleep(80);
+  check(requests.some((r) => r.url === '/api/habits/jemma/defs' && r.method === 'POST'), '已发起习惯定义保存请求');
+  check(!state.habitDefs && window.hHabitDefs().length === 4 && doc.querySelectorAll('#h-habits .h-habit-edit').length === 4,
+    '保存失败后保留原 4 项习惯定义');
+  check(doc.getElementById('h-toast').textContent.indexOf('保存失败') >= 0, '习惯定义保存失败 Toast 提示');
+}
+
+/* ── 场景 10：里程碑 = 周任务全部完成 + 习惯达标率 ≥80% ──────── */
+async function scenarioMilestoneRule() {
+  console.log('\n== 场景 10：里程碑达成规则（Diya 2026-12-27 查看 Week 1）==');
+  const seed = seedOf('diya');
+  const w1days = seed.days.filter((d) => d.date >= '2026-12-17' && d.date <= '2026-12-23');
+  const active = w1days.filter((d) => !d.rest && seed.holiday.restDays.indexOf(d.date) < 0);
+  const tasksDone = {};
+  w1days.forEach((d) => (d.items || []).forEach((it) => { tasksDone[it.id] = true; }));
+  check(active.length === 6, 'Week 1 共 6 个学习日（12-20 休息）');
+
+  // A：全部任务完成 + 习惯全部打卡 → 达成
+  const habitsAll = {};
+  active.forEach((d) => { habitsAll[d.date] = { sleep: { done: true }, exercise: { done: true }, screen: { done: true }, study: { done: true } }; });
+  const pa = await openPage({ child: 'diya', date: '2026-12-27', state: { tasksDone: Object.assign({}, tasksDone), habits: habitsAll, reviews: [] } });
+  check(pa.loaded && pa.errors.length === 0, '里程碑场景 A 加载无 JS 错误');
+  pa.window.switchView('week');
+  pa.window.switchWeek(1);
+  const ma = pa.doc.querySelector('#h-milestones .h-milestone');
+  check(!!ma && ma.classList.contains('achieved'), '任务全完成 + 习惯 100% → 里程碑带 achieved');
+  check(ma.textContent.indexOf('习惯达标率 100%') >= 0 && ma.textContent.indexOf('已达成') >= 0,
+    '里程碑文案显示习惯达标率 100% 与已达成');
+  check(pa.window.hMilestoneAchieved(1) === true, 'hMilestoneAchieved(1) 为 true');
+
+  // B：全部任务完成，但习惯 0 打卡（仅学习块随任务自动达成 6/24=25%）→ 不达成
+  const pb = await openPage({ child: 'diya', date: '2026-12-27', state: { tasksDone: Object.assign({}, tasksDone), habits: {}, reviews: [] } });
+  pb.window.switchView('week');
+  pb.window.switchWeek(1);
+  const mb = pb.doc.querySelector('#h-milestones .h-milestone');
+  const hsb = pb.window.hWeekHabitStats(1);
+  check(hsb.done === 6 && hsb.expected === 24 && hsb.rate === 25, '任务全完成仅自动学习块 → 习惯达标率 25%（6/24）');
+  check(!!mb && !mb.classList.contains('achieved'), '仅任务完成但习惯未达标 → 里程碑不标记已达成');
+  check(mb.textContent.indexOf('习惯达标率 25%') >= 0 && mb.textContent.indexOf('达成条件') >= 0,
+    '里程碑展示习惯达标率与达成条件');
+  check(mb.textContent.indexOf('未达成') < 0, '孩子视角里程碑卡不出现「未达成」负面字样');
+
+  // C：习惯 100% 但任务未全部完成 → 不达成
+  const pc = await openPage({ child: 'diya', date: '2026-12-27', state: { tasksDone: {}, habits: habitsAll, reviews: [] } });
+  pc.window.switchView('week');
+  pc.window.switchWeek(1);
+  const mc = pc.doc.querySelector('#h-milestones .h-milestone');
+  check(!!mc && !mc.classList.contains('achieved') && pc.window.hMilestoneAchieved(1) === false,
+    '习惯达标但任务未全部完成 → 里程碑不达成');
+
+  // D：阈值边界 79% 不达成，83% 达成
+  const habits79 = {};
+  active.slice(0, 4).forEach((d) => { habits79[d.date] = { sleep: { done: true }, exercise: { done: true }, screen: { done: true } }; });
+  habits79[active[4].date] = { sleep: { done: true } };
+  const pd = await openPage({ child: 'diya', date: '2026-12-27', state: { tasksDone: Object.assign({}, tasksDone), habits: habits79, reviews: [] } });
+  pd.window.switchView('week');
+  pd.window.switchWeek(1);
+  check(pd.window.hWeekHabitStats(1).rate === 79 && pd.window.hMilestoneAchieved(1) === false,
+    '习惯达标率 79% < 80% → 里程碑不达成');
+  pd.window.H.habits[active[4].date].exercise = { done: true };
+  pd.window.hRenderWeek();
+  check(pd.window.hWeekHabitStats(1).rate === 83 && pd.window.hMilestoneAchieved(1) === true,
+    '习惯达标率 83% ≥ 80% 且任务全完成 → 里程碑达成');
+  check(pd.doc.querySelector('#h-milestones .h-milestone').classList.contains('achieved'), '阈值达标后里程碑卡切换 achieved');
+}
+
 (async function main() {
   try {
     await scenarioDiyaActive();
@@ -546,6 +722,9 @@ function scenarioEntries() {
     await scenarioRollback();
     await scenarioOffline();
     scenarioEntries();
+    await scenarioHabitsManage();
+    await scenarioHabitDefsFail();
+    await scenarioMilestoneRule();
   } catch (e) {
     FAILS.push('测试执行异常：' + (e && e.stack || e));
     console.error(e);

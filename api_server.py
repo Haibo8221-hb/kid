@@ -2457,6 +2457,8 @@ def twp_api(child):
 # habits_<child>.json（习惯打卡）、reviews_<child>.json（周末回顾）。
 # 服务端为唯一真源，前端 localStorage 仅作离线缓存（上线后自动对账）。
 HABIT_KEYS = ('sleep', 'exercise', 'screen', 'study')
+HABIT_KEY_RE = re.compile(r'^[a-z][a-z0-9_]{0,23}$')
+HABIT_MAX = 12
 _DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 
 
@@ -2497,14 +2499,101 @@ def _holiday_state_file(child, kind):
     return os.path.join(DATA_DIR, f'{kind}_{child}.json')
 
 
-def _holiday_habits_records(child):
+def _holiday_habits_state(child):
     try:
         with open(_holiday_state_file(child, 'habits'), encoding='utf-8') as f:
             d = json.load(f)
-        rec = d.get('records') if isinstance(d, dict) else None
-        return rec if isinstance(rec, dict) else {}
+        return d if isinstance(d, dict) else {}
     except Exception:
         return {}
+
+
+def _holiday_habits_records(child):
+    d = _holiday_habits_state(child)
+    rec = d.get('records')
+    return rec if isinstance(rec, dict) else {}
+
+
+def _holiday_seed_habit_defs(plan):
+    """从种子 habits 键列表 + habitLabels 推导默认习惯定义。"""
+    keys = plan.get('habits') if isinstance(plan, dict) else None
+    labels = plan.get('habitLabels') if isinstance(plan, dict) else None
+    out = []
+    if isinstance(keys, list):
+        for k in keys:
+            k = str(k)
+            lab = labels.get(k) if isinstance(labels, dict) else None
+            if not isinstance(lab, dict):
+                lab = {}
+            item = {
+                'key': k,
+                'icon': str(lab.get('icon') or '·'),
+                'name': str(lab.get('name') or k),
+                'standard': str(lab.get('standard') or ''),
+            }
+            if lab.get('auto') or k == 'study':
+                item['auto'] = True
+            out.append(item)
+    return out
+
+
+def _holiday_normalize_habit_defs(raw):
+    """校验并规整习惯定义列表（1..12 项，key 唯一且符合白名单字符集）。"""
+    if not isinstance(raw, list) or not (1 <= len(raw) <= HABIT_MAX):
+        return None, 'habits must be a list of 1..12 items'
+    out = []
+    seen = set()
+    for item in raw:
+        if not isinstance(item, dict):
+            return None, 'invalid habit item'
+        key = str(item.get('key') or '').strip()
+        if not HABIT_KEY_RE.match(key) or key in seen:
+            return None, 'invalid or duplicate habit key'
+        name = str(item.get('name') or '').strip()
+        if not name:
+            return None, 'habit name required'
+        icon = str(item.get('icon') or '').strip() or '·'
+        d = {
+            'key': key,
+            'icon': icon[:8],
+            'name': name[:20],
+            'standard': str(item.get('standard') or '').strip()[:40],
+        }
+        if item.get('auto') and key == 'study':
+            d['auto'] = True
+        out.append(d)
+        seen.add(key)
+    return out, None
+
+
+def _holiday_habit_defs(child, plan=None):
+    """当前生效的习惯定义：habits_<child>.json 的 habitDefs 优先，否则回退种子。"""
+    try:
+        with open(_holiday_state_file(child, 'habits'), encoding='utf-8') as f:
+            d = json.load(f)
+        if isinstance(d, dict) and d.get('habitDefs'):
+            defs, err = _holiday_normalize_habit_defs(d.get('habitDefs'))
+            if defs and not err:
+                return defs
+    except Exception:
+        pass
+    if plan is None:
+        plan = _holiday_v2_plan(child)
+    return _holiday_seed_habit_defs(plan)
+
+
+def _holiday_habit_labels(defs):
+    labels = {}
+    for d in defs:
+        item = {'icon': d.get('icon', '·'), 'name': d.get('name', d.get('key', '')), 'standard': d.get('standard', '')}
+        if d.get('auto'):
+            item['auto'] = True
+        labels[d.get('key', '')] = item
+    return labels
+
+
+def _holiday_habit_keys(child, plan=None):
+    return [d['key'] for d in _holiday_habit_defs(child, plan)]
 
 
 def _holiday_reviews(child):
@@ -2551,6 +2640,10 @@ def holiday_plan_api(child):
     # 打卡记录必须用独立字段名 habitRecords，否则会覆盖计划结构。
     out['habitRecords'] = _holiday_habits_records(child)
     out['reviews'] = _holiday_reviews(child)
+    defs = _holiday_habit_defs(child, plan)
+    out['habitDefs'] = defs
+    out['habits'] = [d['key'] for d in defs]
+    out['habitLabels'] = _holiday_habit_labels(defs)
     resp = jsonify(out)
     _set_cors(resp)
     return resp
@@ -2604,18 +2697,22 @@ def habits_api(child):
         _set_cors(err[0])
         return err
     if request.method == 'GET':
-        resp = jsonify({'child': child, 'records': _holiday_habits_records(child)})
+        resp = jsonify({'child': child, 'records': _holiday_habits_records(child),
+                        'habitDefs': _holiday_habit_defs(child)})
         _set_cors(resp)
         return resp
     body = request.get_json(force=True, silent=True) or {}
     date = str(body.get('date') or '').strip()
     habit = str(body.get('habit') or '').strip()
-    if not _DATE_RE.match(date) or habit not in HABIT_KEYS:
+    active_keys = set(_holiday_habit_keys(child))
+    if (not _DATE_RE.match(date) or not HABIT_KEY_RE.match(habit)
+            or habit not in active_keys):
         resp = jsonify({'ok': False, 'error': 'invalid date or habit'})
         _set_cors(resp)
         return resp, 400
     done = bool(body.get('done'))
-    records = _holiday_habits_records(child)
+    state = _holiday_habits_state(child)
+    records = state.get('records') if isinstance(state.get('records'), dict) else {}
     day = records.get(date)
     if not isinstance(day, dict):
         day = {}
@@ -2626,10 +2723,52 @@ def habits_api(child):
     cell['time'] = datetime.now().isoformat(timespec='seconds') if done else None
     day[habit] = cell
     records[date] = day
+    state['child'] = child
+    state['records'] = records
     path = _holiday_state_file(child, 'habits')
-    atomic_write(path, {'child': child, 'records': records}, ensure_ascii=False)
+    atomic_write(path, state, ensure_ascii=False)
     _json_cache.pop(path, None)
     resp = jsonify({'ok': True, 'date': date, 'habit': habit, 'done': done, 'time': cell['time']})
+    _set_cors(resp)
+    return resp
+
+
+@app.route('/api/habits/<child>/defs', methods=['GET', 'POST', 'OPTIONS'])
+def habit_defs_api(child):
+    """习惯项定义增删（1..12 项）：写 habits_<child>.json 的 habitDefs，并清理被删习惯的旧记录。"""
+    if request.method == 'OPTIONS':
+        return _cors()
+    child, err = _holiday_child_or_400(child)
+    if err:
+        _set_cors(err[0])
+        return err
+    if request.method == 'GET':
+        defs = _holiday_habit_defs(child)
+        resp = jsonify({'child': child, 'habitDefs': defs,
+                        'habits': [d['key'] for d in defs], 'habitLabels': _holiday_habit_labels(defs)})
+        _set_cors(resp)
+        return resp
+    body = request.get_json(force=True, silent=True) or {}
+    defs, errmsg = _holiday_normalize_habit_defs(body.get('habits'))
+    if errmsg:
+        resp = jsonify({'ok': False, 'error': errmsg})
+        _set_cors(resp)
+        return resp, 400
+    state = _holiday_habits_state(child)
+    records = state.get('records') if isinstance(state.get('records'), dict) else {}
+    keep = set(d['key'] for d in defs)
+    cleaned = {}
+    for date, day in records.items():
+        if not isinstance(day, dict):
+            continue
+        kept_day = {k: v for k, v in day.items() if k in keep}
+        if kept_day:
+            cleaned[date] = kept_day
+    path = _holiday_state_file(child, 'habits')
+    atomic_write(path, {'child': child, 'records': cleaned, 'habitDefs': defs}, ensure_ascii=False)
+    _json_cache.pop(path, None)
+    resp = jsonify({'ok': True, 'habitDefs': defs, 'habits': [d['key'] for d in defs],
+                    'habitLabels': _holiday_habit_labels(defs)})
     _set_cors(resp)
     return resp
 

@@ -804,6 +804,62 @@ try:
     r = hc.post('/api/reviews/diya', json={'week': 3, 'weekStart': '2026-12-31', 'highlight': '字' * 600, 'tweak': ''})
     check(r.status_code == 200 and len((r.get_json() or {}).get('review', {}).get('highlight', '')) == 400,
           '回顾内容截断至 400 字')
+    # 习惯项定义可增删（/api/habits/<child>/defs）：默认由种子推导，支持自定义 key
+    r = hc.get('/api/habits/diya/defs')
+    _defs = (r.get_json() or {}).get('habitDefs') or []
+    check(r.status_code == 200 and [x.get('key') for x in _defs] == ['sleep', 'exercise', 'screen', 'study']
+          and _defs[-1].get('auto') is True, 'GET 习惯定义默认 4 项且 study auto=True')
+    r = hc.get('/api/holiday/diya')
+    _plan = r.get_json() or {}
+    check([x.get('key') for x in (_plan.get('habitDefs') or [])] == ['sleep', 'exercise', 'screen', 'study']
+          and _plan.get('habits') == ['sleep', 'exercise', 'screen', 'study'],
+          'GET /api/holiday 返回 habitDefs 且与 habits 键列表一致')
+    _new_defs = [
+        {'key': 'sleep', 'icon': '😴', 'name': '睡眠', 'standard': '8h+ 达标'},
+        {'key': 'exercise', 'icon': '🏃', 'name': '运动', 'standard': '1h 户外'},
+        {'key': 'reading', 'icon': '📚', 'name': '阅读', 'standard': '20 页'},
+    ]
+    r = hc.post('/api/habits/diya/defs', json={'habits': _new_defs})
+    _saved_defs = (r.get_json() or {}).get('habitDefs') or []
+    check(r.status_code == 200 and (r.get_json() or {}).get('ok') is True
+          and [x.get('key') for x in _saved_defs] == ['sleep', 'exercise', 'reading'],
+          'POST /api/habits/diya/defs 200 且保存 3 项（删除 screen 并新增 reading）')
+    _hf = json.load(open(os.path.join(tmp, 'habits_diya.json'), encoding='utf-8'))
+    check([x.get('key') for x in (_hf.get('habitDefs') or [])] == ['sleep', 'exercise', 'reading'],
+          '习惯定义持久化到 habits_diya.json 的 habitDefs')
+    check((_hf.get('records', {}).get('2026-12-17', {}).get('exercise') or {}).get('done') is True
+          and 'screen' not in _hf.get('records', {}).get('2026-12-17', {}),
+          '更新定义保留仍存在习惯的打卡记录并清理已删习惯')
+    r = hc.get('/api/holiday/diya')
+    _plan = r.get_json() or {}
+    check(_plan.get('habits') == ['sleep', 'exercise', 'reading']
+          and (_plan.get('habitLabels') or {}).get('reading', {}).get('name') == '阅读'
+          and 'screen' not in (_plan.get('habitLabels') or {}),
+          'GET /api/holiday 聚合反映新的 habitDefs / habits / habitLabels')
+    r = hc.post('/api/habits/diya', json={'date': '2026-12-18', 'habit': 'reading', 'done': True})
+    check(r.status_code == 200 and (r.get_json() or {}).get('ok') is True, '新增习惯 reading 可打卡')
+    r = hc.post('/api/habits/diya', json={'date': '2026-12-18', 'habit': 'screen', 'done': True})
+    check(r.status_code == 400, '已删除习惯 screen 打卡 400')
+    for _payload, _label in [
+        ({'habits': []}, '空习惯列表'),
+        ({'habits': [{'key': 'a', 'name': 'A'}] * 13}, '超过 12 项'),
+        ({'habits': [{'key': 'a', 'name': 'A'}, {'key': 'a', 'name': 'B'}]}, '重复 key'),
+        ({'habits': [{'key': '../x', 'name': 'X'}]}, '非法 key'),
+        ({'habits': [{'key': 'ok', 'name': '  '}]}, '空名称'),
+        ({'habits': 'notalist'}, '非列表'),
+    ]:
+        r = hc.post('/api/habits/diya/defs', json=_payload)
+        check(r.status_code == 400, f'POST 习惯定义 {_label} 400（实际 {r.status_code}）')
+    r = hc.post('/api/habits/evil/defs', json={'habits': _new_defs})
+    check(r.status_code == 400, f'未知 child 习惯定义 400（实际 {r.status_code}）')
+    r = hc.post('/api/habits/diya/defs', json={'habits': [
+        {'key': 'sleep', 'icon': '😴', 'name': '睡眠', 'standard': '8h+ 达标'},
+        {'key': 'exercise', 'icon': '🏃', 'name': '运动', 'standard': '1h 户外'},
+        {'key': 'screen', 'icon': '📱', 'name': '屏幕', 'standard': '学习块无手机'},
+        {'key': 'study', 'icon': '📖', 'name': '学习块', 'standard': '完成今日任务', 'auto': True},
+    ]})
+    check(r.status_code == 200 and len((r.get_json() or {}).get('habitDefs') or []) == 4,
+          '恢复默认 4 项习惯定义 200')
     # 家长视角依赖：报告 / 错题 stats 端点仍可用
     r = hc.get('/api/reports/diya')
     check(r.status_code in (200, 404), f'家长视角报告端点可达（实际 {r.status_code}）')

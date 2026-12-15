@@ -101,6 +101,18 @@ button{font-family:inherit}
 .h-habit.on .h-habit-dot{background:var(--done);border-color:var(--done)}
 .h-habit.rest .h-habit-dot{border-style:dashed}
 .h-card-rest .h-habit{background:var(--surface2)}
+.h-habits-head{align-items:center;justify-content:space-between}
+.h-habit-manage{margin-left:auto;background:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;font-size:11px;color:var(--text2);cursor:pointer}
+.h-habit-manage:hover{color:var(--accent);border-color:var(--accent)}
+.h-habit-edit{cursor:default;padding-top:14px;border-style:solid}
+.h-habit-edit:hover{transform:none}
+.h-habit-del{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:none;background:var(--text2);color:#fff;font-size:13px;line-height:1;cursor:pointer;padding:0}
+.h-habit-del:hover{background:var(--accent)}
+.h-habit-editbar,.h-habit-add{grid-column:1/-1}
+.h-habit-editbar{font-size:11px;color:var(--text2)}
+.h-habit-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.h-habit-add input{flex:1 1 130px;min-width:110px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--surface);color:var(--text)}
+.h-btn-sm{padding:8px 12px;font-size:12px}
 
 /* ── 连签胶囊 + 鼓励语 ── */
 .h-streak{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:8px 16px;font-size:13px;margin-bottom:10px}

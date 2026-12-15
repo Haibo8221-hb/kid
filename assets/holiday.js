@@ -13,6 +13,7 @@ var H = {
   tasksDone: {},
   habits: {},
   reviews: [],
+  habitEdit: false,
   todayKey: '',
   weekView: 0,
   selectedHeat: '',
@@ -23,6 +24,8 @@ var H = {
   errorStats: null,
   otherPlan: null
 };
+
+var H_MILESTONE_HABIT_PCT = 80;
 
 var HCHEERS = [
   '今天的努力就是最好的证明。',
@@ -98,17 +101,35 @@ function hHabitRecorded(date, key) {
   return !!(r && r[key] && r[key].done);
 }
 function hHabitDone(date, key) {
-  if (key === 'study' && hAnyTaskDone(date)) return true;
+  if (hHabitIsAuto(key) && hAnyTaskDone(date)) return true;
   return hHabitRecorded(date, key);
 }
-function hHabitKeys() { return (H.plan && H.plan.habits) || ['sleep', 'exercise', 'screen', 'study']; }
-function hHabitLabels() {
-  return (H.plan && H.plan.habitLabels) || {
-    sleep: { icon: '·', name: '睡眠', standard: '' },
-    exercise: { icon: '·', name: '运动', standard: '' },
-    screen: { icon: '·', name: '屏幕', standard: '' },
-    study: { icon: '·', name: '学习块', standard: '' }
+function hHabitDefs() {
+  if (H.plan && Array.isArray(H.plan.habitDefs) && H.plan.habitDefs.length) return H.plan.habitDefs;
+  var keys = (H.plan && H.plan.habits) || ['sleep', 'exercise', 'screen', 'study'];
+  var labels = (H.plan && H.plan.habitLabels) || {
+    sleep: { icon: '😴', name: '睡眠', standard: '' },
+    exercise: { icon: '🏃', name: '运动', standard: '' },
+    screen: { icon: '📱', name: '屏幕', standard: '' },
+    study: { icon: '📖', name: '学习块', standard: '', auto: true }
   };
+  return keys.map(function (k) {
+    var l = labels[k] || {};
+    var d = { key: k, icon: l.icon || '·', name: l.name || k, standard: l.standard || '' };
+    if (l.auto || k === 'study') d.auto = true;
+    return d;
+  });
+}
+function hHabitKeys() { return hHabitDefs().map(function (d) { return d.key; }); }
+function hHabitLabels() {
+  var m = {};
+  hHabitDefs().forEach(function (d) { m[d.key] = d; });
+  return m;
+}
+function hHabitIsAuto(key) {
+  var defs = hHabitDefs();
+  for (var i = 0; i < defs.length; i++) if (defs[i].key === key) return !!defs[i].auto;
+  return false;
 }
 function hDayActive(date) {
   if (hIsRest(date)) return false;
@@ -121,6 +142,25 @@ function hWeekStats(wkN) {
   var items = hWeekTasks(wkN);
   var done = items.filter(function (it) { return hIsDone(it.id); }).length;
   return { total: items.length, done: done, pct: items.length ? Math.round(done * 100 / items.length) : 0 };
+}
+/* 周习惯达标率：该周已到日期（不含休息日）的习惯完成格数 /（已到学习日 × 当前习惯项数） */
+function hWeekHabitStats(wkN) {
+  var days = hWeekDays(wkN);
+  var keys = hHabitKeys();
+  var dayCount = 0, done = 0;
+  days.forEach(function (d) {
+    if (d.rest || hIsRest(d.date) || d.date > H.todayKey) return;
+    dayCount++;
+    keys.forEach(function (k) { if (hHabitDone(d.date, k)) done++; });
+  });
+  var expected = dayCount * keys.length;
+  return { days: dayCount, cells: keys.length, done: done, expected: expected, rate: expected ? Math.round(done * 100 / expected) : 0 };
+}
+/* 里程碑 = 该周任务全部完成 且 习惯达标率 ≥ H_MILESTONE_HABIT_PCT */
+function hMilestoneAchieved(wkN) {
+  var st = hWeekStats(wkN);
+  var hs = hWeekHabitStats(wkN);
+  return st.total > 0 && st.done >= st.total && hs.expected > 0 && hs.rate >= H_MILESTONE_HABIT_PCT;
 }
 /* 连签：假期内连续有活动的学习日数（休息日跳过不中断；今天未完成不打断昨天起算） */
 function hStreak() {
@@ -256,25 +296,126 @@ function hRenderToday() {
 }
 
 /* ── 渲染：习惯打卡 / 连签 / 鼓励语 ───────────────────────────── */
+function hHabitEditHtml(defs) {
+  var tiles = defs.map(function (d) {
+    return '<div class="h-habit h-habit-edit" data-habit="' + hEsc(d.key) + '">' +
+      '<span class="h-habit-icon">' + hEsc(d.icon || '·') + '</span>' +
+      '<span class="h-habit-name">' + hEsc(d.name || d.key) + '</span>' +
+      '<span class="h-habit-std">' + hEsc(d.standard || '') + '</span>' +
+      '<button type="button" class="h-habit-del" aria-label="删除 ' + hEsc(d.name || d.key) + '" onclick="deleteHabit(\'' + hEscJs(d.key) + '\')">×</button></div>';
+  }).join('');
+  return '<div class="h-habit-editbar">管理模式：点 × 删除习惯，或在下方添加新习惯（1–12 项）</div>' + tiles +
+    '<div class="h-habit-add">' +
+      '<input id="h-new-habit-name" type="text" maxlength="20" placeholder="习惯名称，如 阅读">' +
+      '<input id="h-new-habit-icon" type="text" maxlength="8" placeholder="图标，如 📚">' +
+      '<input id="h-new-habit-std" type="text" maxlength="40" placeholder="达标标准（可选）">' +
+      '<button type="button" class="h-btn h-btn-sm" onclick="addHabit()">＋ 添加习惯</button>' +
+    '</div>';
+}
 function hRenderHabits() {
   var box = document.getElementById('h-habits'); if (!box) return;
-  var labels = hHabitLabels(); var keys = hHabitKeys();
+  var defs = hHabitDefs();
   var rest = hIsRest(H.todayKey);
   var card = document.getElementById('h-habits-card');
   if (card) card.classList.toggle('h-card-rest', rest);
+  if (rest) H.habitEdit = false;
   var title = document.getElementById('h-habits-title');
   if (title) title.textContent = rest ? '🌿 休息日 · 不用打卡' : '今日习惯打卡';
-  box.innerHTML = keys.map(function (k) {
-    var lab = labels[k] || { icon: '·', name: k, standard: '' };
-    var on = !rest && hHabitDone(H.todayKey, k);
-    return '<button type="button" class="h-habit' + (on ? ' on' : '') + (rest ? ' rest' : '') + '" data-habit="' + hEsc(k) + '"' +
-      (rest ? ' disabled aria-disabled="true" title="休息日不用打卡"'
-            : ' onclick="toggleHabit(\'' + hEscJs(k) + '\')"') + '>' +
+  var manage = document.getElementById('h-habit-manage');
+  if (manage) {
+    manage.hidden = !!rest;
+    manage.textContent = H.habitEdit ? '完成' : '管理';
+    manage.setAttribute('aria-pressed', H.habitEdit ? 'true' : 'false');
+  }
+  if (rest) {
+    box.innerHTML = defs.map(function (d) {
+      return '<button type="button" class="h-habit rest" data-habit="' + hEsc(d.key) + '"' +
+        ' disabled aria-disabled="true" title="休息日不用打卡">' +
+        '<span class="h-habit-dot"></span>' +
+        '<span class="h-habit-icon">' + hEsc(d.icon || '·') + '</span>' +
+        '<span class="h-habit-name">' + hEsc(d.name || d.key) + '</span>' +
+        '<span class="h-habit-std">' + hEsc(d.standard || '') + '</span></button>';
+    }).join('');
+    return;
+  }
+  if (H.habitEdit) { box.innerHTML = hHabitEditHtml(defs); return; }
+  box.innerHTML = defs.map(function (d) {
+    var k = d.key;
+    var on = hHabitDone(H.todayKey, k);
+    return '<button type="button" class="h-habit' + (on ? ' on' : '') + '" data-habit="' + hEsc(k) + '"' +
+      ' onclick="toggleHabit(\'' + hEscJs(k) + '\')">' +
       '<span class="h-habit-dot">' + (on ? '✓' : '') + '</span>' +
-      '<span class="h-habit-icon">' + hEsc(lab.icon || '·') + '</span>' +
-      '<span class="h-habit-name">' + hEsc(lab.name || k) + '</span>' +
-      '<span class="h-habit-std">' + hEsc(lab.standard || '') + '</span></button>';
+      '<span class="h-habit-icon">' + hEsc(d.icon || '·') + '</span>' +
+      '<span class="h-habit-name">' + hEsc(d.name || k) + '</span>' +
+      '<span class="h-habit-std">' + hEsc(d.standard || '') + '</span></button>';
   }).join('');
+}
+function toggleHabitEdit() {
+  if (hIsRest(H.todayKey)) return;
+  H.habitEdit = !H.habitEdit;
+  hRenderHabits();
+}
+function hHabitDefsSync(defs) {
+  H.plan.habitDefs = defs;
+  H.plan.habits = defs.map(function (d) { return d.key; });
+  var labels = {};
+  defs.forEach(function (d) {
+    labels[d.key] = { icon: d.icon, name: d.name, standard: d.standard };
+    if (d.auto) labels[d.key].auto = true;
+  });
+  H.plan.habitLabels = labels;
+  var keep = {};
+  defs.forEach(function (d) { keep[d.key] = true; });
+  Object.keys(H.habits || {}).forEach(function (date) {
+    var rec = H.habits[date];
+    if (!rec) return;
+    Object.keys(rec).forEach(function (k) { if (!keep[k]) delete rec[k]; });
+  });
+  hSaveCache();
+  hRenderHabits(); hRenderStreak(); hRenderWeek();
+  if (H.parentOpen) hRenderParent();
+}
+function hSaveHabitDefs(defs) {
+  return fetch('/api/habits/' + HOLIDAY_CHILD + '/defs', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ habits: defs })
+  }).then(function (r) {
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }).then(function (d) {
+    if (!d || d.ok === false) throw new Error('save failed');
+    hHabitDefsSync(d.habitDefs || defs);
+    hToast('习惯项已更新');
+    return true;
+  }).catch(function () {
+    hToast('习惯项保存失败，请稍后再试一次');
+    return false;
+  });
+}
+function deleteHabit(key) {
+  var defs = hHabitDefs();
+  if (defs.length <= 1) { hToast('至少保留 1 个习惯项'); return; }
+  var next = defs.filter(function (d) { return d.key !== key; });
+  hSaveHabitDefs(next);
+}
+function addHabit() {
+  var nameEl = document.getElementById('h-new-habit-name');
+  var iconEl = document.getElementById('h-new-habit-icon');
+  var stdEl = document.getElementById('h-new-habit-std');
+  var name = String(nameEl && nameEl.value || '').trim();
+  if (!name) { hToast('先给新习惯起个名字'); return; }
+  var defs = hHabitDefs().slice();
+  if (defs.length >= 12) { hToast('最多 12 个习惯项'); return; }
+  var dup = defs.some(function (d) { return (d.name || '') === name; });
+  if (dup) { hToast('已经有同名习惯了'); return; }
+  var key = 'h' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36);
+  key = key.toLowerCase().replace(/[^a-z0-9_]/g, '');
+  while (defs.some(function (d) { return d.key === key; })) key += 'x';
+  var icon = String(iconEl && iconEl.value || '').trim() || '⭐';
+  var standard = String(stdEl && stdEl.value || '').trim();
+  defs.push({ key: key, icon: icon.slice(0, 8), name: name.slice(0, 20), standard: standard.slice(0, 40), auto: false });
+  hSaveHabitDefs(defs);
 }
 function hRenderStreak() {
   var box = document.getElementById('h-streak'); if (!box) return;
@@ -340,12 +481,14 @@ function hRenderMilestones(wk) {
   var ms = ((H.plan && H.plan.milestones) || []).filter(function (m) { return m.week === wk; })[0];
   if (!ms) { box.innerHTML = ''; return; }
   var st = hWeekStats(wk);
-  var achieved = st.total > 0 && st.done >= st.total;
+  var hs = hWeekHabitStats(wk);
+  var achieved = hMilestoneAchieved(wk);
   box.innerHTML = '<div class="h-card h-milestone' + (achieved ? ' achieved' : '') + '">' +
     '<div class="h-card-title">Week ' + wk + ' 阶段目标 <span class="h-tag">' + hEsc(ms.date || '') + '</span></div>' +
     '<ul class="h-ms-list">' + (ms.items || []).map(function (t) { return '<li>' + hEsc(t) + '</li>'; }).join('') + '</ul>' +
     '<div class="h-bar"><div class="h-bar-fill" style="width:' + st.pct + '%"></div></div>' +
-    '<div class="h-muted">' + (achieved ? '✓ 已达成' : '进度 ' + st.pct + '%') + '</div></div>';
+    '<div class="h-muted">本周任务 ' + st.done + ' / ' + st.total + ' 项（' + st.pct + '%） · 习惯达标率 ' + hs.rate + '%（目标 ≥' + H_MILESTONE_HABIT_PCT + '%）</div>' +
+    '<div class="h-muted">' + (achieved ? '✓ 已达成：本周任务全部完成且习惯达标' : '达成条件：本周任务全部完成 + 习惯达标率 ≥' + H_MILESTONE_HABIT_PCT + '%') + '</div></div>';
 }
 function hRenderReview(wk) {
   var box = document.getElementById('h-review-card'); if (!box) return;
@@ -490,7 +633,8 @@ function hSyncHabit(date, key, done, prev) {
 }
 function toggleHabit(key) {
   if (hIsRest(H.todayKey)) return;
-  if (key === 'study' && hAnyTaskDone(H.todayKey)) {
+  if (hHabitKeys().indexOf(key) < 0) return;
+  if (hHabitIsAuto(key) && hAnyTaskDone(H.todayKey)) {
     hToast('今天的任务完成时，学习块会自动打勾');
     return;
   }
@@ -509,7 +653,7 @@ function toggleTask(id) {
   hRenderToday(); hRenderHabits(); hRenderStreak(); hRenderWeek(); hRenderPlan();
   /* 学习块自动打勾：当天首个任务完成 → 记录 study done（只做一次） */
   var autoStudy = false;
-  if (next && !hHabitRecorded(H.todayKey, 'study')) {
+  if (next && hHabitKeys().indexOf('study') >= 0 && hHabitIsAuto('study') && !hHabitRecorded(H.todayKey, 'study')) {
     autoStudy = true;
     hSetHabitLocal(H.todayKey, 'study', true);
     hSaveCache();
@@ -659,7 +803,10 @@ function hRenderParent() {
   html += '<div class="h-card"><div class="h-card-title">阶段目标达成率</div>';
   hWeeks().forEach(function (w, i) {
     var st = hWeekStats(i + 1);
-    html += '<div class="h-cause-row"><span>Week ' + (i + 1) + '</span><div class="h-bar"><div class="h-bar-fill" style="width:' + st.pct + '%"></div></div><span class="h-muted">' + st.pct + '%</span></div>';
+    var hs = hWeekHabitStats(i + 1);
+    var ach = hMilestoneAchieved(i + 1);
+    html += '<div class="h-cause-row"><span>Week ' + (i + 1) + '</span><div class="h-bar"><div class="h-bar-fill" style="width:' + st.pct + '%"></div></div>' +
+      '<span class="h-muted">任务 ' + st.pct + '% · 习惯 ' + hs.rate + '%' + (ach ? ' ✓' : '') + '</span></div>';
   });
   html += '</div>';
   if (H.otherPlan) {
@@ -689,6 +836,7 @@ function hLoadState() {
       H.tasksDone = d.tasksDone || {};
       H.habits = d.habitRecords || {};
       H.reviews = d.reviews || [];
+      H.habitEdit = false;
       if (box) { box.hidden = true; box.textContent = ''; }
       hSaveCache();
       hRender();

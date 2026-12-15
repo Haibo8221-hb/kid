@@ -41,7 +41,10 @@
       <div class="h-section-head"><h2>今天的任务</h2><span id="h-today-count" class="h-muted"></span></div>
       <div id="h-tasks"></div>
       <div id="h-habits-card" class="h-card">
-        <div class="h-card-title" id="h-habits-title">今日习惯打卡</div>
+        <div class="h-card-title h-habits-head">
+          <span id="h-habits-title">今日习惯打卡</span>
+          <button type="button" class="h-habit-manage" id="h-habit-manage" aria-pressed="false" onclick="toggleHabitEdit()">管理</button>
+        </div>
         <div id="h-habits" class="h-habits"></div>
       </div>
       <div id="h-streak" class="h-streak"></div>
