@@ -6331,5 +6331,46 @@ _MIGRATION_RESULT = {
     'diya_report_updated_at': _migrate_diya_report_updated_at(),
 }
 
+
+# ── 统一登录：HRD 工作台页面的服务端强鉴权（2026-12-15）────────────────
+# 背景：/hrd/ 原先由 nginx auth_basic 独立弹窗保护，与全站的 kid_auth 会话割裂
+# （两套密码、两次登录）。nginx（1.26.3）未编译 auth_request 模块，无法用子请求
+# 复用 /api/auth/status，故改为后端代理 /hrd/*：服务端校验 kid_auth 后才返回页面。
+# 这样登录入口统一为 /login.html，单一密码 APP_PASSWORD，全域 cookie 免重复登录。
+# 安全：路径白名单 + 目录限定，防路径穿越；儿童会话（role=child）禁止访问家长工作台。
+HRD_STATIC_ROOT = '/var/www/plan/hrd'
+HRD_SERVED_FILES = ('index.html', 'm.html', 'learn.html', 'rag_weekly.json')
+
+
+def _hrd_login_redirect():
+    """未登录/无权限时跳统一登录页，带 next 回跳来源（防开放跳转由 login.html 处理）。"""
+    from flask import redirect
+    return redirect('/login.html?next=/hrd/', code=302)
+
+
+@app.route('/hrd/', defaults={'subpath': ''}, methods=['GET', 'HEAD'])
+@app.route('/hrd/<path:subpath>', methods=['GET', 'HEAD'])
+def hrd_guarded_page(subpath):
+    """HRD 工作台静态页：与全站共用 kid_auth 会话，服务端强校验。"""
+    from flask import send_file, abort
+    # 1) 会话校验：必须有效家长 token（儿童会话不得进入 HRD 家长工作台）
+    sess = _parse_token(_auth_token_from_request())
+    if not sess or sess.get('role') != 'parent':
+        return _hrd_login_redirect()
+    # 2) 路径白名单：仅允许根目录或已登记文件，拒绝一切子目录/穿越
+    rel = subpath.strip('/')
+    if not rel:
+        rel = 'index.html'
+    if rel not in HRD_SERVED_FILES:
+        abort(404)
+    full = os.path.join(HRD_STATIC_ROOT, rel)
+    if not os.path.isfile(full):
+        abort(404)
+    # 3) 静态页不缓存（登录后即时生效；与 nginx 侧 Cache-Control 策略一致）
+    resp = send_file(full)
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
 if __name__ == '__main__':
     app.run(host='127.0.0.1', port=int(os.environ.get('PORT', 5000)), debug=False)
