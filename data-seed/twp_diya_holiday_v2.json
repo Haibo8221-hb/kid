@@ -1,14 +1,14 @@
 {
   "child": "diya",
   "version": 2,
-  "updatedAt": "2026-12-15T20:00:00+00:00",
+  "updatedAt": "2026-12-16T08:30:00+00:00",
   "holiday": {
     "label": "Holiday mode · 17 Dec – 5 Jan",
     "start": "2026-12-17",
     "end": "2027-01-05",
     "days": 20,
     "restDays": ["2026-12-20", "2026-12-25", "2026-12-26", "2026-12-30", "2027-01-01"],
-    "note": "每天最多 1 个 60–90 分钟深度块；休息日不打卡、不断签。"
+    "note": "每天最多 1 个 60–90 分钟深度块；Chemistry equilibria 按老师建议：booklet（配 Google Classroom 视频/答案）→ GCSE revision guide → PMT 练习。休息日不打卡、不断签。"
   },
   "habits": ["sleep", "exercise", "screen", "study"],
   "habitLabels": {
@@ -24,7 +24,7 @@
       "English 完成 3 段 PETAL"
     ]},
     {"week": 2, "date": "2026-12-30", "items": [
-      "Chemistry equilibria 3 个「待问点」写好",
+      "Chemistry equilibria：booklet 2 段 + revision guide 总结 + 3 个待问点",
       "Error Book 3 条重做并标注三分类",
       "1 段 Macbeth / Jekyll & Hyde 的 PEEZL"
     ]},
@@ -55,11 +55,11 @@
       "label": "Holiday Week 2 · 极简保持",
       "start": "2026-12-24",
       "end": "2026-12-30",
-      "goal": "圣诞节不排新知识点。≤30 分钟迷你块，错题重做和 Chemistry 待问点整理。",
+      "goal": "圣诞节不排新知识点。≤30 分钟迷你块，错题重做 + Chemistry equilibria 按老师建议路径推进。",
       "focus": "<b>12/25、12/26、12/30</b> 完全休息 · 只在想学的时候选 1 条。",
       "actions": [
         {"id": "hol-w2-a1", "label": "Error Book 重做 3 条（遮答案 + 三分类）", "sub": "优先 Chemistry bonding/Physics 电学"},
-        {"id": "hol-w2-a2", "label": "Chemistry equilibria：写 3 个结构化问题", "sub": "「我知道…但不理解为什么…」格式"},
+        {"id": "hol-w2-a2", "label": "Chemistry equilibria：booklet + Classroom 视频", "sub": "先看 Google Classroom 视频再做 booklet，对照答案订正；用 GCSE revision guide 整理 1 页总结"},
         {"id": "hol-w2-a3", "label": "English Literature PEEZL 1 段", "sub": "Macbeth 或 Jekyll & Hyde，重点练 Zoom into word"}
       ]
     },
@@ -96,7 +96,7 @@
     {"date": "2026-12-20", "rest": true, "label": "Day 4 · 🌿 休息日", "items": []},
     {"date": "2026-12-21", "label": "Day 5 · Physics 日", "items": [
       {"id": "D-D5-T1", "label": "Physics 能量储存解释题", "sub": "四步法写 + 录音 1 分钟朗读回听 · 30 min"},
-      {"id": "D-D5-T2", "label": "Chemistry equilibria 问题 #1", "sub": "写「我知道…但不理解为什么…」格式 · 15 min"},
+      {"id": "D-D5-T2", "label": "Chemistry equilibria · booklet 第 1 段", "sub": "先看 Google Classroom 对应视频 → 做 booklet 这一节 → 对照 Classroom 答案订正 · 25 min"},
       {"id": "D-D5-T3", "label": "Error Book 1 条", "sub": "Chemistry electrolysis 错题重做 · 10 min"}
     ]},
     {"date": "2026-12-22", "label": "Day 6 · English 日", "items": [
@@ -117,7 +117,7 @@
     {"date": "2026-12-26", "rest": true, "label": "Day 10 · 🎄 Boxing Day", "items": []},
     {"date": "2026-12-27", "label": "Day 11 · Physics 迷你块", "items": [
       {"id": "D-D11-T1", "label": "Physics 电学错题重做", "sub": "遮答案重做+三分类 · 20 min"},
-      {"id": "D-D11-T2", "label": "Chemistry equilibria 问题 #2", "sub": "「我知道…但不理解为什么…」第 2 个 · 10 min"},
+      {"id": "D-D11-T2", "label": "Chemistry equilibria · booklet 第 2 段", "sub": "继续 booklet + 对照 GCSE revision guide 整理 1 页关键定义/条件 · 25 min"},
       {"id": "D-D11-T3", "label": "Art sketchbook", "sub": "继续补页 · 20 min"}
     ]},
     {"date": "2026-12-28", "label": "Day 12 · English 迷你块", "items": [
@@ -126,7 +126,7 @@
     ]},
     {"date": "2026-12-29", "label": "Day 13 · Physics + Chemistry 收口", "items": [
       {"id": "D-D13-T1", "label": "Physics 放射性解释题", "sub": "α 辐射特性/核裂变过程，四步法 · 20 min"},
-      {"id": "D-D13-T2", "label": "Chemistry equilibria 问题 #3", "sub": "完成 3 个待问点里程碑 · 10 min"},
+      {"id": "D-D13-T2", "label": "Chemistry equilibria · PMT 练习 + 待问点", "sub": "physicsandmathstutor.com 做题并对答案，列出 3 个待问老师的问题 · 25 min"},
       {"id": "D-D13-T3", "label": "Error Book 1 条", "sub": "Chemistry bonding 重做 · 10 min"}
     ]},
     {"date": "2026-12-30", "rest": true, "label": "Day 14 · 🌿 休息日", "items": []},

@@ -8,7 +8,7 @@ import os, re, sys
 
 DEFAULT_FILES = ['app.html', 'jemma.html', 'index.html', 'english_p1_answers.html',
                  'diya-holiday.html', 'jemma-holiday.html', 'holiday-panorama.html',
-                 'my-plan.html']
+                 'diya-chemistry-equilibria.html', 'my-plan.html']
 HREF = re.compile(r'href="([^"]+)"')
 SKIP_PREFIX = ('http', '#', 'javascript:', 'mailto:', 'data:', 'tel:')
 PLACEHOLDER = ('$', '{')      # ${item.url} / $1 之类模板占位符，跳过

@@ -27,6 +27,9 @@ jobs:
       - name: Resource link health check
         run: python tests/check_links.py
 
+      - name: Holiday runtime seed migration test
+        run: python tests/test_runtime_sync.py
+
       # HRD 工作台同步 API（/api/hrd/state）：鉴权/形状/体积/CORS/墓碑 round-trip
       - name: HRD sync API regression
         run: python tests/test_hrd_api.py
@@ -169,6 +172,27 @@ jobs:
             systemctl disable api-guard.timer api-guard.service 2>/dev/null || true
             echo "==> api-guard.timer/service 已停用（旧版 schoolboard 快照守卫）"
             rm -f /tmp/api_server.py /tmp/reloc_workbench.py
+            # 2026-12-16 假期规划种子更新：若 /opt 下有旧种子目录则一并刷新；若线上已有
+            # 在线编辑生成的运行时副本，只迁移仍为旧占位文案的 equilibria 字段（保留用户其它编辑）。
+            SITE="${{ secrets.SITE_ROOT }}"
+            if [ -d /opt/plan-api-app/data-seed ]; then
+              cp -f "$SITE/data-seed/twp_diya_holiday_v2.json" /opt/plan-api-app/data-seed/ 2>/dev/null || true
+              cp -f "$SITE/data-seed/twp_jemma_holiday_v2.json" /opt/plan-api-app/data-seed/ 2>/dev/null || true
+              chown www:www /opt/plan-api-app/data-seed/twp_*_holiday_v2.json 2>/dev/null || true
+              echo "==> refreshed /opt/plan-api-app/data-seed"
+            fi
+            if [ -f "$SITE/data/holiday_plan_diya.json" ]; then
+              PYBIN=$(command -v python3 || command -v python || true)
+              if [ -n "$PYBIN" ]; then
+                "$PYBIN" "$SITE/tools/sync_holiday_runtime.py" "$SITE/data/holiday_plan_diya.json" "$SITE/data-seed/twp_diya_holiday_v2.json" || echo "::warning::holiday runtime sync failed"
+                chown www:www "$SITE/data/holiday_plan_diya.json" 2>/dev/null || true
+              else
+                echo "::warning::no python on host, holiday runtime not migrated"
+              fi
+            else
+              echo "==> data/holiday_plan_diya.json absent (v2 seed will be served directly)"
+            fi
+            echo "==> seed md5=$(md5sum "$SITE/data-seed/twp_diya_holiday_v2.json" | cut -d' ' -f1) booklet_hits=$(grep -c 'booklet' "$SITE/data-seed/twp_diya_holiday_v2.json" || true)"
             systemctl restart plan-api
             sleep 2
             systemctl is-active --quiet plan-api || { echo "FATAL: plan-api重启后未active"; exit 1; }

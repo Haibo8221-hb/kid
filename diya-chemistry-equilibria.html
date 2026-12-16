@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Diya · Chemistry Equilibria 假期复习清单</title>
+<style>
+:root{
+  --ink:#0f172a;--ink2:#475569;--muted:#64748b;--line:#e2e8f0;
+  --bg:#f4f7f5;--card:#ffffff;--green:#10b981;--green-d:#065f46;--green-l:#ecfdf5;
+  --amber:#d97706;--amber-l:#fffbeb;--blue:#2563eb;--blue-l:#eff6ff;
+  --radius:16px;--shadow:0 4px 18px rgba(15,23,42,.06);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1.6;font-size:15px}
+a{color:var(--green-d)}
+.wrap{max-width:860px;margin:0 auto;padding:18px 16px 56px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.top a{text-decoration:none;font-size:13px;color:var(--ink2);border:1px solid var(--line);background:#fff;padding:6px 12px;border-radius:999px}
+.top a:hover{border-color:var(--green);color:var(--green-d)}
+.hero{background:linear-gradient(135deg,#10b981,#065f46);color:#fff;border-radius:20px;padding:24px 22px;box-shadow:var(--shadow)}
+.hero .kick{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.hero h1{margin:6px 0 6px;font-size:26px;line-height:1.28}
+.hero p{margin:0;font-size:14px;opacity:.92}
+.hero .meta{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.hero .pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:3px 10px;border-radius:999px;font-size:12px}
+.progress-card{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:8px;z-index:5}
+.progress-card .bar{flex:1;min-width:160px;height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.progress-card .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#34d399,#059669);border-radius:999px;transition:width .25s ease}
+.progress-card b{font-size:14px;white-space:nowrap}
+.pc-actions{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:var(--green);color:var(--green-d)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-top:14px;box-shadow:var(--shadow)}
+.quote{border-left:4px solid var(--green);background:var(--green-l);border-radius:10px;padding:12px 14px;font-size:14px;color:#134e4a}
+.quote b{display:block;margin-bottom:2px;color:var(--green-d)}
+.teacher-list{margin:10px 0 0;padding-left:20px;font-size:14px}
+.teacher-list li{margin:4px 0}
+.note{font-size:13px;color:var(--ink2);background:var(--amber-l);border:1px dashed #fcd34d;border-radius:10px;padding:10px 12px;margin-top:12px}
+.note b{color:#92400e}
+h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:0 0 auto}
+h2 .tag{margin-left:auto;font-size:12px;font-weight:500;color:var(--ink2);background:#f1f5f9;padding:2px 9px;border-radius:999px}
+.plan-days{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.plan-day{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fafcfb}
+.plan-day .d{font-size:12px;color:var(--green-d);font-weight:700}
+.plan-day .t{font-size:14px;font-weight:600;margin:2px 0}
+.plan-day .s{font-size:12.5px;color:var(--muted)}
+.check{display:flex;align-items:flex-start;gap:10px;padding:9px 4px;border-bottom:1px dashed #e8eef0;cursor:pointer}
+.check:last-child{border-bottom:0}
+.check input{width:18px;height:18px;margin-top:2px;accent-color:#059669;flex:0 0 auto;cursor:pointer}
+.check span{font-size:14px}
+.check small{display:block;color:var(--muted);font-size:12.5px}
+.check input:checked + span{color:var(--muted);text-decoration:line-through}
+.res-links{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.res-links a{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-decoration:none;color:var(--ink);background:#fafcfb}
+.res-links a:hover{border-color:var(--green);background:var(--green-l)}
+.res-links b{font-size:14px}
+.res-links small{color:var(--muted);font-size:12.5px}
+.res-links em{font-style:normal;color:var(--green-d);font-size:13px;white-space:nowrap}
+.foot{font-size:12px;color:var(--muted);margin-top:18px;text-align:center}
+@media (max-width:768px){
+  .wrap{padding:12px 12px 44px}
+  .hero{padding:18px 16px;border-radius:16px}
+  .hero h1{font-size:21px}
+  .plan-days{grid-template-columns:1fr}
+  .progress-card{position:static}
+  .card{padding:14px}
+}
+@media print{
+  body{background:#fff}
+  .top,.progress-card,.foot .no-print{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .hero{color:#065f46;background:#fff;border:1px solid #065f46;box-shadow:none}
+  .hero .pill{display:none}
+  .card,.plan-day,.res-links a{box-shadow:none;break-inside:avoid}
+  .check input{appearance:none;-webkit-appearance:none;width:15px;height:15px;border:1.5px solid #334155;border-radius:3px}
+  .check input:checked{background:#334155}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="/diya-holiday.html">← 回 Diya 的假期页</a>
+    <a href="/my-plan.html">✏️ 编辑我的规划</a>
+  </div>
+
+  <header class="hero">
+    <div class="kick">Chemistry · Equilibria</div>
+    <h1>Equilibria 假期复习清单</h1>
+    <p>Diya · 圣诞新年三周假期（2026-12-17 → 2027-01-05）</p>
+    <div class="meta">
+      <span class="pill">按 Liz Rossington 老师邮件建议整理</span>
+      <span class="pill">配合假期在线规划 3 次 Chemistry 任务</span>
+    </div>
+  </header>
+
+  <div class="progress-card" aria-live="polite">
+    <b id="pgText">已完成 0 / 0</b>
+    <div class="bar"><i id="pgBar"></i></div>
+    <div class="pc-actions">
+      <button type="button" class="btn" onclick="printChecklist()">打印</button>
+      <button type="button" class="btn" onclick="resetChecks()">重置</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="quote">
+      <b>老师的原话要点</b>
+      先在 GCSE revision guide 里看对应 summary；用她手上的 booklet，跟着 Google Classroom 上的视频做，做完对照 Classroom 上的答案；再用 physicsandmathstutor.com 找题和答案自查。
+    </div>
+    <ul class="teacher-list">
+      <li><b>Booklet + Google Classroom</b>：先看 Classroom 对应视频，再做 booklet 里的题；部分题目的答案也在 Classroom，做完对照订正。</li>
+      <li><b>GCSE revision guide</b>：作为教材 summary 使用，帮助把定义和关键条件串起来。</li>
+      <li><b>physicsandmathstutor.com</b>：上面有各主题的题目和答案，Diya 以前用过，适合做题自查。</li>
+    </ul>
+    <div class="note"><b>说明（假设）：</b>老师没有指定 booklet 必须先做哪几节。Diya 缺的是 <b>equilibria 开头</b>，建议从 booklet 中 equilibria 的第一节按顺序往后做；不确定课程顺序时，以 Google Classroom 上的视频顺序为准，或先发消息问老师。</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="dot"></span>对应到假期规划里的 3 次任务 <span class="tag">每次 25 分钟</span></h2>
+    <div class="plan-days">
+      <div class="plan-day">
+        <div class="d">12/21 · Day 5</div>
+        <div class="t">Booklet 第 1 段</div>
+        <div class="s">Google Classroom 视频 → 做 booklet 对应节 → 对照答案订正</div>
+      </div>
+      <div class="plan-day">
+        <div class="d">12/27 · Day 11</div>
+        <div class="t">Booklet 第 2 段 + 总结</div>
+        <div class="s">继续 booklet；用 GCSE revision guide 整理 1 页关键定义/条件</div>
+      </div>
+      <div class="plan-day">
+        <div class="d">12/29 · Day 13</div>
+        <div class="t">PMT 练习 + 待问点</div>
+        <div class="s">physicsandmathstutor.com 做题对答案；列出 3 个待问老师的问题</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="dot"></span>资源入口</h2>
+    <div class="res-links">
+      <a href="https://classroom.google.com/" target="_blank" rel="noopener">
+        <span><b>Google Classroom</b><br><small>老师放的 Chemistry 视频 + 部分 booklet 答案（用学校账号登录）</small></span><em>打开 ↗</em>
+      </a>
+      <a href="https://www.physicsandmathstutor.com/" target="_blank" rel="noopener">
+        <span><b>Physics &amp; Maths Tutor</b><br><small>按 equilibria 主题找题与答案，做完自查</small></span><em>打开 ↗</em>
+      </a>
+    </div>
+    <div class="note"><b>手边准备：</b>Chemistry booklet（equilibria 部分）、GCSE revision guide 对应章节。</div>
+  </section>
+
+  <section class="card" data-section>
+    <h2><span class="dot"></span>第 1 段 · 12/21（Day 5）<span class="tag">booklet 起步</span></h2>
+    <label class="check"><input type="checkbox" data-eq="s1a"><span>打开 Google Classroom 的 Chemistry 课程，找到 equilibria 对应的视频和答案位置</span></label>
+    <label class="check"><input type="checkbox" data-eq="s1b"><span>翻到 booklet 里 equilibria 的第一节，确认今天要做哪一页<small>不确定就从 equilibria 开头开始，按 booklet 顺序走</small></span></label>
+    <label class="check"><input type="checkbox" data-eq="s1c"><span>先看 1 个对应视频，再做 booklet 这一节（不跳步）</span></label>
+    <label class="check"><input type="checkbox" data-eq="s1d"><span>做完对照 Google Classroom 上的答案订正，错题在旁边标出错因</span></label>
+    <label class="check"><input type="checkbox" data-eq="s1e"><span>写下 1 条「我做到哪一步、卡在哪」的疑问</span></label>
+  </section>
+
+  <section class="card" data-section>
+    <h2><span class="dot"></span>第 2 段 · 12/27（Day 11）<span class="tag">booklet + revision guide</span></h2>
+    <label class="check"><input type="checkbox" data-eq="s2a"><span>继续看 Classroom 下一个视频，完成 booklet 对应后半部分</span></label>
+    <label class="check"><input type="checkbox" data-eq="s2b"><span>做完对照 Classroom 答案订正</span></label>
+    <label class="check"><input type="checkbox" data-eq="s2c"><span>用 GCSE revision guide 对照，整理 1 页总结：关键定义、条件、典型题思路<small>summary 帮助理清结构；理解仍以 booklet 做题为准</small></span></label>
+    <label class="check"><input type="checkbox" data-eq="s2d"><span>合上书写 3 句，检查自己能否说清这部分在讲什么</span></label>
+  </section>
+
+  <section class="card" data-section>
+    <h2><span class="dot"></span>第 3 段 · 12/29（Day 13）<span class="tag">PMT 练习 + 待问点</span></h2>
+    <label class="check"><input type="checkbox" data-eq="s3a"><span>打开 physicsandmathstutor.com，找到 Chemistry 的 equilibria 题目</span></label>
+    <label class="check"><input type="checkbox" data-eq="s3b"><span>选 3–5 题（先短题再长题）限时做，做完再对答案</span></label>
+    <label class="check"><input type="checkbox" data-eq="s3c"><span>对照答案自查，错题写清错因（粗心 / 概念 / 时间）</span></label>
+    <label class="check"><input type="checkbox" data-eq="s3d"><span>把仍然说不清的点整理成 <b>3 个问题</b>，每个写清「我做到哪一步、卡在哪」<small>返校后问 Mrs Rossington，或假期里先发邮件问</small></span></label>
+  </section>
+
+  <section class="card" data-section>
+    <h2><span class="dot"></span>返校前收口<span class="tag">1/5 前</span></h2>
+    <label class="check"><input type="checkbox" data-eq="s4a"><span>3 个问题整理好（写在作业本或备忘录，方便见到老师直接问）</span></label>
+    <label class="check"><input type="checkbox" data-eq="s4b"><span>把这次 equilibria 练习里的错题加入 Error Book</span></label>
+    <label class="check"><input type="checkbox" data-eq="s4c"><span>整理好 booklet、1 页 revision guide 总结和 PMT 练习题，返校带上</span></label>
+  </section>
+
+  <p class="foot">依据 Liz Rossington 老师 2026 年 12 月假期建议邮件整理 · 勾选进度只保存在本机浏览器 · <span class="no-print">可点上方「打印」生成纸质清单</span></p>
+</div>
+
+<script>
+(function () {
+  var KEY = 'diya_chem_equilibria_v1';
+  var boxes = [].slice.call(document.querySelectorAll('input[data-eq]'));
+  var bar = document.getElementById('pgBar');
+  var txt = document.getElementById('pgText');
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      var d = raw ? JSON.parse(raw) : {};
+      boxes.forEach(function (b) { b.checked = !!d[b.getAttribute('data-eq')]; });
+    } catch (e) {}
+  }
+  function save() {
+    try {
+      var d = {};
+      boxes.forEach(function (b) { if (b.checked) d[b.getAttribute('data-eq')] = 1; });
+      localStorage.setItem(KEY, JSON.stringify(d));
+    } catch (e) {}
+  }
+  function render() {
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    txt.textContent = '已完成 ' + done + ' / ' + boxes.length;
+    bar.style.width = (boxes.length ? Math.round(done * 100 / boxes.length) : 0) + '%';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () { save(); render(); });
+  });
+  window.resetChecks = function () {
+    if (!confirm('确定清空本页所有勾选进度吗？')) return;
+    boxes.forEach(function (b) { b.checked = false; });
+    save(); render();
+  };
+  window.printChecklist = function () { window.print(); };
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
