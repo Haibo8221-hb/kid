@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""把 Diya 假期规划的「Chemistry equilibria」种子更新迁移进在线运行时副本。
+"""把 Diya 假期规划的种子更新迁移进在线运行时副本。
 
 背景：在线编辑写入 data/holiday_plan_<child>.json，读取时运行时优先于种子。
-种子里更新了 equilibria 三条任务与 W2 文案后，若线上已有运行时副本，需要把
-仍为旧占位文案的字段替换为新版，同时保留用户自己做的其它编辑（改名、增删任务、
-改时间、休息日安排等）。
+种子更新（Chemistry equilibria 邮件建议、Art sketchbook 清单与 1/6 截止）后，
+若线上已有运行时副本，需要把仍为旧占位文案的字段替换为当前种子里的新版，
+同时保留用户自己做的其它编辑（改名、增删任务、改时间、休息日安排等）。
 
-规则（只替换「仍等于旧文案」的字段，幂等，可重复执行）：
-- holiday.note：旧默认说明 → 新说明
-- weeks[hol-w2-low].goal：旧 W2 目标 → 新目标
-- weeks[hol-w2-low].actions[hol-w2-a2]：旧标签/说明 → 新标签/说明
-- milestones[week=2].items：旧化学条目 → 新条目
-- 任务 D-D5-T2 / D-D11-T2 / D-D13-T2：旧 label → 新 label，旧 sub → 新 sub
-  （保留用户额外加的 time 等字段，不覆盖用户已改过的内容）
+规则（只替换「仍等于旧文案」的字段，幂等，可重复执行；新文案一律取自 seed）：
+- holiday.note：原始默认说明或 Chemistry 版说明 → seed 的 note
+- weeks：goal / focus 仍为旧文案 → seed 对应字段
+- weeks[].actions：label 与 sub 同时仍为旧值 → seed 同 id 行动的 label/sub
+- milestones：week 1/2/3 的第 0 项仍为旧文案 → seed 对应条目
+- 任务：label 与 sub 同时仍为旧值 → seed 同 id 任务的 label/sub
+  （保留用户额外加的 time 等字段，不覆盖用户已改过的单侧内容）
 
 用法：sync_holiday_runtime.py <runtime.json> <seed.json>
 退出码 0 表示成功（包括无需修改），非 0 表示参数/写入错误。
@@ -22,81 +22,139 @@ import os
 import sys
 import tempfile
 
-OLD_NOTE = '每天最多 1 个 60–90 分钟深度块；休息日不打卡、不断签。'
-NEW_NOTE = ('每天最多 1 个 60–90 分钟深度块；Chemistry equilibria 按老师建议：'
-            'booklet（配 Google Classroom 视频/答案）→ GCSE revision guide → PMT 练习。'
-            '休息日不打卡、不断签。')
+# ── 历史旧文案（只列「旧值」，新值从 seed 读取）─────────────────────────
 
-OLD_W2_GOAL = '圣诞节不排新知识点。≤30 分钟迷你块，错题重做和 Chemistry 待问点整理。'
-NEW_W2_GOAL = '圣诞节不排新知识点。≤30 分钟迷你块，错题重做 + Chemistry equilibria 按老师建议路径推进。'
+ORIG_NOTE = '每天最多 1 个 60–90 分钟深度块；休息日不打卡、不断签。'
+CHEM_NOTE = ('每天最多 1 个 60–90 分钟深度块；Chemistry equilibria 按老师建议：'
+             'booklet（配 Google Classroom 视频/答案）→ GCSE revision guide → PMT 练习。'
+             '休息日不打卡、不断签。')
 
-OLD_W2_A2 = (
-    'Chemistry equilibria：写 3 个结构化问题',
-    '「我知道…但不理解为什么…」格式',
-)
-NEW_W2_A2 = (
-    'Chemistry equilibria：booklet + Classroom 视频',
-    '先看 Google Classroom 视频再做 booklet，对照答案订正；用 GCSE revision guide 整理 1 页总结',
-)
+NOTE_OLD = (ORIG_NOTE, CHEM_NOTE)
 
-OLD_MS_ITEM = 'Chemistry equilibria 3 个「待问点」写好'
-NEW_MS_ITEM = 'Chemistry equilibria：booklet 2 段 + revision guide 总结 + 3 个待问点'
+WEEK_FIELD_OLD = {
+    'hol-w1-start': {
+        'goal': ('Art 证据补齐；Physics 解释题入门；English PETAL 首练。先动笔不求满分。',),
+        'focus': ('<b>12/20</b> 休息日 · 每天最多 1 个 60–90 分钟块 · Art 证据和 Physics 解释题是本周主线。',),
+    },
+    'hol-w2-low': {
+        'goal': ('圣诞节不排新知识点。≤30 分钟迷你块，错题重做和 Chemistry 待问点整理。',),
+    },
+    'hol-w3-return': {
+        'goal': ('Art 终检（1/6 截止）· Physics 限时解释练习 · 1 套限时卷 · 假期回看。',),
+        'focus': ('<b>1/1</b> 新年休息 · <b>1/5</b> 只做收口，不开新题 · <b>1/6</b> Art final submission。',),
+    },
+}
 
-# 任务 id -> (旧 label, 新 label, 旧 sub, 新 sub)
-TASK_UPDATES = {
-    'D-D5-T2': (
-        'Chemistry equilibria 问题 #1',
-        'Chemistry equilibria · booklet 第 1 段',
-        '写「我知道…但不理解为什么…」格式 · 15 min',
-        '先看 Google Classroom 对应视频 → 做 booklet 这一节 → 对照 Classroom 答案订正 · 25 min',
-    ),
-    'D-D11-T2': (
-        'Chemistry equilibria 问题 #2',
-        'Chemistry equilibria · booklet 第 2 段',
-        '「我知道…但不理解为什么…」第 2 个 · 10 min',
-        '继续 booklet + 对照 GCSE revision guide 整理 1 页关键定义/条件 · 25 min',
-    ),
-    'D-D13-T2': (
-        'Chemistry equilibria 问题 #3',
-        'Chemistry equilibria · PMT 练习 + 待问点',
-        '完成 3 个待问点里程碑 · 10 min',
-        'physicsandmathstutor.com 做题并对答案，列出 3 个待问老师的问题 · 25 min',
-    ),
+WEEK_ACTION_OLD = {
+    'hol-w1-a1': {
+        'label': ('Art sketchbook 补齐证据',),
+        'sub': ('每天 1-2 页材料探索/构图试验，直接服务 1/6 截止',),
+    },
+    'hol-w2-a2': {
+        'label': ('Chemistry equilibria：写 3 个结构化问题',),
+        'sub': ('「我知道…但不理解为什么…」格式',),
+    },
+    'hol-w3-a1': {
+        'label': ('Art final submission checklist 通检',),
+        'sub': ('Creative statement + outcome + sketchbook 全部就绪',),
+    },
+}
+
+MILESTONE_OLD = {
+    (1, 0): ('Art 证据补齐清单列完',),
+    (2, 0): ('Chemistry equilibria 3 个「待问点」写好',),
+    (3, 0): ('Art submission checklist 全绿（1/6 截止）',),
+}
+
+# 任务 id -> [(旧 label, 旧 sub), ...]；新值取自 seed 同 id 任务
+TASK_OLD = {
+    # Chemistry equilibria（2026-12-16 第一轮老师建议）
+    'D-D5-T2': [('Chemistry equilibria 问题 #1', '写「我知道…但不理解为什么…」格式 · 15 min')],
+    'D-D11-T2': [('Chemistry equilibria 问题 #2', '「我知道…但不理解为什么…」第 2 个 · 10 min')],
+    'D-D13-T2': [('Chemistry equilibria 问题 #3', '完成 3 个待问点里程碑 · 10 min')],
+    # Art sketchbook（2026-12-16 Mrs Dalgleish 邮件 + 附件 checklist）
+    'D-D1-T2': [('Art sketchbook 评估', '对照 1/6 提交要求，列出还需补充的页面清单 · 20 min')],
+    'D-D3-T1': [('Art sketchbook 补充', '补 1-2 页材料探索/构图试验 · 40 min')],
+    'D-D7-T1': [('Art sketchbook 补充', '继续补页面，对照 checklist 标记已完成项 · 40 min')],
+    'D-D7-T3': [('W1 里程碑自检', 'Art checklist 列完？Physics 3 题？3 段 PETAL？ · 10 min')],
+    'D-D8-T1': [('Art sketchbook 继续', '保持节奏，不加新要求 · 30 min')],
+    'D-D11-T3': [('Art sketchbook', '继续补页 · 20 min')],
+    'D-D15-T1': [('Art 终检', '对照 1/6 提交要求逐项检查 · 40 min')],
+    'D-D18-T2': [('Art 最终补充', '确保 checklist 全绿 · 20 min')],
+    'D-D19-T3': [('Art 终检确认', '最终确认 1/6 提交物全部就绪 · 10 min')],
+    'D-D20-T2': [('Art 提交准备', '打包整理明天提交的材料 · 15 min')],
+    'D-D20-T3': [('W3 里程碑终检', 'Art 全绿？Physics 录音？限时卷归因？ · 10 min')],
 }
 
 
+def _seed_indexes(seed):
+    weeks = {w.get('id'): w for w in (seed.get('weeks') or []) if isinstance(w, dict)}
+    actions = {}
+    for wk in weeks.values():
+        for act in wk.get('actions') or []:
+            if isinstance(act, dict) and act.get('id'):
+                actions[act['id']] = act
+    milestones = {m.get('week'): m for m in (seed.get('milestones') or []) if isinstance(m, dict)}
+    tasks = {}
+    for day in seed.get('days') or []:
+        for it in day.get('items') or []:
+            if isinstance(it, dict) and it.get('id'):
+                tasks[it['id']] = it
+    return weeks, actions, milestones, tasks
+
+
 def apply_seed_update(plan, seed):
-    """就地把仍为旧文案的字段替换为新版；返回改动过的字段路径列表。"""
+    """就地把仍为旧文案的字段替换为 seed 的新版；返回改动过的字段路径列表。"""
     changed = []
     if not isinstance(plan, dict) or not isinstance(seed, dict):
         return changed
+    seed_weeks, seed_actions, seed_milestones, seed_tasks = _seed_indexes(seed)
 
     hol = plan.get('holiday')
-    if isinstance(hol, dict) and hol.get('note') == OLD_NOTE:
-        hol['note'] = NEW_NOTE
+    seed_note = (seed.get('holiday') or {}).get('note')
+    if isinstance(hol, dict) and seed_note and hol.get('note') in NOTE_OLD and hol.get('note') != seed_note:
+        hol['note'] = seed_note
         changed.append('holiday.note')
 
     for wk in plan.get('weeks') or []:
-        if not isinstance(wk, dict) or wk.get('id') != 'hol-w2-low':
+        if not isinstance(wk, dict):
             continue
-        if wk.get('goal') == OLD_W2_GOAL:
-            wk['goal'] = NEW_W2_GOAL
-            changed.append('weeks.hol-w2-low.goal')
+        wid = wk.get('id')
+        swk = seed_weeks.get(wid)
+        if not swk:
+            continue
+        for field, olds in (WEEK_FIELD_OLD.get(wid) or {}).items():
+            if wk.get(field) in olds and swk.get(field) and wk.get(field) != swk.get(field):
+                wk[field] = swk[field]
+                changed.append('weeks.%s.%s' % (wid, field))
         for act in wk.get('actions') or []:
-            if (isinstance(act, dict) and act.get('id') == 'hol-w2-a2'
-                    and act.get('label') == OLD_W2_A2[0] and act.get('sub') == OLD_W2_A2[1]):
-                act['label'], act['sub'] = NEW_W2_A2
-                changed.append('weeks.hol-w2-low.actions.hol-w2-a2')
+            if not isinstance(act, dict):
+                continue
+            aid = act.get('id')
+            olds = WEEK_ACTION_OLD.get(aid)
+            sact = seed_actions.get(aid)
+            if not olds or not sact:
+                continue
+            if act.get('label') in olds['label'] and act.get('sub') in olds['sub']:
+                if act.get('label') != sact.get('label') or act.get('sub') != sact.get('sub'):
+                    act['label'] = sact.get('label')
+                    act['sub'] = sact.get('sub')
+                    changed.append('weeks.%s.actions.%s' % (wid, aid))
 
     for ms in plan.get('milestones') or []:
-        if not isinstance(ms, dict) or ms.get('week') != 2:
+        if not isinstance(ms, dict):
             continue
+        week = ms.get('week')
+        sms = seed_milestones.get(week)
         items = ms.get('items')
-        if isinstance(items, list):
-            for i, item in enumerate(items):
-                if item == OLD_MS_ITEM:
-                    items[i] = NEW_MS_ITEM
-                    changed.append('milestones.week2.items')
+        if not isinstance(items, list) or not isinstance((sms or {}).get('items'), list):
+            continue
+        for (w, idx), olds in MILESTONE_OLD.items():
+            if w != week or idx >= len(items) or idx >= len(sms['items']):
+                continue
+            if items[idx] in olds and items[idx] != sms['items'][idx]:
+                items[idx] = sms['items'][idx]
+                changed.append('milestones.week%s.items[%d]' % (week, idx))
 
     for day in plan.get('days') or []:
         if not isinstance(day, dict):
@@ -104,16 +162,15 @@ def apply_seed_update(plan, seed):
         for task in day.get('items') or []:
             if not isinstance(task, dict):
                 continue
-            upd = TASK_UPDATES.get(task.get('id'))
-            if not upd:
+            olds = TASK_OLD.get(task.get('id'))
+            stask = seed_tasks.get(task.get('id'))
+            if not olds or not stask:
                 continue
-            old_label, new_label, old_sub, new_sub = upd
-            if task.get('label') == old_label:
-                task['label'] = new_label
-                changed.append('task.%s.label' % task['id'])
-            if task.get('sub') == old_sub:
-                task['sub'] = new_sub
-                changed.append('task.%s.sub' % task['id'])
+            if (task.get('label'), task.get('sub')) in olds:
+                if task.get('label') != stask.get('label') or task.get('sub') != stask.get('sub'):
+                    task['label'] = stask.get('label')
+                    task['sub'] = stask.get('sub')
+                    changed.append('task.%s' % task['id'])
 
     if changed and seed.get('updatedAt'):
         plan['updatedAt'] = seed['updatedAt']

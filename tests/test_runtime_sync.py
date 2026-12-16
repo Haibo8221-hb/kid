@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/sync_holiday_runtime.py 回归：旧种子运行时副本迁移 + 保留用户编辑 + 幂等。"""
+"""tools/sync_holiday_runtime.py 回归：旧种子运行时副本迁移（Chemistry 旧版 / 原始版 → 当前版）+ 保留用户编辑 + 幂等。"""
 import json
 import os
 import subprocess
@@ -25,71 +25,151 @@ def run(runtime, seed=SEED):
     return subprocess.run([sys.executable, SCRIPT, runtime, seed], capture_output=True, text=True)
 
 
+# 旧文案（历史版本）
+ORIG_NOTE = '每天最多 1 个 60–90 分钟深度块；休息日不打卡、不断签。'
+CHEM_TASKS = {
+    'D-D5-T2': ('Chemistry equilibria 问题 #1', '写「我知道…但不理解为什么…」格式 · 15 min'),
+    'D-D11-T2': ('Chemistry equilibria 问题 #2', '「我知道…但不理解为什么…」第 2 个 · 10 min'),
+    'D-D13-T2': ('Chemistry equilibria 问题 #3', '完成 3 个待问点里程碑 · 10 min'),
+}
+ART_OLD_TASKS = {
+    'D-D1-T2': ('Art sketchbook 评估', '对照 1/6 提交要求，列出还需补充的页面清单 · 20 min'),
+    'D-D3-T1': ('Art sketchbook 补充', '补 1-2 页材料探索/构图试验 · 40 min'),
+    'D-D7-T1': ('Art sketchbook 补充', '继续补页面，对照 checklist 标记已完成项 · 40 min'),
+    'D-D7-T3': ('W1 里程碑自检', 'Art checklist 列完？Physics 3 题？3 段 PETAL？ · 10 min'),
+    'D-D8-T1': ('Art sketchbook 继续', '保持节奏，不加新要求 · 30 min'),
+    'D-D11-T3': ('Art sketchbook', '继续补页 · 20 min'),
+    'D-D15-T1': ('Art 终检', '对照 1/6 提交要求逐项检查 · 40 min'),
+    'D-D18-T2': ('Art 最终补充', '确保 checklist 全绿 · 20 min'),
+    'D-D19-T3': ('Art 终检确认', '最终确认 1/6 提交物全部就绪 · 10 min'),
+    'D-D20-T2': ('Art 提交准备', '打包整理明天提交的材料 · 15 min'),
+    'D-D20-T3': ('W3 里程碑终检', 'Art 全绿？Physics 录音？限时卷归因？ · 10 min'),
+}
+
+
+def rollback(plan, keep_chem):
+    """把 plan 里的字段回滚到历史版本：keep_chem=True 保留 Chemistry 新版、仅回滚 Art。"""
+    if not keep_chem:
+        plan['holiday']['note'] = ORIG_NOTE
+        plan['weeks'][1]['goal'] = '圣诞节不排新知识点。≤30 分钟迷你块，错题重做和 Chemistry 待问点整理。'
+        plan['weeks'][1]['actions'][1].update({'label': 'Chemistry equilibria：写 3 个结构化问题',
+                                               'sub': '「我知道…但不理解为什么…」格式'})
+        plan['milestones'][1]['items'][0] = 'Chemistry equilibria 3 个「待问点」写好'
+        for d in plan['days']:
+            for it in d.get('items', []):
+                if it['id'] in CHEM_TASKS:
+                    it['label'], it['sub'] = CHEM_TASKS[it['id']]
+    plan['weeks'][0]['goal'] = 'Art 证据补齐；Physics 解释题入门；English PETAL 首练。先动笔不求满分。'
+    plan['weeks'][0]['focus'] = '<b>12/20</b> 休息日 · 每天最多 1 个 60–90 分钟块 · Art 证据和 Physics 解释题是本周主线。'
+    plan['weeks'][0]['actions'][0].update({'label': 'Art sketchbook 补齐证据',
+                                           'sub': '每天 1-2 页材料探索/构图试验，直接服务 1/6 截止'})
+    plan['weeks'][2]['goal'] = 'Art 终检（1/6 截止）· Physics 限时解释练习 · 1 套限时卷 · 假期回看。'
+    plan['weeks'][2]['focus'] = '<b>1/1</b> 新年休息 · <b>1/5</b> 只做收口，不开新题 · <b>1/6</b> Art final submission。'
+    plan['weeks'][2]['actions'][0].update({'label': 'Art final submission checklist 通检',
+                                           'sub': 'Creative statement + outcome + sketchbook 全部就绪'})
+    plan['milestones'][0]['items'][0] = 'Art 证据补齐清单列完'
+    plan['milestones'][2]['items'][0] = 'Art submission checklist 全绿（1/6 截止）'
+    for d in plan['days']:
+        for it in d.get('items', []):
+            if it['id'] in ART_OLD_TASKS:
+                it['label'], it['sub'] = ART_OLD_TASKS[it['id']]
+    return plan
+
+
+def add_user_edits(plan):
+    plan['planName'] = 'Diya 自己改的名字'
+    d20 = [d for d in plan['days'] if d['date'] == '2026-12-20'][0]
+    d20['items'].append({'id': 'D-E-abc12345', 'label': '休息日家庭桌游', 'sub': '一起玩', 'time': '15:00', 'minutes': 60})
+    for d in plan['days']:
+        for it in d.get('items', []):
+            if it['id'] == 'D-D5-T2':
+                it['time'] = '10:00'  # 用户自行加的起始时间应保留
+    return plan
+
+
 with tempfile.TemporaryDirectory() as tmp:
     seed = json.load(open(SEED, encoding='utf-8'))
+    seed_t = {it['id']: it for d in seed['days'] for it in d.get('items', [])}
 
-    # 构造旧版运行时副本（旧文案）+ 用户自己的编辑
-    old = json.loads(json.dumps(seed, ensure_ascii=False))
-    old['holiday']['note'] = '每天最多 1 个 60–90 分钟深度块；休息日不打卡、不断签。'
-    old['weeks'][1]['goal'] = '圣诞节不排新知识点。≤30 分钟迷你块，错题重做和 Chemistry 待问点整理。'
-    old['weeks'][1]['actions'][1]['label'] = 'Chemistry equilibria：写 3 个结构化问题'
-    old['weeks'][1]['actions'][1]['sub'] = '「我知道…但不理解为什么…」格式'
-    old['milestones'][1]['items'][0] = 'Chemistry equilibria 3 个「待问点」写好'
-    by_id = {t['id']: t for d in old['days'] for t in d.get('items', [])}
-    by_id['D-D5-T2'].update({'label': 'Chemistry equilibria 问题 #1', 'sub': '写「我知道…但不理解为什么…」格式 · 15 min'})
-    by_id['D-D11-T2'].update({'label': 'Chemistry equilibria 问题 #2', 'sub': '「我知道…但不理解为什么…」第 2 个 · 10 min'})
-    by_id['D-D13-T2'].update({'label': 'Chemistry equilibria 问题 #3', 'sub': '完成 3 个待问点里程碑 · 10 min'})
-    old['planName'] = 'Diya 自己改的名字'
-    old['days'][3]['items'].append({'id': 'D-E-abc12345', 'label': '休息日家庭桌游', 'sub': '一起玩', 'time': '15:00', 'minutes': 60})
-    by_id['D-D5-T2']['time'] = '10:00'  # 用户自行加的起始时间应保留
-
-    rt = os.path.join(tmp, 'holiday_plan_diya.json')
+    # ── 场景 A：最老运行时副本（原始文案）+ 用户编辑 → 一次同步到当前版 ──
+    old = add_user_edits(rollback(json.loads(json.dumps(seed, ensure_ascii=False)), keep_chem=False))
+    rt = os.path.join(tmp, 'runtime_orig.json')
     json.dump(old, open(rt, 'w', encoding='utf-8'), ensure_ascii=False)
 
     r = run(rt)
-    check(r.returncode == 0, '迁移脚本退出码 0（stderr=%s）' % r.stderr.strip())
+    check(r.returncode == 0, 'A 迁移脚本退出码 0（stderr=%s）' % r.stderr.strip())
     plan = json.load(open(rt, encoding='utf-8'))
     t = {it['id']: it for d in plan['days'] for it in d.get('items', [])}
-    check(plan['holiday']['note'] == seed['holiday']['note'], 'holiday.note 更新为新版')
-    check(plan['weeks'][1]['goal'] == seed['weeks'][1]['goal'], 'Week 2 goal 更新')
+    check(plan['holiday']['note'] == seed['holiday']['note'], 'A holiday.note 更新为新版')
+    check(plan['weeks'][0]['goal'] == seed['weeks'][0]['goal'], 'A Week 1 goal 更新')
+    check(plan['weeks'][0]['focus'] == seed['weeks'][0]['focus'], 'A Week 1 focus 更新')
+    check(plan['weeks'][0]['actions'][0]['label'] == seed['weeks'][0]['actions'][0]['label']
+          and plan['weeks'][0]['actions'][0]['sub'] == seed['weeks'][0]['actions'][0]['sub'], 'A Week 1 行动项更新')
+    check(plan['weeks'][1]['goal'] == seed['weeks'][1]['goal'], 'A Week 2 goal 更新')
     check(plan['weeks'][1]['actions'][1]['label'] == seed['weeks'][1]['actions'][1]['label']
-          and plan['weeks'][1]['actions'][1]['sub'] == seed['weeks'][1]['actions'][1]['sub'], 'Week 2 行动项更新')
-    check(plan['milestones'][1]['items'][0] == seed['milestones'][1]['items'][0], 'Week 2 里程碑条目更新')
-    seed_t = {it['id']: it for d in seed['days'] for it in d.get('items', [])}
-    for tid in ('D-D5-T2', 'D-D11-T2', 'D-D13-T2'):
-        check(t[tid]['label'] == seed_t[tid]['label'] and t[tid]['sub'] == seed_t[tid]['sub'], '%s 标签与说明更新为新版' % tid)
-    check(t['D-D5-T2'].get('time') == '10:00', '用户自加的起始时间被保留')
-    check(plan['planName'] == 'Diya 自己改的名字', '用户修改的规划名称被保留')
+          and plan['weeks'][1]['actions'][1]['sub'] == seed['weeks'][1]['actions'][1]['sub'], 'A Week 2 行动项更新')
+    check(plan['weeks'][2]['goal'] == seed['weeks'][2]['goal'], 'A Week 3 goal 更新')
+    check(plan['weeks'][2]['focus'] == seed['weeks'][2]['focus'], 'A Week 3 focus 更新')
+    check(plan['weeks'][2]['actions'][0]['label'] == seed['weeks'][2]['actions'][0]['label']
+          and plan['weeks'][2]['actions'][0]['sub'] == seed['weeks'][2]['actions'][0]['sub'], 'A Week 3 行动项更新')
+    for wk in (0, 1, 2):
+        check(plan['milestones'][wk]['items'][0] == seed['milestones'][wk]['items'][0],
+              'A Week %d 里程碑条目更新' % (wk + 1))
+    for tid in list(CHEM_TASKS) + list(ART_OLD_TASKS):
+        check(t[tid]['label'] == seed_t[tid]['label'] and t[tid]['sub'] == seed_t[tid]['sub'],
+              'A %s 标签与说明更新为新版' % tid)
+    check(t['D-D5-T2'].get('time') == '10:00', 'A 用户自加的起始时间被保留')
+    check(plan['planName'] == 'Diya 自己改的名字', 'A 用户修改的规划名称被保留')
     d20 = [d for d in plan['days'] if d['date'] == '2026-12-20'][0]
     check(any(it['id'] == 'D-E-abc12345' for it in d20['items']) and d20.get('rest') is True,
-          '用户新增的休息日任务与 rest 标记被保留')
-    check(plan['updatedAt'] == seed['updatedAt'], 'updatedAt 跟随种子更新')
+          'A 用户新增的休息日任务与 rest 标记被保留')
+    check(plan['updatedAt'] == seed['updatedAt'], 'A updatedAt 跟随种子更新')
 
     # 幂等：再跑一次应无改动
     before = open(rt, encoding='utf-8').read()
     r2 = run(rt)
     check(r2.returncode == 0 and 'already up to date' in r2.stdout and open(rt, encoding='utf-8').read() == before,
-          '重复执行幂等（不再改写文件）')
+          'A 重复执行幂等（不再改写文件）')
 
-    # 用户已改过某条 equil 任务文案 → 不覆盖用户版本
-    custom = json.loads(json.dumps(old, ensure_ascii=False))
+    # ── 场景 B：上次 Chemistry 版运行时副本 + 用户编辑 → 只把 Art 字段升到当前版 ──
+    mid = add_user_edits(rollback(json.loads(json.dumps(seed, ensure_ascii=False)), keep_chem=True))
+    rt_b = os.path.join(tmp, 'runtime_chem.json')
+    json.dump(mid, open(rt_b, 'w', encoding='utf-8'), ensure_ascii=False)
+    r3 = run(rt_b)
+    check(r3.returncode == 0, 'B 迁移脚本退出码 0')
+    pb = json.load(open(rt_b, encoding='utf-8'))
+    tb = {it['id']: it for d in pb['days'] for it in d.get('items', [])}
+    check(pb['holiday']['note'] == seed['holiday']['note'], 'B Chemistry 版 note 升级为含 Art 的新版')
+    check(pb['weeks'][0]['goal'] == seed['weeks'][0]['goal'] and pb['weeks'][2]['focus'] == seed['weeks'][2]['focus'],
+          'B Week 1/3 文案升级')
+    check(tb['D-D5-T2']['label'] == seed_t['D-D5-T2']['label'], 'B 已是当前版的 Chemistry 任务保持不变')
+    check(tb['D-D3-T1']['label'] == seed_t['D-D3-T1']['label'] and tb['D-D20-T2']['sub'] == seed_t['D-D20-T2']['sub'],
+          'B Art 旧占位任务升级为 seed 新版')
+    check(pb['planName'] == 'Diya 自己改的名字' and tb['D-D5-T2'].get('time') == '10:00',
+          'B 用户编辑被保留')
+    r4 = run(rt_b)
+    check(r4.returncode == 0 and 'already up to date' in r4.stdout, 'B 重复执行幂等')
+
+    # ── 场景 C：用户已手改过某条 Art 任务 → 不覆盖用户版本，其它旧任务照常更新 ──
+    custom = add_user_edits(rollback(json.loads(json.dumps(seed, ensure_ascii=False)), keep_chem=True))
     for d in custom['days']:
         for it in d.get('items', []):
-            if it['id'] == 'D-D5-T2':
-                it['label'] = '用户手改的化学任务'
+            if it['id'] == 'D-D7-T1':
+                it['label'] = '用户手改的 Art 任务'
                 it['sub'] = '用户自己的说明'
-    rt2 = os.path.join(tmp, 'custom.json')
-    json.dump(custom, open(rt2, 'w', encoding='utf-8'), ensure_ascii=False)
-    r3 = run(rt2)
-    p2 = json.load(open(rt2, encoding='utf-8'))
-    t2 = {it['id']: it for d in p2['days'] for it in d.get('items', [])}
-    check(r3.returncode == 0 and t2['D-D5-T2']['label'] == '用户手改的化学任务'
-          and t2['D-D11-T2']['label'] == seed_t['D-D11-T2']['label'],
-          '用户已手改的任务不被覆盖，其它旧占位任务仍被更新')
+    rt_c = os.path.join(tmp, 'custom.json')
+    json.dump(custom, open(rt_c, 'w', encoding='utf-8'), ensure_ascii=False)
+    r5 = run(rt_c)
+    pc = json.load(open(rt_c, encoding='utf-8'))
+    tc = {it['id']: it for d in pc['days'] for it in d.get('items', [])}
+    check(r5.returncode == 0 and tc['D-D7-T1']['label'] == '用户手改的 Art 任务'
+          and tc['D-D7-T1']['sub'] == '用户自己的说明'
+          and tc['D-D8-T1']['label'] == seed_t['D-D8-T1']['label'],
+          'C 用户已手改的 Art 任务不被覆盖，其它旧占位任务仍被更新')
 
-    # 运行时不存在：跳过且退出 0
-    r4 = run(os.path.join(tmp, 'missing.json'))
-    check(r4.returncode == 0 and 'skip' in r4.stdout, '运行时文件不存在时安全跳过')
+    # ── 场景 D：运行时不存在 → 跳过且退出 0 ──
+    r6 = run(os.path.join(tmp, 'missing.json'))
+    check(r6.returncode == 0 and 'skip' in r6.stdout, 'D 运行时文件不存在时安全跳过')
 
 print('\n结果: %s' % ('ALL PASS' if not FAILS else '%d FAILED -> %s' % (len(FAILS), ' | '.join(FAILS))))
 sys.exit(0 if not FAILS else 1)

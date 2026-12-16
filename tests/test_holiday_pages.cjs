@@ -275,7 +275,7 @@ async function scenarioDiyaActive() {
   const cell19 = doc.querySelector('.h-cell[data-date="2026-12-19"]');
   click(cell19);
   const detail = doc.getElementById('h-heat-detail');
-  check(!detail.hidden && detail.textContent.indexOf('Art sketchbook 补充') >= 0, '点击热力格子展开当天任务详情');
+  check(!detail.hidden && detail.textContent.indexOf('Art build-up · trial sketches') >= 0, '点击热力格子展开当天任务详情');
   click(doc.querySelector('.h-cell[data-date="2026-12-19"]'));
   check(doc.getElementById('h-heat-detail').hidden, '再次点击同一格子收起详情');
 

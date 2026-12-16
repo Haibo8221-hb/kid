@@ -54,6 +54,7 @@ jobs:
           JSDOM_PATH="$PWD/node_modules/jsdom" node tests/test_reloc_frontend.cjs
           JSDOM_PATH="$PWD/node_modules/jsdom" node tests/test_holiday_pages.cjs
           JSDOM_PATH="$PWD/node_modules/jsdom" node tests/test_my_plan.cjs
+          JSDOM_PATH="$PWD/node_modules/jsdom" node tests/test_holiday_checklists.cjs
           python tools/build_holiday_panorama.py --check
           JSDOM_PATH="$PWD/node_modules/jsdom" node tests/test_holiday_panorama.cjs
 
@@ -173,7 +174,7 @@ jobs:
             echo "==> api-guard.timer/service 已停用（旧版 schoolboard 快照守卫）"
             rm -f /tmp/api_server.py /tmp/reloc_workbench.py
             # 2026-12-16 假期规划种子更新：若 /opt 下有旧种子目录则一并刷新；若线上已有
-            # 在线编辑生成的运行时副本，只迁移仍为旧占位文案的 equilibria 字段（保留用户其它编辑）。
+            # 在线编辑生成的运行时副本，只迁移仍为旧占位文案的 Chemistry / Art 字段（保留用户其它编辑）。
             SITE="${{ secrets.SITE_ROOT }}"
             if [ -d /opt/plan-api-app/data-seed ]; then
               cp -f "$SITE/data-seed/twp_diya_holiday_v2.json" /opt/plan-api-app/data-seed/ 2>/dev/null || true
@@ -192,7 +193,7 @@ jobs:
             else
               echo "==> data/holiday_plan_diya.json absent (v2 seed will be served directly)"
             fi
-            echo "==> seed md5=$(md5sum "$SITE/data-seed/twp_diya_holiday_v2.json" | cut -d' ' -f1) booklet_hits=$(grep -c 'booklet' "$SITE/data-seed/twp_diya_holiday_v2.json" || true)"
+            echo "==> seed md5=$(md5sum "$SITE/data-seed/twp_diya_holiday_v2.json" | cut -d' ' -f1) booklet_hits=$(grep -c 'booklet' "$SITE/data-seed/twp_diya_holiday_v2.json" || true) art_build_hits=$(grep -c 'trial sketches' "$SITE/data-seed/twp_diya_holiday_v2.json" || true)"
             systemctl restart plan-api
             sleep 2
             systemctl is-active --quiet plan-api || { echo "FATAL: plan-api重启后未active"; exit 1; }
