@@ -95,6 +95,9 @@ function openPage(file, store, confirmAnswer) {
     check(hrefs.includes('https://www.1stclassmaths.com/spicy-questions'), 'Maths 清单含 Spicy questions 链接');
     check(hrefs.includes('https://www.1stclassmaths.com/edexcelrevision'), 'Maths 清单含 8/9 筛选复习页链接');
     check(hrefs.includes('https://www.mathslinks.co.uk/worksheets/grade-9-questions'), 'Maths 清单含 Grade 9 题库链接');
+    check(hrefs.includes('https://www.1stclassmaths.com/gcse-exam-papers'), 'Maths 清单含 Past papers 链接');
+    check(doc.body.textContent.indexOf('链接待补') < 0 && doc.body.textContent.indexOf('4 个链接') >= 0,
+      'Maths 清单显示 4 个资源链接且无待补占位');
     check(doc.body.textContent.indexOf('Past papers') >= 0 && doc.body.textContent.indexOf('Mrs O\'Flaherty') >= 0,
       'Maths 清单含老师姓名与 past paper 限时提示');
     const side = fs.readFileSync(path.join(ROOT, 'diya-holiday.html'), 'utf8');
