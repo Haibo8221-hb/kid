@@ -193,7 +193,7 @@ jobs:
             else
               echo "==> data/holiday_plan_diya.json absent (v2 seed will be served directly)"
             fi
-            echo "==> seed md5=$(md5sum "$SITE/data-seed/twp_diya_holiday_v2.json" | cut -d' ' -f1) booklet_hits=$(grep -c 'booklet' "$SITE/data-seed/twp_diya_holiday_v2.json" || true) art_build_hits=$(grep -c 'trial sketches' "$SITE/data-seed/twp_diya_holiday_v2.json" || true)"
+            echo "==> seed md5=$(md5sum "$SITE/data-seed/twp_diya_holiday_v2.json" | cut -d' ' -f1) booklet_hits=$(grep -c 'booklet' "$SITE/data-seed/twp_diya_holiday_v2.json" || true) art_build_hits=$(grep -c 'trial sketches' "$SITE/data-seed/twp_diya_holiday_v2.json" || true) maths_hits=$(grep -c '8/9 Higher' "$SITE/data-seed/twp_diya_holiday_v2.json" || true) maths_page=$(test -f "$SITE/diya-maths-grade9.html" && echo yes || echo no)"
             systemctl restart plan-api
             sleep 2
             systemctl is-active --quiet plan-api || { echo "FATAL: plan-api重启后未active"; exit 1; }

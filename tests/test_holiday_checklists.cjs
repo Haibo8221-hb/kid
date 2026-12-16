@@ -11,6 +11,7 @@ const ROOT = path.resolve(__dirname, '..');
 const PAGES = [
   { file: 'diya-chemistry-equilibria.html', key: 'diya_chem_equilibria_v1', total: 16 },
   { file: 'diya-art-sketchbook.html', key: 'diya_art_sketchbook_v1', total: 16 },
+  { file: 'diya-maths-grade9.html', key: 'diya_maths_grade9_v1', total: 14 },
 ];
 
 let pass = 0;
@@ -83,6 +84,22 @@ function openPage(file, store, confirmAnswer) {
     check(p2.w.localStorage.getItem(cfg.key) === '{}', '重置结果写回 localStorage');
     p.dom.window.close();
     p2.dom.window.close();
+  }
+
+  // Maths 8/9 清单页：老师给的 3 个链接、past papers 提示与 Diya 假期页侧栏入口
+  {
+    console.log('\n── maths links ──');
+    const p = await openPage('diya-maths-grade9.html', null, true);
+    const doc = p.doc;
+    const hrefs = [...doc.querySelectorAll('a[href^="https://"]')].map((a) => a.getAttribute('href'));
+    check(hrefs.includes('https://www.1stclassmaths.com/spicy-questions'), 'Maths 清单含 Spicy questions 链接');
+    check(hrefs.includes('https://www.1stclassmaths.com/edexcelrevision'), 'Maths 清单含 8/9 筛选复习页链接');
+    check(hrefs.includes('https://www.mathslinks.co.uk/worksheets/grade-9-questions'), 'Maths 清单含 Grade 9 题库链接');
+    check(doc.body.textContent.indexOf('Past papers') >= 0 && doc.body.textContent.indexOf('Mrs O\'Flaherty') >= 0,
+      'Maths 清单含老师姓名与 past paper 限时提示');
+    const side = fs.readFileSync(path.join(ROOT, 'diya-holiday.html'), 'utf8');
+    check(side.includes('href="/diya-maths-grade9.html"'), 'Diya 假期页侧栏含 Maths 清单入口');
+    p.dom.window.close();
   }
 
   console.log('\n结果: ' + pass + ' PASS / ' + fails.length + ' FAIL');

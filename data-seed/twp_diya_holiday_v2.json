@@ -1,18 +1,18 @@
 {
   "child": "diya",
   "version": 2,
-  "updatedAt": "2026-12-16T09:40:00+00:00",
+  "updatedAt": "2026-12-16T12:05:00+00:00",
   "holiday": {
     "label": "Holiday mode · 17 Dec – 5 Jan",
     "start": "2026-12-17",
     "end": "2027-01-05",
     "days": 20,
     "restDays": ["2026-12-20", "2026-12-25", "2026-12-26", "2026-12-30", "2027-01-01"],
-    "note": "每天最多 1 个 60–90 分钟深度块；Chemistry equilibria：booklet（配 Google Classroom 视频/答案）→ GCSE revision guide → PMT 练习；Art：先补 build-up（trial sketches + alternative compositions）再补全 sketchbook，1/6 9:00 前交 current + Natural Environment 两本。休息日不打卡、不断签。"
+    "note": "每天最多 1 个 60–90 分钟深度块。作息按 Mr Smith：上午一小段 → 休息 → 下午一小段 → 放松；三餐定时、睡好不熬夜；House 无假期准备任务。Chemistry：booklet（Classroom 视频/答案）→ revision guide → PMT。Art：先补 build-up 再补全 sketchbook，1/6 9:00 交 current + Natural Environment 两本。Maths：8/9 Higher（Spicy 筛 8/9 / All Grade 9），past paper 尽量限时；确认秋季试卷。休息日不打卡、不断签。"
   },
   "habits": ["sleep", "exercise", "screen", "study"],
   "habitLabels": {
-    "sleep": {"icon": "😴", "name": "睡眠", "standard": "8h+ 达标"},
+    "sleep": {"icon": "😴", "name": "睡眠", "standard": "8h+ · 不熬夜"},
     "exercise": {"icon": "🏃", "name": "运动", "standard": "1h 户外"},
     "screen": {"icon": "📱", "name": "屏幕", "standard": "学习块无手机"},
     "study": {"icon": "📖", "name": "学习块", "standard": "完成今日任务", "auto": true}
@@ -21,17 +21,19 @@
     {"week": 1, "date": "2026-12-23", "items": [
       "Art 按 16 项清单盘点完 + build-up 试画/备选构图已开补",
       "Physics 3 道解释题掌握「起因—过程—结果」句式",
-      "English 完成 3 段 PETAL"
+      "English 完成 3 段 PETAL",
+      "Maths 秋季试卷确认 + Spicy 8/9 Higher 2 题"
     ]},
     {"week": 2, "date": "2026-12-30", "items": [
       "Chemistry equilibria：booklet 2 段 + revision guide 总结 + 3 个待问点",
       "Error Book 3 条重做并标注三分类",
-      "1 段 Macbeth / Jekyll & Hyde 的 PEEZL"
+      "1 段 Macbeth / Jekyll & Hyde 的 PEEZL",
+      "Maths 8/9 题 2 道（限时）+ 错题重做 2 道"
     ]},
     {"week": 3, "date": "2027-01-05", "items": [
       "Art sketchbook 清单全绿 + 两本交齐（current + Natural Environment，1/6 9:00）",
       "Physics 30 分钟解释题限时 + 关键词覆盖 ≥80%",
-      "1 套限时卷 + 三分类归因",
+      "Maths 8/9 限时 past paper + 三分类归因",
       "1 页假期回看"
     ]}
   ],
@@ -42,12 +44,13 @@
       "label": "Holiday Week 1 · 收口与最小步启动",
       "start": "2026-12-17",
       "end": "2026-12-23",
-      "goal": "Art 按清单盘点并补 build-up（trial sketches / alternative compositions）；Physics 解释题入门；English PETAL 首练。先动笔不求满分。",
+      "goal": "Art 按清单盘点并补 build-up（trial sketches / alternative compositions）；Physics 解释题入门；Maths 8/9 起步；English PETAL 首练。先动笔不求满分。",
       "focus": "<b>12/20</b> 休息日 · 每天最多 1 个 60–90 分钟块 · Art build-up 试画/备选构图和 Physics 解释题是本周主线。",
       "actions": [
         {"id": "hol-w1-a1", "label": "Art build-up：trial sketches + alternative compositions", "sub": "先补 outcome 的小幅试画与备选构图，再按 16 项清单补缺页；1/6 9:00 截止"},
         {"id": "hol-w1-a2", "label": "Physics Year 9 解释题 ×3", "sub": "每题用四步法：关键词→起因→过程→结果"},
-        {"id": "hol-w1-a3", "label": "English Q2/Q4 PETAL ×3", "sub": "判断+引文+词级分析，每段 15-20 分钟"}
+        {"id": "hol-w1-a3", "label": "English Q2/Q4 PETAL ×3", "sub": "判断+引文+词级分析，每段 15-20 分钟"},
+        {"id": "hol-w1-a4", "label": "Maths 8/9 起步：Spicy + 秋季试卷", "sub": "确认秋季试卷已在手；Spicy 筛 8/9 HIGHER，限时做 2 题并标卡点"}
       ]
     },
     {
@@ -55,12 +58,13 @@
       "label": "Holiday Week 2 · 极简保持",
       "start": "2026-12-24",
       "end": "2026-12-30",
-      "goal": "圣诞节不排新知识点。≤30 分钟迷你块，错题重做 + Chemistry equilibria 按老师建议路径推进。",
+      "goal": "圣诞节不排新知识点。≤30 分钟迷你块，错题重做 + Chemistry equilibria 按老师建议路径推进 + Maths 8/9 限时小练。",
       "focus": "<b>12/25、12/26、12/30</b> 完全休息 · 只在想学的时候选 1 条。",
       "actions": [
         {"id": "hol-w2-a1", "label": "Error Book 重做 3 条（遮答案 + 三分类）", "sub": "优先 Chemistry bonding/Physics 电学"},
         {"id": "hol-w2-a2", "label": "Chemistry equilibria：booklet + Classroom 视频", "sub": "先看 Google Classroom 视频再做 booklet，对照答案订正；用 GCSE revision guide 整理 1 页总结"},
-        {"id": "hol-w2-a3", "label": "English Literature PEEZL 1 段", "sub": "Macbeth 或 Jekyll & Hyde，重点练 Zoom into word"}
+        {"id": "hol-w2-a3", "label": "English Literature PEEZL 1 段", "sub": "Macbeth 或 Jekyll & Hyde，重点练 Zoom into word"},
+        {"id": "hol-w2-a4", "label": "Maths 8/9 题 2 道（限时 15 分钟）", "sub": "Spicy 筛 8/9 HIGHER；做完对照答案，标出思路 / 计算 / 题意哪类问题"}
       ]
     },
     {
@@ -68,12 +72,12 @@
       "label": "Holiday Week 3 · 返校前整合",
       "start": "2026-12-31",
       "end": "2027-01-05",
-      "goal": "Art 清单通检 + 两本交齐（1/6 9:00）· Physics 限时解释练习 · 1 套限时卷 · 假期回看。",
+      "goal": "Art 清单通检 + 两本交齐（1/6 9:00）· Physics 限时解释练习 · Maths 8/9 限时 past paper · 假期回看。",
       "focus": "<b>1/1</b> 新年休息 · <b>1/5</b> 只做收口，不开新题 · <b>1/6 9:00</b> Art 交 current + Natural Environment 两本。",
       "actions": [
         {"id": "hol-w3-a1", "label": "Art sketchbook 16 项清单通检 + 两本交齐", "sub": "outcome 已完成；sketchbook + Creative statement 收尾，current 与 Natural Environment 两本都带"},
         {"id": "hol-w3-a2", "label": "Physics 30min 限时解释练习 + 录音回听", "sub": "3-4 道解释题，检查关键词覆盖"},
-        {"id": "hol-w3-a3", "label": "综合限时卷 + 三分类归因 + 假期回看", "sub": "45 分钟限时卷；1 页回看（学到什么 + 开学行动）"}
+        {"id": "hol-w3-a3", "label": "Maths 8/9 限时卷 + 三分类归因 + 假期回看", "sub": "45 分钟 Maths 8/9 限时 past paper（按考试条件）；三分类归因；1 页回看（学到什么 + 开学行动）"}
       ]
     }
   ],
@@ -86,12 +90,12 @@
     {"date": "2026-12-18", "label": "Day 2 · English 日", "items": [
       {"id": "D-D2-T1", "label": "English Q2 inference PETAL 1 段", "sub": "判断+引文+词汇分析结构 · 25 min"},
       {"id": "D-D2-T2", "label": "Error Book 1 条", "sub": "Physics 电路错题重做+三分类 · 10 min"},
-      {"id": "D-D2-T3", "label": "Maths 保温", "sub": "5 道 surds/algebra 快速练习 · 15 min"}
+      {"id": "D-D2-T3", "label": "Maths 8/9 起步", "sub": "确认秋季试卷已在手（没拿到就告诉 Mrs O'Flaherty）；Spicy 筛 8/9 HIGHER 做 2 题 · 20 min"}
     ]},
     {"date": "2026-12-19", "label": "Day 3 · Art 日", "items": [
       {"id": "D-D3-T1", "label": "Art build-up · trial sketches", "sub": "为 outcome 画 3-4 张小幅试画（构图/明暗/配色变体），贴进 sketchbook 并简注取舍 · 40 min"},
       {"id": "D-D3-T2", "label": "Creative statement 草稿", "sub": "写初稿第一段（创作意图）· 20 min"},
-      {"id": "D-D3-T3", "label": "FMaths 保温", "sub": "1 道练习题 · 15 min"}
+      {"id": "D-D3-T3", "label": "Maths · All Grade 9 题 1 道", "sub": "不会的记下卡在哪一步并进 Error Book · 15 min"}
     ]},
     {"date": "2026-12-20", "rest": true, "label": "Day 4 · 🌿 休息日", "items": []},
     {"date": "2026-12-21", "label": "Day 5 · Physics 日", "items": [
@@ -111,7 +115,7 @@
     ]},
     {"date": "2026-12-24", "label": "Day 8 · W2 极简模式", "items": [
       {"id": "D-D8-T1", "label": "Art 清单补项 1 页", "sub": "从 12/17 盘点出的待补项里挑 1 项补 1 页（artist study / 照片拍摄 / annotation）· 30 min"},
-      {"id": "D-D8-T2", "label": "Maths 保温小卷", "sub": "10 道混合快速练习 · 15 min"}
+      {"id": "D-D8-T2", "label": "Maths 8/9 题 2 道（限时 15 分钟）", "sub": "做完对照答案，标出问题类型：思路 / 计算 / 题意 · 15 min"}
     ]},
     {"date": "2026-12-25", "rest": true, "label": "Day 9 · 🎄 圣诞快乐", "items": []},
     {"date": "2026-12-26", "rest": true, "label": "Day 10 · 🎄 Boxing Day", "items": []},
@@ -133,7 +137,7 @@
     {"date": "2026-12-31", "label": "Day 15 · W3 Art 终检", "items": [
       {"id": "D-D15-T1", "label": "Art 终检 · 清单 + build-up 通检", "sub": "16 项 checklist 逐项过，标出最后 5 天必须补的页；确认两本（current + Natural Environment）的缺口 · 40 min"},
       {"id": "D-D15-T2", "label": "Creative statement 定稿", "sub": "修改完善创作意图表述 · 20 min"},
-      {"id": "D-D15-T3", "label": "Maths 保温", "sub": "混合小卷 10 题 · 15 min"}
+      {"id": "D-D15-T3", "label": "Maths 8/9 错题重做 2 道", "sub": "遮答案从原题重做；仍错的写进 Error Book · 15 min"}
     ]},
     {"date": "2027-01-01", "rest": true, "label": "Day 16 · 🎆 新年快乐", "items": []},
     {"date": "2027-01-02", "label": "Day 17 · English 整合", "items": [
@@ -147,7 +151,7 @@
       {"id": "D-D18-T3", "label": "Error Book 1 条", "sub": "自选 1 条重做 · 10 min"}
     ]},
     {"date": "2027-01-04", "label": "Day 19 · 限时卷 + 归因", "items": [
-      {"id": "D-D19-T1", "label": "综合限时小卷", "sub": "Physics+Chemistry+Maths 混合，严格 45 分钟"},
+      {"id": "D-D19-T1", "label": "Maths 8/9 past paper 限时", "sub": "按考试条件 45 分钟做一组 8/9 Higher 题；做完先不对答案 · 45 min"},
       {"id": "D-D19-T2", "label": "三分类归因", "sub": "每道错题标注粗心/概念/时间 · 15 min"},
       {"id": "D-D19-T3", "label": "Art 交前确认", "sub": "outcome 已成；sketchbook 16 项全过；current + Natural Environment 两本都齐 · 10 min"}
     ]},

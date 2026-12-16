@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Diya · Maths 8/9 复习清单</title>
+<style>
+:root{
+  --ink:#0f172a;--ink2:#475569;--muted:#64748b;--line:#e2e8f0;
+  --bg:#f4f7f5;--card:#ffffff;--green:#10b981;--green-d:#065f46;--green-l:#ecfdf5;
+  --amber:#d97706;--amber-l:#fffbeb;--blue:#2563eb;--blue-l:#eff6ff;
+  --radius:16px;--shadow:0 4px 18px rgba(15,23,42,.06);
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);line-height:1.6;font-size:15px}
+a{color:var(--green-d)}
+.wrap{max-width:860px;margin:0 auto;padding:18px 16px 56px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.top a{text-decoration:none;font-size:13px;color:var(--ink2);border:1px solid var(--line);background:#fff;padding:6px 12px;border-radius:999px}
+.top a:hover{border-color:var(--green);color:var(--green-d)}
+.hero{background:linear-gradient(135deg,#10b981,#065f46);color:#fff;border-radius:20px;padding:24px 22px;box-shadow:var(--shadow)}
+.hero .kick{font-size:12px;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.hero h1{margin:6px 0 6px;font-size:26px;line-height:1.28}
+.hero p{margin:0;font-size:14px;opacity:.92}
+.hero .meta{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.hero .pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:3px 10px;border-radius:999px;font-size:12px}
+.progress-card{margin-top:14px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:sticky;top:8px;z-index:5}
+.progress-card .bar{flex:1;min-width:160px;height:10px;border-radius:999px;background:#e2e8f0;overflow:hidden}
+.progress-card .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#34d399,#059669);border-radius:999px;transition:width .25s ease}
+.progress-card b{font-size:14px;white-space:nowrap}
+.pc-actions{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink2);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:var(--green);color:var(--green-d)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-top:14px;box-shadow:var(--shadow)}
+.quote{border-left:4px solid var(--green);background:var(--green-l);border-radius:10px;padding:12px 14px;font-size:14px;color:#134e4a}
+.quote b{display:block;margin-bottom:2px;color:var(--green-d)}
+.quote .en{display:block;font-size:13px;color:#115e59;margin-top:4px}
+.teacher-list{margin:10px 0 0;padding-left:20px;font-size:14px}
+.teacher-list li{margin:4px 0}
+.note{font-size:13px;color:var(--ink2);background:var(--amber-l);border:1px dashed #fcd34d;border-radius:10px;padding:10px 12px;margin-top:12px}
+.note b{color:#92400e}
+h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h2 .dot{width:9px;height:9px;border-radius:50%;background:var(--green);flex:0 0 auto}
+h2 .tag{margin-left:auto;font-size:12px;font-weight:500;color:var(--ink2);background:#f1f5f9;padding:2px 9px;border-radius:999px}
+.res-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:4px}
+.res-item{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:#fafcfb;text-decoration:none;color:inherit;display:block}
+.res-item:hover{border-color:var(--green);box-shadow:0 2px 10px rgba(16,185,129,.12)}
+.res-item .k{font-size:12px;color:var(--green-d);font-weight:700}
+.res-item .t{font-size:14px;font-weight:600;margin:2px 0}
+.res-item .s{font-size:12.5px;color:var(--muted)}
+.res-item .u{font-size:12px;color:var(--blue);word-break:break-all;margin-top:3px}
+.res-item.off{border-style:dashed;background:#fffdf7}
+.res-item.off .u{color:var(--ink2)}
+.plan-days{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.plan-day{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fafcfb}
+.plan-day .d{font-size:12px;color:var(--green-d);font-weight:700}
+.plan-day .t{font-size:14px;font-weight:600;margin:2px 0}
+.plan-day .s{font-size:12.5px;color:var(--muted)}
+.plan-day.key{border-color:#6ee7b7;background:var(--green-l)}
+.check{display:flex;align-items:flex-start;gap:10px;padding:9px 4px;border-bottom:1px dashed #e8eef0;cursor:pointer}
+.check:last-child{border-bottom:0}
+.check input{width:18px;height:18px;margin-top:2px;accent-color:#059669;flex:0 0 auto;cursor:pointer}
+.check span{font-size:14px}
+.check small{display:block;color:var(--muted);font-size:12.5px}
+.check input:checked + span{color:var(--muted);text-decoration:line-through}
+.pri{display:inline-block;font-size:11px;font-weight:600;color:#92400e;background:var(--amber-l);border:1px solid #fcd34d;border-radius:999px;padding:0 7px;margin-left:6px;vertical-align:1px}
+.foot{font-size:12px;color:var(--muted);margin-top:18px;text-align:center}
+@media (max-width:768px){
+  .wrap{padding:12px 12px 44px}
+  .hero{padding:18px 16px;border-radius:16px}
+  .hero h1{font-size:21px}
+  .plan-days,.res-grid{grid-template-columns:1fr}
+  .progress-card{position:static}
+  .card{padding:14px}
+}
+@media print{
+  body{background:#fff}
+  .top,.progress-card,.foot .no-print{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .hero{color:#065f46;background:#fff;border:1px solid #065f46;box-shadow:none}
+  .hero .pill{display:none}
+  .card,.plan-day,.res-item{box-shadow:none;break-inside:avoid}
+  .check input{appearance:none;-webkit-appearance:none;width:15px;height:15px;border:1.5px solid #334155;border-radius:3px}
+  .check input:checked{background:#334155}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a href="/diya-holiday.html">← 回 Diya 的假期页</a>
+    <a href="/my-plan.html">✏️ 编辑我的规划</a>
+  </div>
+
+  <header class="hero">
+    <div class="kick">Maths · GCSE Higher Grade 8/9</div>
+    <h1>Maths 8/9 复习清单</h1>
+    <p>Diya · 圣诞新年三周假期（2026-12-17 → 2027-01-05）</p>
+    <div class="meta">
+      <span class="pill">按 Mrs O'Flaherty 邮件整理</span>
+      <span class="pill">8/9 Higher 题 · past paper 尽量限时</span>
+    </div>
+  </header>
+
+  <div class="progress-card" aria-live="polite">
+    <b id="pgText">已完成 0 / 0</b>
+    <div class="bar"><i id="pgBar"></i></div>
+    <div class="pc-actions">
+      <button type="button" class="btn" onclick="printChecklist()">打印</button>
+      <button type="button" class="btn" onclick="resetChecks()">重置</button>
+    </div>
+  </div>
+
+  <section class="card">
+    <div class="quote">
+      <b>Mrs Olivia O'Flaherty（Year 8 Tutor · Teacher of Mathematics）的回复要点</b>
+      老师给的链接针对 higher end（8/9）题目，是 Diya 假期可以重点练的；past papers 尽量在限时条件下做；秋季测试卷她记得已在课上发回。
+      <span class="en">“The following links are specific to the higher end (8/9) questions which Diya could focus on over the holidays… Past papers are here and it would be best to do them in timed conditions where possible.”</span>
+    </div>
+    <ul class="teacher-list">
+      <li><b>重点：8/9 Higher 题</b> —— Spicy questions；在 1st Class Maths 的 Edexcel 复习页把题筛到 <b>8/9 HIGHER GRADE</b>；再用 All Grade 9 题库补充。</li>
+      <li><b>Past papers 尽量限时</b>：能按考试条件计时就计时；做完先不对答案，先自己标卡点再订正。</li>
+      <li><b>秋季试卷</b>：老师记得已在课上发回；如果 Diya 没拿到，告诉她，她可以查。</li>
+      <li><b>Error Book</b>：用原题重做（遮答案），按三分类标错因：粗心 / 概念 / 时间。</li>
+    </ul>
+    <div class="note"><b>说明（假设）：</b>老师没有规定每周做几题。清单按现有规划里的 5 个 Maths 时段安排（12/18、12/19、12/24、12/31 的 15–20 分钟短块 + 1/4 的 45 分钟限时），不额外占休息日。老师邮件里 “Past papers are here” 的链接在转发时丢失了，我没有猜；请向 Mrs O'Flaherty 要回该链接，或使用学校已发的 past paper 资料。</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="dot"></span>老师给的资源入口 <span class="tag">3 个链接</span></h2>
+    <div class="res-grid">
+      <a class="res-item" href="https://www.1stclassmaths.com/spicy-questions" target="_blank" rel="noopener">
+        <div class="k">1 · 老师写 “Spicy questions HERE”</div>
+        <div class="t">Spicy Questions（1st Class Maths）</div>
+        <div class="s">50 道难题挑战题：每题有 PDF 题目 + 视频讲解，按 spicy rating 标难度；从低评级开始，一道题卡住就先看提示再试。</div>
+        <div class="u">1stclassmaths.com/spicy-questions</div>
+      </a>
+      <a class="res-item" href="https://www.1stclassmaths.com/edexcelrevision" target="_blank" rel="noopener">
+        <div class="k">2 · 老师写 “Filter the questions to 8/9 HIGHER GRADE”</div>
+        <div class="t">GCSE (Edexcel) Higher Revision 题单（1st Class Maths）</div>
+        <div class="s">The Ultimate Higher Revision Booklet 题单；把题目筛到 <b>8/9 HIGHER GRADE</b>，按主题挑题，优先做 8/9 档。</div>
+        <div class="u">1stclassmaths.com/edexcelrevision</div>
+      </a>
+      <a class="res-item" href="https://www.mathslinks.co.uk/worksheets/grade-9-questions" target="_blank" rel="noopener">
+        <div class="k">3 · 老师写 “All Grade 9”</div>
+        <div class="t">Grade 9 questions 汇总（Maths Links）</div>
+        <div class="s">汇总 Grade 9 GCSE maths 题、papers 与 worksheets；Grade 9 题通常跨多个主题，练的是推理和解题思路。</div>
+        <div class="u">mathslinks.co.uk/worksheets/grade-9-questions</div>
+      </a>
+      <div class="res-item off">
+        <div class="k">4 · 老师写 “Past papers are here”</div>
+        <div class="t">Past papers（链接待补）</div>
+        <div class="s">邮件转发时该链接丢失。请向 Mrs O'Flaherty 要回链接，或使用学校已发的 past paper；做的时候尽量按考试条件限时。</div>
+        <div class="u">待老师补发 / 学校已发资料</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="dot"></span>对应到假期规划里的 Maths 任务 <span class="tag">5 次 · 结合休息日灵活调整</span></h2>
+    <div class="plan-days">
+      <div class="plan-day">
+        <div class="d">12/18 · Day 2</div>
+        <div class="t">8/9 起步</div>
+        <div class="s">确认秋季试卷已在手（没拿到就告诉 Mrs O'Flaherty）；Spicy 筛 8/9 HIGHER 做 2 题 · 20 min</div>
+      </div>
+      <div class="plan-day">
+        <div class="d">12/19 · Day 3</div>
+        <div class="t">All Grade 9 · 1 道</div>
+        <div class="s">不会的记下卡在哪一步并进 Error Book · 15 min</div>
+      </div>
+      <div class="plan-day">
+        <div class="d">12/24 · Day 8</div>
+        <div class="t">8/9 题 2 道（限时）</div>
+        <div class="s">限时 15 分钟；做完标出问题类型：思路 / 计算 / 题意 · 15 min</div>
+      </div>
+      <div class="plan-day">
+        <div class="d">12/31 · Day 15</div>
+        <div class="t">错题重做 2 道</div>
+        <div class="s">遮答案从原题重做；仍错的写进 Error Book · 15 min</div>
+      </div>
+      <div class="plan-day key">
+        <div class="d">1/4 · Day 19</div>
+        <div class="t">8/9 past paper 限时</div>
+        <div class="s">按考试条件 45 分钟做一组 8/9 Higher 题；做完先不对答案 · 45 min</div>
+      </div>
+      <div class="plan-day">
+        <div class="d">1/4 · Day 19</div>
+        <div class="t">三分类归因</div>
+        <div class="s">每道错题标 粗心 / 概念 / 时间；概念错题进 Error Book · 15 min</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-section>
+    <h2><span class="dot"></span>A · 起步：试卷与入口 <span class="tag">4 项</span></h2>
+    <label class="check"><input type="checkbox" data-maths="a1"><span>确认秋季测试卷已在手<small>老师记得课上发回过；如没拿到，下次见 Mrs O'Flaherty 时告诉她，她可以查</small></span></label>
+    <label class="check"><input type="checkbox" data-maths="a2"><span>打开 1st Class Maths 的 Edexcel Higher 复习页，把题筛到 8/9 HIGHER GRADE<small>按主题挑 8/9 档的题，优先做不熟的专题</small></span></label>
+    <label class="check"><input type="checkbox" data-maths="a3"><span>打开 Spicy questions，按 spicy rating 从低到高挑题<small>每题有 PDF 题目 + 视频讲解；先独立做，再看视频</small></span></label>
+    <label class="check"><input type="checkbox" data-maths="a4"><span>打开 Maths Links 的 Grade 9 questions 页，挑 1 道跨主题整题<small>Grade 9 题通常把多个主题连在一起，练的是思路和推理</small></span></label>
+  </section>
+
+  <section class="card" data-section>
+    <h2><span class="dot"></span>B · 8/9 题练习 <span class="tag">4 项</span></h2>
+    <label class="check"><input type="checkbox" data-maths="b1"><span>12/18：Spicy 8/9 Higher 2 题<small>先回忆相关主题的关键步骤，再动笔；记下卡点和用时</small></span></label>
+    <label class="check"><input type="checkbox" data-maths="b2"><span>12/19：All Grade 9 题 1 道<small>不会的写清「卡在哪一步」，把原题抄进 Error Book</small></span></label>
+    <label class="check"><input type="checkbox" data-maths="b3"><span>12/24：8/9 题 2 道，限时 15 分钟<small>做完对照答案，标出问题类型：思路 / 计算 / 题意</small></span></label>
+    <label class="check"><input type="checkbox" data-maths="b4"><span>12/31：8/9 错题重做 2 道<small>遮答案从原题重做；仍错的按 粗心 / 概念 / 时间 三分类写进 Error Book</small></span></label>
+  </section>
+
+  <section class="card" data-section>
+    <h2><span class="dot"></span>C · 限时 past paper 与归因 <span class="tag">3 项</span></h2>
+    <label class="check"><input type="checkbox" data-maths="c1"><span>1/4：按考试条件 45 分钟做一组 8/9 Higher past paper<span class="pri">限时</span><small>清空桌面、计时、不查资料；尽量贴近正式考试条件</small></span></label>
+    <label class="check"><input type="checkbox" data-maths="c2"><span>做完先不对答案：先自己标卡点，再对照答案订正<small>写下每题停住的原因，再判断是知识、方法还是时间问题</small></span></label>
+    <label class="check"><input type="checkbox" data-maths="c3"><span>三分类归因：每道错题标 粗心 / 概念 / 时间<small>把概念错题的原题记进 Error Book，安排之后重做</small></span></label>
+  </section>
+
+  <section class="card" data-section>
+    <h2><span class="dot"></span>D · 回校反馈 <span class="tag">3 项</span></h2>
+    <label class="check"><input type="checkbox" data-maths="d1"><span>列出 3 个最想请 Mrs O'Flaherty 讲的卡点<small>写清「做到哪一步卡住」和「我已经试过什么」，她可以直接讲你卡住的地方</small></span></label>
+    <label class="check"><input type="checkbox" data-maths="d2"><span>秋季试卷如仍未拿到，跟 Mrs O'Flaherty 说明请她查<small>老师邮件明确说“Diya can let me know if this was not the case and I can check”</small></span></label>
+    <label class="check"><input type="checkbox" data-maths="d3"><span>把假期 8/9 题的正确率与主要卡点写进周回顾 / 假期回看<small>用数字记：做了几题、对几题、哪类问题最多</small></span></label>
+  </section>
+
+  <p class="foot">依据 Mrs Olivia O'Flaherty 老师 2026 年 12 月邮件与所附三个链接整理 · 勾选进度只保存在本机浏览器 · <span class="no-print">可点上方「打印」生成纸质清单</span></p>
+</div>
+
+<script>
+(function () {
+  var KEY = 'diya_maths_grade9_v1';
+  var boxes = [].slice.call(document.querySelectorAll('input[data-maths]'));
+  var bar = document.getElementById('pgBar');
+  var txt = document.getElementById('pgText');
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      var d = raw ? JSON.parse(raw) : {};
+      boxes.forEach(function (b) { b.checked = !!d[b.getAttribute('data-maths')]; });
+    } catch (e) {}
+  }
+  function save() {
+    try {
+      var d = {};
+      boxes.forEach(function (b) { if (b.checked) d[b.getAttribute('data-maths')] = 1; });
+      localStorage.setItem(KEY, JSON.stringify(d));
+    } catch (e) {}
+  }
+  function render() {
+    var done = boxes.filter(function (b) { return b.checked; }).length;
+    txt.textContent = '已完成 ' + done + ' / ' + boxes.length;
+    bar.style.width = (boxes.length ? Math.round(done * 100 / boxes.length) : 0) + '%';
+  }
+  boxes.forEach(function (b) {
+    b.addEventListener('change', function () { save(); render(); });
+  });
+  window.resetChecks = function () {
+    if (!confirm('确定清空本页所有勾选进度吗？')) return;
+    boxes.forEach(function (b) { b.checked = false; });
+    save(); render();
+  };
+  window.printChecklist = function () { window.print(); };
+  load();
+  render();
+})();
+</script>
+</body>
+</html>

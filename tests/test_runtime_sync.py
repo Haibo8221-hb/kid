@@ -27,6 +27,17 @@ def run(runtime, seed=SEED):
 
 # 旧文案（历史版本）
 ORIG_NOTE = '每天最多 1 个 60–90 分钟深度块；休息日不打卡、不断签。'
+ART_NOTE = ('每天最多 1 个 60–90 分钟深度块；Chemistry equilibria：'
+            'booklet（配 Google Classroom 视频/答案）→ GCSE revision guide → PMT 练习；'
+            'Art：先补 build-up（trial sketches + alternative compositions）再补全 sketchbook，'
+            '1/6 9:00 前交 current + Natural Environment 两本。休息日不打卡、不断签。')
+ART_W1_GOAL = ('Art 按清单盘点并补 build-up（trial sketches / alternative compositions）；'
+               'Physics 解释题入门；English PETAL 首练。先动笔不求满分。')
+ART_W2_GOAL = '圣诞节不排新知识点。≤30 分钟迷你块，错题重做 + Chemistry equilibria 按老师建议路径推进。'
+CHEM_W2_GOAL = '圣诞节不排新知识点。≤30 分钟迷你块，错题重做和 Chemistry 待问点整理。'
+ART_W3_GOAL = 'Art 清单通检 + 两本交齐（1/6 9:00）· Physics 限时解释练习 · 1 套限时卷 · 假期回看。'
+ART_W3_ACT3 = ('综合限时卷 + 三分类归因 + 假期回看', '45 分钟限时卷；1 页回看（学到什么 + 开学行动）')
+ART_MS3_2 = '1 套限时卷 + 三分类归因'
 CHEM_TASKS = {
     'D-D5-T2': ('Chemistry equilibria 问题 #1', '写「我知道…但不理解为什么…」格式 · 15 min'),
     'D-D11-T2': ('Chemistry equilibria 问题 #2', '「我知道…但不理解为什么…」第 2 个 · 10 min'),
@@ -45,13 +56,20 @@ ART_OLD_TASKS = {
     'D-D20-T2': ('Art 提交准备', '打包整理明天提交的材料 · 15 min'),
     'D-D20-T3': ('W3 里程碑终检', 'Art 全绿？Physics 录音？限时卷归因？ · 10 min'),
 }
+MATHS_OLD_TASKS = {
+    'D-D2-T3': ('Maths 保温', '5 道 surds/algebra 快速练习 · 15 min'),
+    'D-D3-T3': ('FMaths 保温', '1 道练习题 · 15 min'),
+    'D-D8-T2': ('Maths 保温小卷', '10 道混合快速练习 · 15 min'),
+    'D-D15-T3': ('Maths 保温', '混合小卷 10 题 · 15 min'),
+    'D-D19-T1': ('综合限时小卷', 'Physics+Chemistry+Maths 混合，严格 45 分钟'),
+}
 
 
 def rollback(plan, keep_chem):
-    """把 plan 里的字段回滚到历史版本：keep_chem=True 保留 Chemistry 新版、仅回滚 Art。"""
+    """把 plan 里的字段回滚到历史版本：keep_chem=True 保留 Chemistry 新版（Art 版，Maths 改版前）、仅回滚 Art 与 Maths。"""
+    plan['holiday']['note'] = ART_NOTE if keep_chem else ORIG_NOTE
     if not keep_chem:
-        plan['holiday']['note'] = ORIG_NOTE
-        plan['weeks'][1]['goal'] = '圣诞节不排新知识点。≤30 分钟迷你块，错题重做和 Chemistry 待问点整理。'
+        plan['weeks'][1]['goal'] = CHEM_W2_GOAL
         plan['weeks'][1]['actions'][1].update({'label': 'Chemistry equilibria：写 3 个结构化问题',
                                                'sub': '「我知道…但不理解为什么…」格式'})
         plan['milestones'][1]['items'][0] = 'Chemistry equilibria 3 个「待问点」写好'
@@ -59,20 +77,30 @@ def rollback(plan, keep_chem):
             for it in d.get('items', []):
                 if it['id'] in CHEM_TASKS:
                     it['label'], it['sub'] = CHEM_TASKS[it['id']]
-    plan['weeks'][0]['goal'] = 'Art 证据补齐；Physics 解释题入门；English PETAL 首练。先动笔不求满分。'
+    # Maths 改版前基线（两种历史版本均无 a4 行动项与 W1/W2 第 4 条里程碑）
+    plan['weeks'][0]['goal'] = ART_W1_GOAL
     plan['weeks'][0]['focus'] = '<b>12/20</b> 休息日 · 每天最多 1 个 60–90 分钟块 · Art 证据和 Physics 解释题是本周主线。'
+    plan['weeks'][0]['actions'] = [a for a in plan['weeks'][0]['actions'] if a.get('id') != 'hol-w1-a4']
     plan['weeks'][0]['actions'][0].update({'label': 'Art sketchbook 补齐证据',
                                            'sub': '每天 1-2 页材料探索/构图试验，直接服务 1/6 截止'})
-    plan['weeks'][2]['goal'] = 'Art 终检（1/6 截止）· Physics 限时解释练习 · 1 套限时卷 · 假期回看。'
+    plan['weeks'][1]['goal'] = ART_W2_GOAL if keep_chem else CHEM_W2_GOAL
+    plan['weeks'][1]['actions'] = [a for a in plan['weeks'][1]['actions'] if a.get('id') != 'hol-w2-a4']
+    plan['weeks'][2]['goal'] = ART_W3_GOAL
     plan['weeks'][2]['focus'] = '<b>1/1</b> 新年休息 · <b>1/5</b> 只做收口，不开新题 · <b>1/6</b> Art final submission。'
     plan['weeks'][2]['actions'][0].update({'label': 'Art final submission checklist 通检',
                                            'sub': 'Creative statement + outcome + sketchbook 全部就绪'})
+    plan['weeks'][2]['actions'][2].update({'label': ART_W3_ACT3[0], 'sub': ART_W3_ACT3[1]})
+    plan['milestones'][0]['items'] = plan['milestones'][0]['items'][:3]
+    plan['milestones'][1]['items'] = plan['milestones'][1]['items'][:3]
     plan['milestones'][0]['items'][0] = 'Art 证据补齐清单列完'
     plan['milestones'][2]['items'][0] = 'Art submission checklist 全绿（1/6 截止）'
+    plan['milestones'][2]['items'][2] = ART_MS3_2
     for d in plan['days']:
         for it in d.get('items', []):
             if it['id'] in ART_OLD_TASKS:
                 it['label'], it['sub'] = ART_OLD_TASKS[it['id']]
+            if it['id'] in MATHS_OLD_TASKS:
+                it['label'], it['sub'] = MATHS_OLD_TASKS[it['id']]
     return plan
 
 
@@ -115,9 +143,26 @@ with tempfile.TemporaryDirectory() as tmp:
     for wk in (0, 1, 2):
         check(plan['milestones'][wk]['items'][0] == seed['milestones'][wk]['items'][0],
               'A Week %d 里程碑条目更新' % (wk + 1))
-    for tid in list(CHEM_TASKS) + list(ART_OLD_TASKS):
+    for tid in list(CHEM_TASKS) + list(ART_OLD_TASKS) + list(MATHS_OLD_TASKS):
         check(t[tid]['label'] == seed_t[tid]['label'] and t[tid]['sub'] == seed_t[tid]['sub'],
               'A %s 标签与说明更新为新版' % tid)
+    check(plan['holiday']['note'] == seed['holiday']['note'] and len(plan['holiday']['note']) <= 300,
+          'A holiday.note 为当前版且 ≤300 字')
+    check([a['id'] for a in plan['weeks'][0]['actions']] == ['hol-w1-a1', 'hol-w1-a2', 'hol-w1-a3', 'hol-w1-a4']
+          and plan['weeks'][0]['actions'][3]['label'] == seed['weeks'][0]['actions'][3]['label'],
+          'A Week 1 追加 Maths 行动项 hol-w1-a4')
+    check([a['id'] for a in plan['weeks'][1]['actions']] == ['hol-w2-a1', 'hol-w2-a2', 'hol-w2-a3', 'hol-w2-a4']
+          and plan['weeks'][1]['actions'][3]['label'] == seed['weeks'][1]['actions'][3]['label'],
+          'A Week 2 追加 Maths 行动项 hol-w2-a4')
+    check(plan['weeks'][2]['actions'][2]['label'] == seed['weeks'][2]['actions'][2]['label']
+          and plan['weeks'][2]['actions'][2]['sub'] == seed['weeks'][2]['actions'][2]['sub'],
+          'A Week 3 限时行动项更新为 Maths 8/9 past paper')
+    check(plan['milestones'][0]['items'][3] == seed['milestones'][0]['items'][3]
+          and plan['milestones'][1]['items'][3] == seed['milestones'][1]['items'][3],
+          'A Week 1/2 里程碑追加 Maths 条目')
+    check(plan['milestones'][2]['items'][2] == seed['milestones'][2]['items'][2]
+          and len(plan['milestones'][2]['items']) == 4,
+          'A Week 3 里程碑限时卷条目更新为 Maths 8/9 past paper')
     check(t['D-D5-T2'].get('time') == '10:00', 'A 用户自加的起始时间被保留')
     check(plan['planName'] == 'Diya 自己改的名字', 'A 用户修改的规划名称被保留')
     d20 = [d for d in plan['days'] if d['date'] == '2026-12-20'][0]
@@ -145,6 +190,13 @@ with tempfile.TemporaryDirectory() as tmp:
     check(tb['D-D5-T2']['label'] == seed_t['D-D5-T2']['label'], 'B 已是当前版的 Chemistry 任务保持不变')
     check(tb['D-D3-T1']['label'] == seed_t['D-D3-T1']['label'] and tb['D-D20-T2']['sub'] == seed_t['D-D20-T2']['sub'],
           'B Art 旧占位任务升级为 seed 新版')
+    check(pb['weeks'][0]['goal'] == seed['weeks'][0]['goal'] and pb['weeks'][1]['goal'] == seed['weeks'][1]['goal']
+          and pb['weeks'][2]['goal'] == seed['weeks'][2]['goal'], 'B Week 1/2/3 goal 升级为含 Maths 新版')
+    check([a['id'] for a in pb['weeks'][0]['actions']][-1] == 'hol-w1-a4'
+          and [a['id'] for a in pb['weeks'][1]['actions']][-1] == 'hol-w2-a4', 'B 追加 Maths 行动项')
+    for tid in MATHS_OLD_TASKS:
+        check(tb[tid]['label'] == seed_t[tid]['label'] and tb[tid]['sub'] == seed_t[tid]['sub'],
+              'B %s 升级为 Maths 8/9 新版' % tid)
     check(pb['planName'] == 'Diya 自己改的名字' and tb['D-D5-T2'].get('time') == '10:00',
           'B 用户编辑被保留')
     r4 = run(rt_b)

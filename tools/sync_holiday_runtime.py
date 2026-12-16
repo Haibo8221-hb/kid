@@ -7,10 +7,11 @@
 同时保留用户自己做的其它编辑（改名、增删任务、改时间、休息日安排等）。
 
 规则（只替换「仍等于旧文案」的字段，幂等，可重复执行；新文案一律取自 seed）：
-- holiday.note：原始默认说明或 Chemistry 版说明 → seed 的 note
+- holiday.note：历史默认说明或旧老师版说明 → seed 的 note
 - weeks：goal / focus 仍为旧文案 → seed 对应字段
-- weeks[].actions：label 与 sub 同时仍为旧值 → seed 同 id 行动的 label/sub
-- milestones：week 1/2/3 的第 0 项仍为旧文案 → seed 对应条目
+- weeks[].actions：label 与 sub 同时仍为旧值 → seed 同 id 行动的 label/sub；
+  旧副本缺少 seed 新增的 action（如 Maths 行动项）时按 seed 追加
+- milestones：前几条仍为旧文案 → seed 对应条目；旧副本条目少于 seed 时追加缺少的尾部条目
 - 任务：label 与 sub 同时仍为旧值 → seed 同 id 任务的 label/sub
   （保留用户额外加的 time 等字段，不覆盖用户已改过的单侧内容）
 
@@ -28,19 +29,27 @@ ORIG_NOTE = '每天最多 1 个 60–90 分钟深度块；休息日不打卡、�
 CHEM_NOTE = ('每天最多 1 个 60–90 分钟深度块；Chemistry equilibria 按老师建议：'
              'booklet（配 Google Classroom 视频/答案）→ GCSE revision guide → PMT 练习。'
              '休息日不打卡、不断签。')
+ART_NOTE = ('每天最多 1 个 60–90 分钟深度块；Chemistry equilibria：'
+            'booklet（配 Google Classroom 视频/答案）→ GCSE revision guide → PMT 练习；'
+            'Art：先补 build-up（trial sketches + alternative compositions）再补全 sketchbook，'
+            '1/6 9:00 前交 current + Natural Environment 两本。休息日不打卡、不断签。')
 
-NOTE_OLD = (ORIG_NOTE, CHEM_NOTE)
+NOTE_OLD = (ORIG_NOTE, CHEM_NOTE, ART_NOTE)
 
 WEEK_FIELD_OLD = {
     'hol-w1-start': {
-        'goal': ('Art 证据补齐；Physics 解释题入门；English PETAL 首练。先动笔不求满分。',),
+        'goal': ('Art 证据补齐；Physics 解释题入门；English PETAL 首练。先动笔不求满分。',
+                 'Art 按清单盘点并补 build-up（trial sketches / alternative compositions）；'
+                 'Physics 解释题入门；English PETAL 首练。先动笔不求满分。'),
         'focus': ('<b>12/20</b> 休息日 · 每天最多 1 个 60–90 分钟块 · Art 证据和 Physics 解释题是本周主线。',),
     },
     'hol-w2-low': {
-        'goal': ('圣诞节不排新知识点。≤30 分钟迷你块，错题重做和 Chemistry 待问点整理。',),
+        'goal': ('圣诞节不排新知识点。≤30 分钟迷你块，错题重做和 Chemistry 待问点整理。',
+                 '圣诞节不排新知识点。≤30 分钟迷你块，错题重做 + Chemistry equilibria 按老师建议路径推进。'),
     },
     'hol-w3-return': {
-        'goal': ('Art 终检（1/6 截止）· Physics 限时解释练习 · 1 套限时卷 · 假期回看。',),
+        'goal': ('Art 终检（1/6 截止）· Physics 限时解释练习 · 1 套限时卷 · 假期回看。',
+                 'Art 清单通检 + 两本交齐（1/6 9:00）· Physics 限时解释练习 · 1 套限时卷 · 假期回看。'),
         'focus': ('<b>1/1</b> 新年休息 · <b>1/5</b> 只做收口，不开新题 · <b>1/6</b> Art final submission。',),
     },
 }
@@ -58,12 +67,17 @@ WEEK_ACTION_OLD = {
         'label': ('Art final submission checklist 通检',),
         'sub': ('Creative statement + outcome + sketchbook 全部就绪',),
     },
+    'hol-w3-a3': {
+        'label': ('综合限时卷 + 三分类归因 + 假期回看',),
+        'sub': ('45 分钟限时卷；1 页回看（学到什么 + 开学行动）',),
+    },
 }
 
 MILESTONE_OLD = {
     (1, 0): ('Art 证据补齐清单列完',),
     (2, 0): ('Chemistry equilibria 3 个「待问点」写好',),
     (3, 0): ('Art submission checklist 全绿（1/6 截止）',),
+    (3, 2): ('1 套限时卷 + 三分类归因',),
 }
 
 # 任务 id -> [(旧 label, 旧 sub), ...]；新值取自 seed 同 id 任务
@@ -84,6 +98,12 @@ TASK_OLD = {
     'D-D19-T3': [('Art 终检确认', '最终确认 1/6 提交物全部就绪 · 10 min')],
     'D-D20-T2': [('Art 提交准备', '打包整理明天提交的材料 · 15 min')],
     'D-D20-T3': [('W3 里程碑终检', 'Art 全绿？Physics 录音？限时卷归因？ · 10 min')],
+    # Maths 8/9（2026-12-16 Mrs O'Flaherty 邮件）
+    'D-D2-T3': [('Maths 保温', '5 道 surds/algebra 快速练习 · 15 min')],
+    'D-D3-T3': [('FMaths 保温', '1 道练习题 · 15 min')],
+    'D-D8-T2': [('Maths 保温小卷', '10 道混合快速练习 · 15 min')],
+    'D-D15-T3': [('Maths 保温', '混合小卷 10 题 · 15 min')],
+    'D-D19-T1': [('综合限时小卷', 'Physics+Chemistry+Maths 混合，严格 45 分钟')],
 }
 
 
@@ -140,6 +160,14 @@ def apply_seed_update(plan, seed):
                     act['label'] = sact.get('label')
                     act['sub'] = sact.get('sub')
                     changed.append('weeks.%s.actions.%s' % (wid, aid))
+        # 旧副本缺少 seed 新增的行动项时按 seed 追加（行动项无用户编辑入口）
+        acts = wk.get('actions')
+        if isinstance(acts, list):
+            have_ids = {a.get('id') for a in acts if isinstance(a, dict)}
+            for sact in swk.get('actions') or []:
+                if isinstance(sact, dict) and sact.get('id') and sact['id'] not in have_ids:
+                    acts.append(json.loads(json.dumps(sact, ensure_ascii=False)))
+                    changed.append('weeks.%s.actions.%s' % (wid, sact['id']))
 
     for ms in plan.get('milestones') or []:
         if not isinstance(ms, dict):
@@ -155,6 +183,10 @@ def apply_seed_update(plan, seed):
             if items[idx] in olds and items[idx] != sms['items'][idx]:
                 items[idx] = sms['items'][idx]
                 changed.append('milestones.week%s.items[%d]' % (week, idx))
+        # 旧副本里程碑条目少于 seed 时追加缺少的尾部条目
+        for idx in range(len(items), len(sms['items'])):
+            items.append(sms['items'][idx])
+            changed.append('milestones.week%s.items[%d]' % (week, idx))
 
     for day in plan.get('days') or []:
         if not isinstance(day, dict):
