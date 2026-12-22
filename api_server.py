@@ -4789,12 +4789,13 @@ def _sync_skill_delete_queue(prev, nxt, stamp):
     if not added_fps and not cancelled_fps:
         return 0, 0
     idx = {}
-    for r in ((prev.get('data') or {}).get('skills') or []):
-        if not isinstance(r, dict):
-            continue
-        fp = r.get('_fp') or r.get('__name') or r.get('技能ID')
-        if fp:
-            idx[str(fp)] = r
+    for src in (prev, nxt):
+        for r in ((src.get('data') or {}).get('skills') or []):
+            if not isinstance(r, dict):
+                continue
+            fp = r.get('_fp') or r.get('__name') or r.get('技能ID')
+            if fp:
+                idx.setdefault(str(fp), r)
     q = _read_delq()
     items = q['items']
     pending = {str(it.get('fp')) for it in items if it.get('status') == 'pending'}
