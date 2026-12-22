@@ -1158,6 +1158,41 @@ except Exception as _e3:
     _tb3.print_exc()
     check(False, '全站页面门控自检异常：%s' % _e3)
 
+print('== AI Skill 反向删除队列（2026-12-22）==')
+try:
+    open(os.path.join(A.DATA_DIR, 'hrd_token.txt'), 'w', encoding='utf-8').write('p0skilldel_token')
+    _h = {'X-HRD-Token': 'p0skilldel_token'}
+    _c = app.test_client()
+    r = _c.get('/api/hrd/skill-deletes')
+    check(r.status_code == 401, f'匿名拉取删除队列 401（实际 {r.status_code}）')
+    r = _c.get('/api/hrd/skill-deletes', headers=_h)
+    check(r.status_code == 200 and isinstance(r.get_json().get('items'), list),
+          f'持有令牌可拉取删除队列（实际 {r.status_code}）')
+    _base = {'app': 'hrd-workbench', 'ver': 1,
+             'data': {'tasks': [], 'notes': [], 'skills': [], 'knowledge': [], 'prompts': []},
+             'tombs': {'tasks': {}, 'notes': {}, 'skills': {}, 'knowledge': {}, 'prompts': {}}}
+    _del = json.loads(json.dumps(_base))
+    _del['data']['skills'] = [{'技能ID': 'p0-fake-skill', '归属': 'workbuddy',
+                               '来源': 'self', '_fp': 'p0fakefp', '_deleted': 1}]
+    _del['tombs']['skills'] = {'p0fakefp': 1}
+    r = _c.put('/api/hrd/state', headers=_h, json=_del)
+    check(r.status_code == 200, f'PUT 记墓碑成功（实际 {r.status_code}）')
+    q = _c.get('/api/hrd/skill-deletes', headers=_h).get_json()
+    _pending = [x for x in q['items'] if x['fp'] == 'p0fakefp' and x['status'] == 'pending']
+    check(len(_pending) == 1 and _pending[0]['id'] == 'p0-fake-skill',
+          f'墓碑变化自动生成待删队列（实际 {len(_pending)}）')
+    r = _c.put('/api/hrd/state', headers=_h, json=_base)
+    check(r.status_code == 200, f'撤销后 PUT 成功（实际 {r.status_code}）')
+    q = _c.get('/api/hrd/skill-deletes', headers=_h).get_json()
+    check(not any(x['fp'] == 'p0fakefp' and x['status'] == 'pending' for x in q['items']),
+          'Ctrl+Z 撤销墓碑自动取消 pending')
+    r = _c.post('/api/hrd/skill-deletes/ack', headers=_h, json={'fps': ['p0fakefp'], 'action': 'done'})
+    check(r.status_code == 200, f'ACK 端点可用（实际 {r.status_code}）')
+except Exception as _e4:
+    import traceback as _tb4
+    _tb4.print_exc()
+    check(False, 'AI Skill 删除队列自检异常：%s' % _e4)
+
 print('\n结果:', 'ALL PASS' if not FAILS else f'{len(FAILS)} FAILED -> {FAILS}')
 if FAILS:
     import sys as _sys
