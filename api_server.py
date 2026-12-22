@@ -4736,8 +4736,135 @@ def hrd_state_put():
     except Exception:
         pass
     _write_hrd(out)
+    _sync_skill_delete_queue(prev, out, stamp)
     return _hrd_cors(jsonify({'ok': True, 'stamp': stamp,
                               'counts': {k: len(out['data'][k]) for k in _HRD_KEYS}}))
+
+
+# ── AI Skill 反向删除队列（线上点删除 → 本机低频拉取执行，2026-12-22）────
+# 用户操作不变：工作台「AI Skill」点删除只写墓碑并 PUT /api/hrd/state；
+# 服务端对比 tombs.skills 差集自动入队，Ctrl+Z 撤销自动取消 pending，
+# 本机 bridge 低频拉取并按「技能ID + 归属」精确删除 canonical SKILL.md。
+# 队列文件与 hrd.json 同目录、同 X-HRD-Token 鉴权，不新增任何公开写入口。
+_HRD_DELQ_FILE = 'skill_delete_queue.json'
+_HRD_DELQ_KEEP = 300
+
+
+def _delq_path():
+    return os.path.join(DATA_DIR, _HRD_DELQ_FILE)
+
+
+def _read_delq():
+    try:
+        with open(_delq_path(), 'r', encoding='utf-8') as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        data = None
+    if not isinstance(data, dict):
+        return {'app': 'hrd-workbench', 'ver': 1, 'items': []}
+    if not isinstance(data.get('items'), list):
+        data['items'] = []
+    return data
+
+
+def _write_delq(payload):
+    p = _delq_path()
+    try:
+        if os.path.exists(p):
+            with open(p, 'rb') as f:
+                prev = f.read()
+            with open(p + '.bak', 'wb') as f:
+                f.write(prev)
+    except OSError:
+        pass
+    atomic_write(p, payload, ensure_ascii=False, indent=None)
+
+
+def _sync_skill_delete_queue(prev, nxt, stamp):
+    """根据 tombs.skills 差集维护待删队列；返回 (新增数, 取消数)。"""
+    pt = (prev.get('tombs') or {}).get('skills') or {}
+    nt = (nxt.get('tombs') or {}).get('skills') or {}
+    added_fps = set(str(k) for k in nt if k not in pt)
+    cancelled_fps = set(str(k) for k in pt if k not in nt)
+    if not added_fps and not cancelled_fps:
+        return 0, 0
+    idx = {}
+    for r in ((prev.get('data') or {}).get('skills') or []):
+        if not isinstance(r, dict):
+            continue
+        fp = r.get('_fp') or r.get('__name') or r.get('技能ID')
+        if fp:
+            idx[str(fp)] = r
+    q = _read_delq()
+    items = q['items']
+    pending = {str(it.get('fp')) for it in items if it.get('status') == 'pending'}
+    n_add = n_cancel = 0
+    for fp in sorted(added_fps):
+        if fp in pending:
+            continue
+        rec = idx.get(fp) or {}
+        sid = str(rec.get('技能ID') or rec.get('__name') or '').strip()
+        if not sid:
+            continue
+        items.append({
+            'fp': fp, 'id': sid,
+            'owner': str(rec.get('归属') or ''),
+            'origin': str(rec.get('来源') or ''),
+            'queued_at': stamp, 'status': 'pending',
+        })
+        pending.add(fp)
+        n_add += 1
+    for it in items:
+        if it.get('status') == 'pending' and str(it.get('fp')) in cancelled_fps:
+            it['status'] = 'cancelled'
+            it['cancelled_at'] = stamp
+            n_cancel += 1
+    if len(items) > _HRD_DELQ_KEEP:
+        items[:] = items[-_HRD_DELQ_KEEP:]
+    if n_add or n_cancel:
+        _write_delq(q)
+    return n_add, n_cancel
+
+
+@app.route('/api/hrd/skill-deletes', methods=['GET', 'OPTIONS'])
+def hrd_skill_deletes_get():
+    """本机拉取待执行删除队列（受 X-HRD-Token 保护）。"""
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    return _hrd_cors(jsonify(_read_delq()))
+
+
+@app.route('/api/hrd/skill-deletes/ack', methods=['POST', 'OPTIONS'])
+def hrd_skill_deletes_ack():
+    """本机回执删除结果：done / failed，仅处理 pending 项（幂等）。"""
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    if not _hrd_token_valid():
+        return _hrd_unauthorized()
+    body = request.get_json(force=True, silent=True) or {}
+    fps = body.get('fps') or []
+    if not isinstance(fps, list):
+        fps = []
+    fps = {str(x) for x in fps}
+    action = str(body.get('action') or 'done')
+    if action not in ('done', 'failed'):
+        action = 'done'
+    detail = str(body.get('detail') or '')[:500]
+    q = _read_delq()
+    now = datetime.now().isoformat(timespec='seconds')
+    changed = 0
+    for it in q['items']:
+        if it.get('status') == 'pending' and str(it.get('fp')) in fps:
+            it['status'] = action
+            it['acked_at'] = now
+            if detail:
+                it['detail'] = detail
+            changed += 1
+    if changed:
+        _write_delq(q)
+    return _hrd_cors(jsonify({'ok': True, 'changed': changed}))
 
 
 # ── HRD 笔记配图 · 图片存储端点（2026-10-28）────────────────────────
