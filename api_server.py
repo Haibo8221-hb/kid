@@ -4872,11 +4872,15 @@ def hrd_agent_run():
     return _agent_reply({'ok': True})
 
 
-@app.route('/api/hrd/agent/llm', methods=['POST', 'OPTIONS'])
+@app.route('/api/hrd/agent/llm', methods=['GET', 'POST', 'OPTIONS'])
 def hrd_agent_llm():
     """本机推进程序专用：X-HRD-Token 鉴权（见 _auth_gate），模型仍取全站唯一配置。"""
     if request.method == 'OPTIONS':
         return _hrd_cors(jsonify({}))
+    if request.method == 'GET':              # 只读核对当前生效配置，不返回 Key
+        c = _load_llm_config()
+        return _hrd_cors(jsonify({'endpoint': c['base_url'], 'model': c['model'],
+                                  'has_key': bool(c['api_key'])}))
     return llm_completions_proxy()
 
 
