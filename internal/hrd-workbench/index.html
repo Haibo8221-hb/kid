@@ -2058,8 +2058,10 @@ function apiCreateSubtask(parentTid, fields){
   var o={};
   for(var k in fields){ if(fields.hasOwnProperty(k)) o[k]=fields[k]; }
   ['分类','负责人','部门','优先级'].forEach(function(f){ if(o[f]===undefined||o[f]==='') o[f]=p[f]; });
+  var sibs=taskChildren(parentTid), maxOrder=0;
+  sibs.forEach(function(s){ maxOrder=Math.max(maxOrder,Number(s.order)||0); });
   o.tid=newTid(); o.parent_tid=parentTid; o.depth=(Number(p.depth)||0)+1; o.root_tid=p.root_tid||p.tid;
-  o.order=(taskChildren(parentTid).length+1)*10; o.weight=1; o['状态']=o['状态']||'进行中'; o['进度']=Number(o['进度'])||0;
+  o.order=maxOrder+10; o.weight=1; o['状态']=o['状态']||'进行中'; o['进度']=Number(o['进度'])||0;
   o._id=genId(); o._src='manual'; o._ctime=nowIso(); o._mtime=o._ctime;
   o._fp=hash32(parentTid+'::'+normTitle(o['标题']||''));
   (state.data.tasks=state.data.tasks||[]).push(o);
@@ -4761,11 +4763,13 @@ function viewModule(m){
       h+='<button class="icon-btn" data-cp="'+r._id+'" title="复制提示词（支持 {{变量}} 填空）">'+icon('copy')+'</button>';
     }
     if(m.key==='tasks'){
-      if(Number(r.depth||0)<TREE_MAX_DEPTH&&!isPar){
-        h+='<button class="icon-btn" data-tadd="'+r.tid+'" title="添加子任务">＋</button>';
+      /* ＋/≡＋ 只受深度上限约束，不因任务已有子任务而隐藏：
+         否则一级任务一旦有子任务就无法再直接新增二级子任务，只能误挂到下级 */
+      if(Number(r.depth||0)<TREE_MAX_DEPTH){
+        h+='<button class="icon-btn" data-tadd="'+r.tid+'" title="在「'+esc(r['标题']||'')+'」下添加子任务">＋</button>';
       }
-      if(!isPar&&kids.length){
-        h+='<button class="icon-btn" data-tbatch="'+r.tid+'" title="批量添加子任务">≡＋</button>';
+      if(kids.length){
+        h+='<button class="icon-btn" data-tbatch="'+r.tid+'" title="在「'+esc(r['标题']||'')+'」下批量添加子任务">≡＋</button>';
       }
       h+= done&&!isPar
         ? '<button class="icon-btn" data-undone="'+r._id+'" title="撤销完成">↺</button>'

@@ -804,8 +804,11 @@ function runHrdWorkbench() {
     virtualConsole: vc,
   });
   const { window } = dom;
-  // fetch 打桩：在线版启动会拉 /api/hrd/state 与 RAG 统计，jsdom 环境不可达
-  window.fetch = () => Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({}) });
+  // fetch 打桩：在线版启动会拉 /api/hrd/state 与 RAG 统计，jsdom 环境不可达；
+  // 时间盒异步回调在 window.close() 后可能访问已销毁的 #tbStats，测试内挂起即可
+  window.fetch = (u) => String(u).includes('/api/hrd/timebox')
+    ? new Promise(() => {})
+    : Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({}) });
 
   return new Promise((resolve) => {
     setTimeout(() => {
@@ -847,6 +850,78 @@ function runHrdWorkbench() {
       resolve({ pass, fail });
     }, 1200);
   });
+}
+
+// ── H3：待办任务树新增子任务层级（2026-12-23）───────────────────────────
+// 回归点：＋/≡＋ 曾因 !isPar 在「已有子任务」的父行上被隐藏，导致一级任务
+// 无法再直接新增二级子任务，只能误挂到下级生成三级任务。
+async function runHrdSubtaskHierarchy() {
+  const pass = [], fail = [], errors = [];
+  const ok = (n, c) => (c ? pass : fail).push('H3：' + n);
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', (e) => errors.push(e.detail?.stack || e.message));
+  const L1 = 'T-mwx8937o-pqle', L2 = 'T-mwyuzy56-yxbm', L3 = 'T-mxztjllz-mtgh';
+  const base = [
+    { _id: 'r1', tid: L1, depth: 0, root_tid: L1, _auto: true, 标题: '代表处AT改组', 分类: '上级沟通', 负责人: '马雄峰', 优先级: 'P0', 状态: '进行中', 进度: 0 },
+    { _id: 'r2', tid: L2, parent_tid: L1, root_tid: L1, depth: 1, order: 10, weight: 1, 标题: 'AT改组方案（12月业务管理小组会议）', 分类: '上级沟通', 负责人: '', 优先级: 'P0', 状态: '进行中', 进度: 0 },
+    { _id: 'r3', tid: L3, parent_tid: L2, root_tid: L1, depth: 2, order: 10, weight: 1, 标题: 'AT改组宣传', 分类: '上级沟通', 负责人: '马雄峰', 优先级: 'P0', 状态: '进行中', 进度: 0 },
+  ];
+  const dom = new JSDOM(fs.readFileSync(path.resolve(__dirname, '..', 'internal', 'hrd-workbench', 'index.html'), 'utf8'), {
+    runScripts: 'dangerously', url: 'https://xgrow.me/hrd/', pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) {
+      w.localStorage.setItem('wb_hrd_tasks', JSON.stringify(base));
+      w.localStorage.setItem('wb_hrd_tree_expand', JSON.stringify({ [L1]: 1, [L2]: 1 }));
+      w.fetch = () => Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({}) });
+    },
+  });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(300);
+  const doc = dom.window.document, $ = (q) => doc.querySelector(q);
+  const tasksNav = $('#sbNav .sb-item[data-page="tasks"]');
+  if (tasksNav) tasksNav.click();
+  else fail.push('H3：找不到待办任务导航');
+
+  const rows = () => JSON.parse(dom.window.localStorage.getItem('wb_hrd_tasks'));
+  const byTitle = (t) => rows().find((r) => r['标题'] === t);
+  const submit = (parentTid, title) => {
+    const btn = $('[data-tadd="' + parentTid + '"]');
+    if (!btn) return false;
+    btn.click();
+    const form = $('#mForm');
+    if (!form) return false;
+    form.querySelector('[name="标题"]').value = title;
+    $('#mSubmit').click();
+    return true;
+  };
+
+  ok('一级父任务行显示 ＋ 按钮', !!$('[data-tadd="' + L1 + '"]'));
+  ok('二级子任务行显示 ＋ 按钮', !!$('[data-tadd="' + L2 + '"]'));
+  ok('最深层级（depth=2）不显示 ＋ 按钮', !$('[data-tadd="' + L3 + '"]'));
+  ok('一级父任务行显示 ≡＋ 批量按钮', !!$('[data-tbatch="' + L1 + '"]'));
+
+  // 场景 A：在一级任务下直接新增二级子任务（追加为 1.2）
+  ok('场景A：点击一级任务 ＋ 并打开表单', submit(L1, 'AT改组干部任免沟通'));
+  const a = byTitle('AT改组干部任免沟通');
+  ok('场景A：parent_tid 指向一级任务且 depth=1', !!a && a.parent_tid === L1 && a.depth === 1 && a.root_tid === L1);
+  ok('场景A：order 追加在既有子任务之后', !!a && a.order === 20);
+  ok('场景A：继承父任务分类/负责人/优先级', !!a && a['分类'] === '上级沟通' && a['负责人'] === '马雄峰' && a['优先级'] === 'P0');
+  ok('场景A：一级任务保持父任务自动汇总', !!byTitle('代表处AT改组')?._auto);
+  ok('场景A：既有 1.1 / 1.1.1 结构不变',
+    byTitle('AT改组方案（12月业务管理小组会议）')?.parent_tid === L1 &&
+    byTitle('AT改组宣传')?.parent_tid === L2 && byTitle('AT改组宣传')?.depth === 2);
+
+  // 场景 B：在二级子任务下新增三级子任务（追加为 1.1.2）
+  ok('场景B：点击二级子任务 ＋ 并打开表单', submit(L2, 'AT改组宣传稿评审'));
+  const b = byTitle('AT改组宣传稿评审');
+  ok('场景B：parent_tid 指向二级子任务且 depth=2', !!b && b.parent_tid === L2 && b.depth === 2 && b.root_tid === L1);
+  ok('场景B：order 追加在既有下级之后', !!b && b.order === 20);
+  ok('场景B：场景A 新增结果与原有任务保持不变',
+    !!byTitle('AT改组干部任免沟通') && byTitle('AT改组干部任免沟通').parent_tid === L1 &&
+    !!byTitle('AT改组宣传') && byTitle('AT改组宣传').parent_tid === L2);
+  ok('无 JS 错误' + (errors[0] ? ' ' + errors[0].slice(0, 160) : ''), !errors.length);
+  await wait(80);   // 等待 refreshAll 触发的异步 fetch 回调落定，避免关窗后访问已销毁 DOM
+  dom.window.close();
+  return { pass, fail };
 }
 
 (async () => {
@@ -893,6 +968,15 @@ function runHrdWorkbench() {
   if (h1.fail.length) {
     console.log(`失败 ${h1.fail.length} 项：`);
     h1.fail.forEach((f) => console.log('  ❌ ' + f));
+  }
+  const h3 = await runHrdSubtaskHierarchy();
+  totalPass += h3.pass.length;
+  totalFail += h3.fail.length;
+  console.log('---- 待办新增子任务层级（H3）----');
+  h3.pass.forEach((p) => console.log('  ✅ ' + p));
+  if (h3.fail.length) {
+    console.log(`失败 ${h3.fail.length} 项：`);
+    h3.fail.forEach((f) => console.log('  ❌ ' + f));
   }
   console.log('\n-----------------------------------');
   console.log(totalFail === 0 ? `RESULT: ALL PASS ✅ (${totalPass} 项)` : `RESULT: FAILED ❌ (${totalFail} 项失败)`);
