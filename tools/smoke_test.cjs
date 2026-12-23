@@ -867,7 +867,7 @@ async function runAgentCards() {
       artifacts: [{ title: '草稿丁', type: '草稿', content: '# 标题\n' + evil }], assumptions: [{ text: '对象假设' }], gaps: null } } },
     t2: { version: 1, feedback: [], card: { status: 'redline', note: '敏感事项：只提醒期限，内容不送模型' } },
   };
-  let postOk = false;
+  let postOk = false, runObj = { batch: 'b1', status: 'done', total: 2, counts: { analyzed: 1, error: 1 }, errors: [{ title: '异常项', error: '超时' }] };
   const dom = new JSDOM(fs.readFileSync(path.resolve(__dirname, '..', 'internal', 'hrd-workbench', 'index.html'), 'utf8'), {
     runScripts: 'dangerously', url: 'https://xgrow.me/hrd/', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
@@ -876,7 +876,7 @@ async function runAgentCards() {
         o = o || {}; calls.push([o.method || 'GET', String(u), o.body]);
         const r = (b, good = true) => Promise.resolve({ ok: good, status: good ? 200 : 500, json: () => Promise.resolve(b) });
         if (/\/agent\/cards\/t1\/feedback$/.test(u)) return r({}, postOk);
-        if (/\/agent\/cards$/.test(u)) return r({ stamp: 's' + calls.length, cards, run: { batch: 'b1', status: 'done', total: 2, counts: { analyzed: 1, error: 1 }, errors: [{ title: '异常项', error: '超时' }] } });
+        if (/\/agent\/cards$/.test(u)) return r({ stamp: 's' + calls.length, cards, run: runObj });
         if (/\/api\/hrd\/state$/.test(u) && !o.method) return r({ data: { tasks } });
         return r({}, false);
       };
@@ -901,6 +901,11 @@ async function runAgentCards() {
     const p = calls.filter((c) => c[0] === 'POST').pop();
     ok('回复写入专属接口且不改原待办', !$('#agText') && JSON.parse(p[2]).text === '1 选 A' && puts() === before);
   } else fail.push('H2：缺少查看任务卡按钮');
+  runObj = { batch: 'b2', status: 'processing', total: 2, done_tids: ['t1'], counts: { analyzed: 1 } };
+  const rf = doc.querySelector('[data-push-refresh]');
+  if (rf) { rf.click(); await wait(200); }
+  const itemTxt = Array.from(doc.querySelectorAll('.pd-follow-item')).map((x) => x.textContent);
+  ok('处理中批次只把未完成任务标为本批处理中', !!rf && itemTxt.some((s) => s.includes('敏感事项') && s.includes('本批处理中')) && itemTxt.some((s) => s.includes('测试事项') && !s.includes('本批处理中')));
   ok('无 JS 错误' + (errors[0] ? ' ' + errors[0].slice(0, 160) : ''), !errors.length);
   dom.window.close();
   return { pass, fail };

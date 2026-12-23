@@ -4306,7 +4306,7 @@ function agentRunLine(run){
   if(!run||!run.batch) return '还没有批次记录';
   var n=run.counts||{}, names={analyzed:'已分析',unchanged:'无变化',redline:'仅提醒期限',running:'处理中',pending:'处理中',error:'异常'};
   var sum={}; Object.keys(n).forEach(function(k){ var l=names[k]||k; sum[l]=(sum[l]||0)+n[k]; });
-  return '批次 '+run.batch+' · '+(run.status==='done'?'已跑完':'处理中')+' · 共 '+(run.total||0)+' 条：'
+  return '批次 '+run.batch+' · '+(run.status==='done'?'已跑完':('处理中，已完成 '+(Object.prototype.toString.call(run.done_tids)==='[object Array]'?run.done_tids.length:0)+'/'+(run.total||0)))+' · 共 '+(run.total||0)+' 条：'
     +Object.keys(sum).map(function(k){ return k+' '+sum[k]; }).join('，')+' · 更新 '+pushFmtTime(run.updated);
 }
 function viewAgentCards(){
@@ -4337,8 +4337,10 @@ function pushAllOpen(){
   return rows.filter(function(r){ return r['状态']!=='已完成'&&!(r.tid&&par[r.tid]); });
 }
 function agentRow(rec,c){
-  var a=c.analysis||{}, q=agentArr(a.decisions_needed).length, ds=c.due_state||{};
+  var a=c.analysis||{}, q=agentArr(a.decisions_needed).length, ds=c.due_state||{}, ru=(agentUi.data&&agentUi.data.run)||{};
+  var doing=ru.status==='processing'&&Object.prototype.toString.call(ru.done_tids)==='[object Array]'&&ru.done_tids.indexOf(rec._id)<0;
   return '<div class="pd-follow-item"><div class="pd-follow-main"><div class="pd-follow-title">'+esc(rec['标题']||'（未命名）')
+    +(doing?'<span class="tag tag-gray">本批处理中</span>':'')
     +(a.level?'<span class="tag tag-blue">'+esc(a.level)+'</span>':'')
     +(ds.text?'<span class="tag '+(ds.kind==='overdue'?'tag-red':(ds.kind==='soon'?'tag-amber':'tag-gray'))+'">'+esc(ds.text)+'</span>':'')
     +(q?'<span class="tag tag-amber">待你决定 '+q+'</span>':'')+'</div>'
