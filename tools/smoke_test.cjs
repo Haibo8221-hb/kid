@@ -852,6 +852,60 @@ function runHrdWorkbench() {
   });
 }
 
+// ── H2：Agent 任务卡展示与回复 ─────────────────────────────
+async function runAgentCards() {
+  const pass = [], fail = [], errors = [], calls = [];
+  const ok = (n, c) => (c ? pass : fail).push('H2：' + n);
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', (e) => errors.push(e.detail?.stack || e.message));
+  const tasks = [{ _id: 't1', 标题: '测试事项', 截止: '2020-01-01' }, { _id: 't2', 标题: '敏感事项' }];
+  const evil = '<img src=x onerror="window.__xss=1">';
+  const cards = {
+    t1: { version: 1, feedback: [], card: { status: 'analyzed', due_state: { kind: 'overdue', text: '已逾期 9 天' }, analysis: {
+      level: 'L2', goal: evil, next_step: '确认范围', decisions_needed: [{ question: '选哪个', options: [{ name: 'A', pros: evil }] }],
+      facts: [{ text: '事实甲', source: '来源乙', quote: '原文丙', needs_check: true }], subtasks: ['仅字符串'],
+      artifacts: [{ title: '草稿丁', type: '草稿', content: '# 标题\n' + evil }], assumptions: [{ text: '对象假设' }], gaps: null } } },
+    t2: { version: 1, feedback: [], card: { status: 'redline', note: '敏感事项：只提醒期限，内容不送模型' } },
+  };
+  let postOk = false;
+  const dom = new JSDOM(fs.readFileSync(path.resolve(__dirname, '..', 'internal', 'hrd-workbench', 'index.html'), 'utf8'), {
+    runScripts: 'dangerously', url: 'https://xgrow.me/hrd/', pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) {
+      w.localStorage.setItem('wb_hrd_remote_token', 'test');
+      w.fetch = (u, o) => {
+        o = o || {}; calls.push([o.method || 'GET', String(u), o.body]);
+        const r = (b, good = true) => Promise.resolve({ ok: good, status: good ? 200 : 500, json: () => Promise.resolve(b) });
+        if (/\/agent\/cards\/t1\/feedback$/.test(u)) return r({}, postOk);
+        if (/\/agent\/cards$/.test(u)) return r({ stamp: 's' + calls.length, cards, run: { batch: 'b1', status: 'done', total: 2, counts: { analyzed: 1, error: 1 }, errors: [{ title: '异常项', error: '超时' }] } });
+        if (/\/api\/hrd\/state$/.test(u) && !o.method) return r({ data: { tasks } });
+        return r({}, false);
+      };
+    },
+  });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await wait(1200);
+  const doc = dom.window.document, $ = (q) => doc.querySelector(q);
+  const box = $('#agentCards');
+  ok('任务卡与批次异常已展示', !!box && /测试事项/.test(box.textContent) && /异常项/.test(box.textContent));
+  ok('敏感事项只提示期限', !!box && /内容不送模型/.test(box.textContent));
+  const open = $('[data-agent-open="t1"]');
+  if (open) {
+    open.click();
+    const m = $('#modalBox');
+    ok('详情含来源、待核实标记和字符串/对象容错', ['来源乙', '需核实是否现行', '仅字符串', '对象假设', '草稿丁'].every((x) => m.textContent.includes(x)));
+    ok('模型内容不会作为 HTML 执行', !m.querySelector('img') && !dom.window.__xss);
+    const puts = () => calls.filter((c) => c[0] === 'PUT').length, before = puts();
+    $('#agText').value = '1 选 A'; $('#agSend').click(); await wait(50);
+    ok('提交失败时保留输入', !!$('#agText') && $('#agText').value === '1 选 A' && !$('#agSend').disabled);
+    postOk = true; $('#agSend').click(); await wait(50);
+    const p = calls.filter((c) => c[0] === 'POST').pop();
+    ok('回复写入专属接口且不改原待办', !$('#agText') && JSON.parse(p[2]).text === '1 选 A' && puts() === before);
+  } else fail.push('H2：缺少查看任务卡按钮');
+  ok('无 JS 错误' + (errors[0] ? ' ' + errors[0].slice(0, 160) : ''), !errors.length);
+  dom.window.close();
+  return { pass, fail };
+}
+
 // ── H3：待办任务树新增子任务层级（2026-12-23）───────────────────────────
 // 回归点：＋/≡＋ 曾因 !isPar 在「已有子任务」的父行上被隐藏，导致一级任务
 // 无法再直接新增二级子任务，只能误挂到下级生成三级任务。
@@ -959,6 +1013,12 @@ async function runHrdSubtaskHierarchy() {
     console.log(`失败 ${m1.fail.length} 项：`);
     m1.fail.forEach((f) => console.log('  ❌ ' + f));
   }
+  const h2 = await runAgentCards();
+  totalPass += h2.pass.length;
+  totalFail += h2.fail.length;
+  console.log('---- Agent 任务卡（H2）----');
+  h2.pass.forEach((p) => console.log('  ✅ ' + p));
+  h2.fail.forEach((f) => console.log('  ❌ ' + f));
   const h1 = await runHrdWorkbench();
   totalPass += h1.pass.length;
   totalFail += h1.fail.length;

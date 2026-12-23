@@ -1180,6 +1180,15 @@ var HRV = (function(){
 .pd-follow-wait{font-size:12px;color:var(--tx2);margin-top:4px;line-height:1.6;word-break:break-word}
 .pd-follow-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .pd-head-hint{font-size:11px;color:var(--tx3);font-weight:400}
+.agent-body{font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.agent-body h4{margin:14px 0 6px;font-size:13px}
+.agent-body ul,.agent-body ol{margin:0 0 8px;padding-left:20px}
+.agent-body li{margin:3px 0}
+.agent-body p{margin:0 0 8px}
+.agent-body details{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:8px 0}
+.agent-body summary{cursor:pointer;font-weight:600}
+.agent-body table{display:block;overflow-x:auto;border-collapse:collapse}
+.agent-body th,.agent-body td{border:1px solid var(--line);padding:4px 7px;font-size:12px}
 .pd-more{width:100%;justify-content:center;margin-top:8px;background:#fff}
 .pd-edit-title{font-size:14px;font-weight:600;line-height:1.5;margin-bottom:12px;padding:8px 10px;background:#f7f9fc;border-radius:8px;word-break:break-word}
 @media (max-width:960px){
@@ -4033,6 +4042,7 @@ function viewPushDash(){
   var sum=pushSummary(all);
   var h='<div class="pd-wrap" id="pushDash">';
   h+=viewPushBrief(all,sum);
+  h+=viewAgentCards();
   if(pushUi.loading){
     h+='<div class="card"><div class="sec-t"><span>催办事项 <span class="pd-count">加载中…</span></span></div>'
       +'<div style="padding:0 12px 14px"><div class="pd-sk" style="height:76px"></div></div></div>'
@@ -4263,14 +4273,160 @@ function openPushEdit(id){
     pushCommit(rec, '事项已更新', before);
   });
 }
+/* ---- Agent 任务卡：只读展示 + 用户回复。
+   数据独立于 state.data（不进 hrd.json、不参与整份同步）；回复只追加，不改原待办。 */
+var AURL='/api/hrd/agent/cards';
+var agentUi={data:null,error:'',busy:false,all:false};
+function agentStr(v){
+  if(v==null) return '';
+  if(typeof v!=='object') return String(v);
+  return String(v.text||v.title||v.name||JSON.stringify(v));
+}
+function agentArr(v){ return Array.isArray(v)?v:(v?[v]:[]); }
+function agentLoad(){
+  if(!remoteOk()||isLocalFile()||!rToken()||agentUi.busy) return Promise.resolve(false);
+  agentUi.busy=true;
+  return fetch(AURL,{headers:rHeaders(),cache:'no-store'}).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(d){
+    var changed=!agentUi.data||agentUi.data.stamp!==d.stamp||!!agentUi.error;
+    agentUi.busy=false; agentUi.data=d; agentUi.error='';
+    return changed;
+  })['catch'](function(e){
+    var changed=!agentUi.error;
+    agentUi.busy=false; agentUi.error='任务卡读取失败（'+((e&&e.message)||'网络异常')+'），稍后自动重试';
+    return changed;
+  }).then(function(changed){
+    if(changed&&state.page==='overview'&&!_modalOpen()) refreshAll();
+    return changed;
+  });
+}
+function agentRunLine(run){
+  if(!run||!run.batch) return '还没有批次记录';
+  var n=run.counts||{}, names={analyzed:'已分析',unchanged:'无变化',redline:'仅提醒期限',running:'处理中',pending:'处理中',error:'异常'};
+  var sum={}; Object.keys(n).forEach(function(k){ var l=names[k]||k; sum[l]=(sum[l]||0)+n[k]; });
+  return '批次 '+run.batch+' · '+(run.status==='done'?'已跑完':'处理中')+' · 共 '+(run.total||0)+' 条：'
+    +Object.keys(sum).map(function(k){ return k+' '+sum[k]; }).join('，')+' · 更新 '+pushFmtTime(run.updated);
+}
+function viewAgentCards(){
+  var d=agentUi.data, h='<div class="card" id="agentCards"><div class="sec-t"><span>任务推进卡';
+  if(!d) return h+'</span></div><div class="pd-empty">'+esc(agentUi.error||'正在读取任务卡…')+'</div></div>';
+  var list=[], cards=d.cards||{};
+  pushAllOpen().forEach(function(rec){ if(cards[rec._id]) list.push({rec:rec,c:cards[rec._id].card||{}}); });
+  function rank(x){
+    var a=x.c.analysis||{}, k=(x.c.due_state||{}).kind;
+    return k==='overdue'?0:(k==='soon'?1:(a.blocks_others?2:(agentArr(a.decisions_needed).length?3:4)));
+  }
+  list.sort(function(a,b){ return rank(a)-rank(b)||String(a.c.due||'9').localeCompare(String(b.c.due||'9')); });
+  h+=' <span class="pd-count">'+list.length+' 条</span></span><span class="pd-head-hint">'+esc(agentRunLine(d.run))+'</span></div>';
+  var errs=agentArr((d.run||{}).errors);
+  if(agentUi.error) h+='<div class="pd-err" style="margin:0 14px 10px">'+esc(agentUi.error)+'</div>';
+  if(errs.length) h+='<div class="pd-err" style="margin:0 14px 10px"><span>异常 '+errs.length+' 条：'
+    +esc(errs.map(function(e){ return agentStr(e.title)+'（'+agentStr(e.error)+'）'; }).join('；'))+'</span></div>';
+  if(!list.length) return h+'<div class="pd-empty">暂无任务卡</div></div>';
+  h+='<div class="pd-follow-list">';
+  (agentUi.all?list:list.slice(0,6)).forEach(function(x){ h+=agentRow(x.rec,x.c); });
+  h+='</div>';
+  if(list.length>6) h+='<button class="btn btn-sm pd-more" data-agent-all="1">'+(agentUi.all?'收起':'展开其余 '+(list.length-6)+' 条')+'</button>';
+  return h+'</div>';
+}
+function pushAllOpen(){
+  var rows=((state.data&&state.data.tasks)||[]).filter(function(r){ return r&&!r._deleted; }), par={};
+  rows.forEach(function(r){ if(r.parent_tid) par[r.parent_tid]=1; });
+  return rows.filter(function(r){ return r['状态']!=='已完成'&&!(r.tid&&par[r.tid]); });
+}
+function agentRow(rec,c){
+  var a=c.analysis||{}, q=agentArr(a.decisions_needed).length, ds=c.due_state||{};
+  return '<div class="pd-follow-item"><div class="pd-follow-main"><div class="pd-follow-title">'+esc(rec['标题']||'（未命名）')
+    +(a.level?'<span class="tag tag-blue">'+esc(a.level)+'</span>':'')
+    +(ds.text?'<span class="tag '+(ds.kind==='overdue'?'tag-red':(ds.kind==='soon'?'tag-amber':'tag-gray'))+'">'+esc(ds.text)+'</span>':'')
+    +(q?'<span class="tag tag-amber">待你决定 '+q+'</span>':'')+'</div>'
+    +'<div class="pd-follow-wait">'+esc(c.status==='redline'?(c.note||'仅提醒期限'):('下一步：'+(agentStr(a.next_step)||'未找到')))+'</div>'
+    +'</div><div class="pd-follow-acts"><button class="btn btn-sm btn-pri" data-agent-open="'+esc(rec._id)+'">查看任务卡</button></div></div>';
+}
+function agentList(title,items){
+  items=agentArr(items).map(agentStr).filter(Boolean);
+  if(!items.length) return '';
+  return '<h4>'+esc(title)+'</h4><ul>'+items.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>';
+}
+function agentTree(nodes,lv){
+  nodes=agentArr(nodes);
+  if(!nodes.length||lv>3) return '';
+  return '<ul>'+nodes.map(function(n){
+    var o=n&&typeof n==='object'?n:{title:n}, ex=[];
+    if(o.owner) ex.push('负责人 '+agentStr(o.owner));
+    if(agentArr(o.done_criteria).length) ex.push('完成标准：'+agentArr(o.done_criteria).map(agentStr).join('；'));
+    return '<li>'+esc(agentStr(o.title))+(ex.length?'<div class="pd-note">'+esc(ex.join(' · '))+'</div>':'')+agentTree(o.children,lv+1)+'</li>';
+  }).join('')+'</ul>';
+}
+function agentDecisions(list){
+  return agentArr(list).map(function(q,i){
+    var o=q&&typeof q==='object'?q:{question:q};
+    return '<div class="pd-next"><b>待你决定 '+(i+1)+'：'+esc(agentStr(o.question))+'</b><ul>'
+      +agentArr(o.options).map(function(p){
+        p=p&&typeof p==='object'?p:{name:p};
+        return '<li>'+esc(agentStr(p.name))+(p.pros?'｜利：'+esc(agentStr(p.pros)):'')+(p.cons?'｜弊：'+esc(agentStr(p.cons)):'')+'</li>';
+      }).join('')+'</ul>'+(o.recommended?'建议：'+esc(agentStr(o.recommended)):'')+'</div>';
+  }).join('');
+}
+function agentBody(e){
+  var c=e.card||{}, a=c.analysis, h='';
+  if(!a) return '<div class="pd-note">'+esc(c.note||'尚未分析')+'</div>';
+  h+='<p><b>目标：</b>'+esc(agentStr(a.goal))+'</p><p><b>下一步：</b>'+esc(agentStr(a.next_step))+'</p>';
+  if(a.waiting_for) h+='<p><b>等待：</b>'+esc(agentStr(a.waiting_for))+'</p>';
+  h+=agentDecisions(a.decisions_needed);
+  agentArr(a.artifacts).forEach(function(x){
+    x=x&&typeof x==='object'?x:{content:x};
+    h+='<details><summary>'+esc(agentStr(x.type)||'产出')+'：'+esc(agentStr(x.title))+'</summary>'+mdRender(agentStr(x.content))+'</details>';
+  });
+  if(agentArr(a.subtasks).length) h+='<h4>拆解</h4>'+agentTree(a.subtasks,1);
+  h+=agentList('完成标准',a.done_criteria);
+  if(agentArr(a.facts).length) h+='<h4>事实与来源</h4><ul>'+agentArr(a.facts).map(function(f){
+    f=f&&typeof f==='object'?f:{text:f};
+    return '<li>'+esc(agentStr(f.text))+'<div class="pd-note">来源：'+esc(agentStr(f.source)||'未找到')+(f.needs_check?' · 需核实是否现行':'')+'<br>原文：'+esc(agentStr(f.quote))+'</div></li>';
+  }).join('')+'</ul>';
+  h+=agentList('假设',a.assumptions)+agentList('来源冲突',a.conflicts)+agentList('缺口',a.gaps);
+  h+=agentList('复核后仍存疑',agentArr(a.review_issues).map(function(r){
+    return r&&typeof r==='object'?agentStr(r.claim)+' → 原文：'+agentStr(r.truth):r; }));
+  return h+'<div class="pd-note">分析于 '+esc(pushFmtTime(c.analyzed_at))+' · 邮件来源：'+esc(c.mail||'未接入')+'</div>';
+}
+function openAgentCard(id){
+  var e=((agentUi.data||{}).cards||{})[id], rec=pushTaskById(id);
+  if(!e){ toast('未找到该任务卡', 1); return; }
+  var fb=agentArr(e.feedback);
+  $('#modalBox').innerHTML='<div class="modal-h"><h3>'+esc((rec&&rec['标题'])||(e.card||{}).title||'任务卡')+'</h3><button class="icon-btn" id="agClose">✕</button></div>'
+    +'<div class="modal-b"><div class="agent-body" style="max-height:52vh;overflow:auto">'+agentBody(e)
+    +(fb.length?'<h4>我的回复</h4><ul>'+fb.map(function(f){ return '<li>'+esc(agentStr(f.text))+'<div class="pd-note">'+esc(pushFmtTime(f.at))+'</div></li>'; }).join('')+'</ul>':'')+'</div>'
+    +'<div class="f-row" style="margin-top:10px"><label>回复（下一批次会按你的回复重新分析）</label><textarea id="agText" maxlength="4000" placeholder="例如：1 选 A；杨烨已谈完"></textarea></div></div>'
+    +'<div class="modal-f"><button class="btn" id="agCancel">关闭</button><button class="btn btn-pri" id="agSend">提交回复</button></div>';
+  $('#modalBox').style.maxWidth='820px'; $('#mask').classList.add('show');
+  $('#agClose').addEventListener('click', closeModal);
+  $('#agCancel').addEventListener('click', closeModal);
+  $('#agSend').addEventListener('click', function(){ agentReply(id); });
+}
+function agentReply(id){
+  var box=$('#agText'), btn=$('#agSend'), text=String(box.value||'').trim(), hd=rHeaders();
+  if(!text){ toast('请先填写回复', 1); return; }
+  btn.disabled=true; hd['Content-Type']='application/json';
+  fetch(AURL+'/'+encodeURIComponent(id)+'/feedback',{method:'POST',headers:hd,body:JSON.stringify({text:text})}).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    closeModal(); toast('回复已保存，下一批次处理'); agentLoad();
+  })['catch'](function(e){
+    btn.disabled=false;                       // 保留输入，便于重试
+    toast('回复未保存（'+((e&&e.message)||'网络异常')+'），请重试', 1);
+  });
+}
 function bindPushDash(){
   var dash=$('#pushDash'); if(!dash||!dash.addEventListener) return;
   dash.addEventListener('click', function(e){
     var t=e.target;
-    var el=(t&&t.closest)?t.closest('[data-push-refresh],[data-push-brief],[data-push-more],[data-push-done],[data-push-reopen],[data-push-edit],[data-push-draft]'):null;
+    var el=(t&&t.closest)?t.closest('[data-push-refresh],[data-push-brief],[data-push-more],[data-push-done],[data-push-reopen],[data-push-edit],[data-push-draft],[data-agent-open],[data-agent-all]'):null;
     if(!el) return;
     e.preventDefault();
-    if(el.hasAttribute('data-push-refresh')){ pushRefresh(); return; }
+    if(el.hasAttribute('data-agent-open')){ openAgentCard(el.getAttribute('data-agent-open')); return; }
+    if(el.hasAttribute('data-agent-all')){ agentUi.all=!agentUi.all; refreshAll(); return; }
+    if(el.hasAttribute('data-push-refresh')){ agentLoad(); pushRefresh(); return; }
     if(el.hasAttribute('data-push-brief')){ openPushBrief(); return; }
     if(el.hasAttribute('data-push-more')){ var mk=el.getAttribute('data-push-more'); pushUi.expanded[mk]=!pushUi.expanded[mk]; refreshAll(); return; }
     if(el.hasAttribute('data-push-done')){ pushComplete(el.getAttribute('data-push-done')); return; }
@@ -6112,6 +6268,7 @@ function localOnlyPayload(d){
 }
 function remoteBoot(){
   if(!remoteOk()) return;
+  agentLoad();
   remoteGet().then(function(d){
     if(!d){ renderTopbar(); return; }                      // 断网或 401（401 已弹框）
     var hasServer=Object.keys(d.data||{}).some(function(k){ return (d.data[k]||[]).length; });
@@ -6209,6 +6366,7 @@ function sameSnapshot(d){
 function _modalOpen(){ var m=$('#mask'); return !!(m&&m.classList&&m.classList.contains('show')); }
 function syncPoll(){
   if(!remoteOk()||isLocalFile()||_remoteBusy) return Promise.resolve(null);
+  agentLoad();
   if(_modalOpen()) return Promise.resolve(null);      // 编辑中不应用，避免冲掉未保存输入
   return remoteGet().then(function(d){
     if(!d) return null;
