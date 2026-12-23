@@ -1115,6 +1115,90 @@ var HRV = (function(){
 
 </script>
 <!-- HRVIEW-HEAD-END -->
+<style id="push-dash-css">
+/* ---- 待办推进首页整合：简报 / 催办 / Agent 自动跟踪（2026-12-23）---- */
+.pd-wrap{display:flex;flex-direction:column;gap:16px;margin-bottom:16px}
+.pd-brief{padding:0;overflow:hidden}
+.pd-brief-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:16px 18px 12px;flex-wrap:wrap;background:linear-gradient(135deg,#f6f9ff 0%,#ffffff 62%);border-bottom:1px solid var(--line)}
+.pd-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--blue);background:#e8effd;border-radius:10px;padding:2px 8px;margin-bottom:6px}
+.pd-badge svg{width:13px;height:13px}
+.pd-title{font-size:16px;font-weight:600;line-height:1.35}
+.pd-sub{font-size:12px;color:var(--tx3);margin-top:4px;line-height:1.6}
+.pd-brief-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pd-brief-actions .btn[disabled]{opacity:.6;cursor:default}
+.pd-brief-body{padding:14px 18px 16px}
+.pd-sum-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.pd-sum{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fbfcfe;min-width:0}
+.pd-sum .v{font-size:21px;font-weight:700;line-height:1.2}
+.pd-sum .l{font-size:11.5px;color:var(--tx3);margin-top:2px}
+.pd-sum.pending .v{color:var(--blue)}
+.pd-sum.doing .v{color:#c07a10}
+.pd-sum.done .v{color:var(--green)}
+.pd-sum.overdue .v{color:var(--red)}
+.pd-sum.waiting .v{color:#6b4fd8}
+.pd-brief-line{font-size:12px;color:var(--tx2);margin-top:10px;line-height:1.7}
+.pd-sk{height:58px;border-radius:10px;background:linear-gradient(90deg,#eef1f6 25%,#f7f9fc 37%,#eef1f6 63%);background-size:400% 100%;animation:pdShimmer 1.3s ease infinite}
+@keyframes pdShimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+.pd-err{display:flex;align-items:center;gap:10px;justify-content:space-between;background:#fdf0f0;border:1px solid #f6c9cb;color:#a52a2f;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.55;flex-wrap:wrap;margin-bottom:12px}
+.pd-empty{text-align:center;padding:24px 16px;color:var(--tx3);font-size:12.5px;line-height:1.85}
+.pd-empty svg{width:30px;height:30px;margin:0 auto 6px;color:var(--green);opacity:.75}
+.pd-empty b{color:var(--tx2);font-size:13px}
+.pd-count{font-size:11px;font-weight:400;color:var(--tx3)}
+.pd-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.pd-col{background:#f4f6fa;border:1px solid var(--line);border-radius:12px;padding:10px;min-height:110px;min-width:0}
+.pd-col-h{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 9px;font-size:12.5px;font-weight:600;color:var(--tx2)}
+.pd-col-h .n{background:#e6eaf2;border-radius:9px;padding:1px 8px;font-size:11px;color:var(--tx2)}
+.pd-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:8px;box-shadow:var(--shadow);min-width:0;transition:border-color .15s}
+.pd-card:last-child{margin-bottom:0}
+.pd-card:hover{border-color:#c9d4e4}
+.pd-card.done{opacity:.82}
+.pd-card.saving{opacity:.6}
+.pd-card-top{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:6px}
+.pd-card-top .tag{font-size:10.5px;padding:1px 7px}
+.pd-updated{margin-left:auto;font-size:10.5px;color:var(--tx3);white-space:nowrap}
+.pd-card-title{font-size:13.5px;font-weight:600;line-height:1.45;word-break:break-word;overflow-wrap:anywhere}
+.pd-card.done .pd-card-title{color:var(--tx2);text-decoration:line-through;text-decoration-color:#c3cbd8}
+.pd-meta{display:flex;gap:3px 10px;flex-wrap:wrap;font-size:11.5px;color:var(--tx2);margin-top:6px;line-height:1.5}
+.pd-prog{display:flex;align-items:center;gap:8px;margin-top:8px}
+.pd-prog .pbar{flex:1;width:auto;height:6px;background:#edf0f5;border-radius:3px;overflow:hidden;display:block}
+.pd-prog .pbar i{display:block;height:100%;background:var(--blue);border-radius:3px}
+.pd-prog.done .pbar i{background:var(--green)}
+.pd-prog>span:last-child{font-size:11px;color:var(--tx3);min-width:30px;text-align:right}
+.pd-content{margin-top:7px;font-size:12px;color:var(--tx2);line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.pd-next{margin-top:6px;font-size:12px;color:#1d4f9c;background:#eef4fd;border-radius:7px;padding:6px 8px;line-height:1.55;word-break:break-word}
+.pd-note{margin-top:5px;font-size:11px;color:var(--tx3);line-height:1.55;word-break:break-word}
+.pd-card-foot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)}
+.pd-card-foot select{flex:1;min-width:84px;min-height:32px;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe;font-size:12px;color:var(--tx);outline:none}
+.pd-card-foot select:focus{border-color:var(--blue)}
+.pd-card-foot .btn{padding:4px 9px;font-size:12px;min-height:32px}
+.pd-saving{font-size:11px;color:var(--blue);margin-top:6px}
+.pd-follow-list{display:flex;flex-direction:column}
+.pd-follow-item{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;border-top:1px solid #f0f2f6;flex-wrap:wrap}
+.pd-follow-main{flex:1;min-width:220px}
+.pd-follow-title{font-size:13px;font-weight:600;line-height:1.5;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.pd-follow-title .tag{font-size:10.5px;padding:1px 7px}
+.pd-follow-wait{font-size:12px;color:var(--tx2);margin-top:4px;line-height:1.6;word-break:break-word}
+.pd-follow-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pd-head-hint{font-size:11px;color:var(--tx3);font-weight:400}
+.pd-more{width:100%;justify-content:center;margin-top:8px;background:#fff}
+.pd-edit-title{font-size:14px;font-weight:600;line-height:1.5;margin-bottom:12px;padding:8px 10px;background:#f7f9fc;border-radius:8px;word-break:break-word}
+@media (max-width:960px){
+  .pd-sum-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pd-board{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+  .pd-sum-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pd-brief-h{padding:14px}
+  .pd-brief-body{padding:12px 14px 14px}
+  .pd-brief-actions{width:100%}
+  .pd-brief-actions .btn{flex:1;justify-content:center;min-height:38px}
+  .pd-card-foot select{flex:1 1 100%;min-height:38px;font-size:13px}
+  .pd-card-foot .btn{flex:1;min-height:38px;font-size:12.5px;justify-content:center}
+  .pd-follow-acts{width:100%}
+  .pd-follow-acts .btn{flex:1;min-height:38px;justify-content:center}
+  .pd-edit .f-row input,.pd-edit .f-row select,.pd-edit .f-row textarea{font-size:16px}
+}
+</style>
 </head>
 <body>
 <div id="localGuard" class="local-guard" hidden><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span>此本地副本已停用 —— 请使用在线版本 <b class="lg-url">http://112.74.40.8/hrd/</b>（本副本只读，任何修改都不会同步到云端）</span></div>
@@ -3721,6 +3805,485 @@ function renderTimeboxView(){
 }
 function refreshAll(){ renderNav(); renderTopbar(); renderContent(); }
 
+/* >>> todo-push:begin（由 todo-push/tools/gen_home_seed.py 生成，勿手改）*/
+var PUSH_META={"generated_at":"2026-12-22T20:05:00+03:00","scan_date":"2026-12-22","scanned":21,"breakdown":{"A":2,"B":6,"C":5,"D":8},"overdue":2,"pushed":8,"quota":8,"timezone":"Europe/Istanbul"};
+var PUSH_SEED={"rvxiuoqp4mvjox2pq":{"cls":"D","note":"目标与资料均待补","action":"本轮未推进（8条推进额度已满）：归阻塞，缺资料","waitingFor":"等海波提供：保单号、诊疗/配镜票据、保单条款；可能需线下办理","owner":"","due":"","process_node":"","total":6},"r96r34e74mvpe6lrp":{"cls":"D","note":"缺理据与凭证","action":"本轮未推进（额度已满）：归阻塞，缺资料","waitingFor":"等海波提供：航班延误证明、票据、订票信息；需向航司/保险提交","owner":"","due":"","process_node":"","total":6},"rzgmabpj7mvz30igx":{"cls":"D","note":"逾期22天，进度20%","action":"已产出催办草稿（未发送）：向 Hande 要状态/卡点/新日期","waitingFor":"等 Hande（owner）：当前卡点、剩余步骤、预计完成日","owner":"Hande","due":"2026-11-30","process_node":"10.2.4 管理退出","total":6},"rqrs1rk69mw3kv33t":{"cls":"D","note":"进度10%，无截止日","action":"已产出催办草稿（未发送）：向 Yujie 要阶段/下一里程碑","waitingFor":"等 Yujie（owner）：当前阶段、下一里程碑与时间、需协调事项","owner":"Yujie","due":"","process_node":"10.2.2 校园招聘","total":6},"rvrzwqz83mwaq0fyj":{"cls":"B","note":"本地材料到11-02，缺11-02后里程碑/审批记录","action":"已产出《现状盘点与40天推进拆解》草稿（待确认3个问题）","waitingFor":"","owner":"","due":"2027-01-31","process_node":"10.13 人力资源支撑变革","total":7},"ri8eh5ew5mwuhs8nk":{"cls":"B","note":"目标与基线水平未定义","action":"本轮未推进（额度已满）：可产出4周外刊跟读计划+记录表","waitingFor":"","owner":"","due":"","process_node":"","total":6},"r8ejwowp5mwuht09z":{"cls":"B","note":"目标与基线未定义","action":"本轮未推进（额度已满）：可产出写作训练路径+题目清单","waitingFor":"","owner":"","due":"","process_node":"","total":6},"rdspqbts9mwuhtyu4":{"cls":"B","note":"台账69件 vs 磁盘51件，差18件/6个文件夹","action":"已产出《交接包缺口清单与收尾建议》草稿（待确认1处）","waitingFor":"","owner":"","due":"2027-02-27","process_node":"","total":7},"ruqeyurc4mwvqydhn":{"cls":"D","note":"进行中30%，本地目录未找到报告正文","action":"本轮未推进（额度已满）：归阻塞，缺资料","waitingFor":"缺待评审报告正文与评审标准；等报告提交方/海波提供","owner":"","due":"","process_node":"10.12 人力资源支撑DSTE","total":5},"r1vrc6cjzmwx55n2q":{"cls":"A","note":"A类，事后抽查","action":"已直接完成：检索并输出 Triple P vs PCIT 对比简报（含来源/选择规则/局限）","waitingFor":"","owner":"","due":"","process_node":"","total":8},"r1y16op3amwx560ht":{"cls":"A","note":"A类，事后抽查","action":"已直接完成：输出 Gottman 情绪辅导五步简报+话术+7天练习卡","waitingFor":"","owner":"","due":"","process_node":"","total":8},"re8nu7mkfmwx5950p":{"cls":"B","note":"备注含假期安排，可做议程草稿","action":"本轮未推进（额度已满）：可产出面对面复盘议程与提问清单","waitingFor":"","owner":"","due":"","process_node":"","total":7},"raactxh03mwyuzy56":{"cls":"C","note":"红线（AT）","action":"红线：AT敏感内容，不读取、不处理，已列入待我决策提示你自行处理","waitingFor":"","owner":"","due":"2026-12-17","process_node":"","total":null},"r7lvs8i7jmwyx5r04":{"cls":"C","note":"红线（薪酬）","action":"红线：薪酬，不参与打分，列入待我决策","waitingFor":"","owner":"张哲","due":"2027-01-31","process_node":"","total":null},"rbdwyx5ahmxehbsmo":{"cls":"C","note":"目标不清","action":"归C（目标不清）：列入待决策，只问一个关键问题：DESS 是哪项申请","waitingFor":"","owner":"","due":"","process_node":"","total":6},"rl5qjhtjdmxf0k78w":{"cls":"D","note":"无状态无进度，owner ece","action":"已产出催办草稿（未发送）：向 ece 澄清分析对象/用途/数据源/截止与格式","waitingFor":"等 ece（owner）：分析对象、用途、现有数据源、截止与交付格式","owner":"ece","due":"","process_node":"","total":5},"rrwwvh9j6mxkc3wk6":{"cls":"C","note":"红线（编制）","action":"红线：涉及编制，不参与打分，列入待我决策","waitingFor":"","owner":"","due":"","process_node":"10.1.3 资源配置计划","total":null},"rdzbk8p58mxocb92l":{"cls":"D","note":"待写纪要但无原始材料","action":"本轮未推进（额度已满）：归阻塞，缺资料","waitingFor":"缺会议原始记录/议程/参会人；等会议组织方或发言人提供","owner":"","due":"","process_node":"","total":5},"rede9hexcmxodqyya":{"cls":"B","note":"备注显示4人已完成；总名单缺","action":"本轮未推进（额度已满）：可产出谈话提纲+进度表（名单待补）","waitingFor":"","owner":"","due":"2027-01-10","process_node":"10.5.3 干部在岗管理","total":7},"rbls69ll5mxom3dvc":{"cls":"D","note":"P2，due 2027-01-31","action":"已产出催办草稿（未发送）+6项素材清单：向 Beyza 要提交状态","waitingFor":"等 Beyza（owner）：已交/未交部门、缺口项、是否需统一模板","owner":"Beyza","due":"2027-01-31","process_node":"10.6.1 管理文化宣传与员工沟通","total":7},"r52agachzmxyhu8ck":{"cls":"C","note":"目标不清","action":"归C（目标不清）：列入待决策，只问一个关键问题：个人习惯还是全员机制","waitingFor":"","owner":"","due":"","process_node":"","total":5}};
+var PUSH_BRIEF_MD="# 待办推进简报｜2026-12-22（Europe/Istanbul）\n\n> 数据源：工作台云端 state `/api/hrd/state`（2026-12-22 19:17 Istanbul 快照）｜范围：未完成叶子待办 21 条（系统待办与 MHR 流程节点待办为同一 tasks 集，按 `_id` 去重；已排除已完成 28 条、父容器任务 2 条）｜首次运行无历史状态日志 → 全量扫描。\n\n## 1. 概览\n\n**扫描 21 条｜A 2｜B 6｜C 5｜D 8｜逾期 2 条**（servrance 流程优化 11-30；AT改组方案 12-17）｜3 天内到期 0 条  \n**本轮推进 8 条**：A 2（已完成）＋ B 2（草稿待确认）＋ D 4（催办草稿，均未发送）；其余 13 条已逐条记入状态日志，下轮按序继续。  \n状态日志：`todo-push/state-log.md`、`todo-push/state-log.json`\n\n## 2. 待我决策（5 条，可直接回复“1A、2B”）\n\n| # | 事项                  | 截止日                | 要决定什么                       | 选项 A / B 及利弊（带数据）                                       | 推荐 | 不决定的后果                                 |\n| - | ------------------- | ------------------ | --------------------------- | ------------------------------------------------------- | -- | -------------------------------------- |\n| 1 | AT改组方案（12月业务管理小组会议） | 2026-12-17（逾期 5 天） | 红线：AT 敏感内容，不读取不处理；决定由谁处理    | A 你自行处理（不碰敏感内容）；B 仅授权我做到期提醒（不含内容；省一事但无实质推进）             | A  | 继续逾期；关联父任务「代表处AT改组」截止 2027-01-09、现 10% |\n| 2 | 工资框架刷新              | 2027-01-31（剩 40 天） | 红线：薪酬；定由谁、何时出首稿             | A 由 owner 张哲 12-31 前给初稿节点（快）；B 你先定 2027 框架口径再启动（稳但占你时间） | A  | 现进度 10%；40 天内难形成可上会方案                  |\n| 3 | 企业作战阵型              | 无截止日               | 红线：涉及编制；是否授权我做公开资料研究        | A 仅公开行业阵型案例研究（我能推进、不碰内部编制/人员数据）；B 你自行处理/暂缓              | A  | 继续挂起；备注中场景/阵型/编制/考核拆解无进展               |\n| 4 | DESS填写申请表           | 无截止日               | 目标不清：DESS 是哪项申请、用途/截止/提交对象？ | A 告知具体申请（我随即出材料清单+填表草稿）；B 暂缓                            | A  | 继续空转（无状态、无进度）                          |\n| 5 | 人人做复盘               | 无截止日               | 目标不清：个人习惯还是全员机制？            | A 先做个人版（我出 1 页复盘模板）；B 全员版（需你定对象/机制/时间）                  | A  | 继续挂起；若为全员要求，越晚启动越被动                    |\n\n## 3. 待我确认的草稿（2 条）\n\n| 事项                    | 产出链接                                       | 需重点看的 1 处                                                |\n| --------------------- | ------------------------------------------ | -------------------------------------------------------- |\n| 差异化2.0推行（B，40%→）      | `todo-push/2026-12-22/B_差异化2.0推行_推进包.md`   | 「本地未找到 11-02 后新版/里程碑」是否属实；3 个待确认：v1.5 审批状态、试点范围、谁盯 1 月节点 |\n| 人力资源总结复盘·交接准备（B，10%→） | `todo-push/2026-12-22/B_交接复盘_缺口清单与行动建议.md` | 台账 69 件 vs 磁盘 51 件（差 18 件、6 个文件夹）：是有意移出还是需找回？            |\n\n## 4. 已完成（A 类 2 条）\n\n| 事项                        | 做了什么                                                  | 产出链接                                                |\n| ------------------------- | ----------------------------------------------------- | --------------------------------------------------- |\n| 研究 结构化家长培训（Triple P、PCIT） | 对比简报：适用年龄/结构/时长/循证评级/费用/土耳其可获得性 + 选择规则 + 证据局限（11 条来源） | `todo-push/2026-12-22/A_研究_结构化家长培训_TripleP_PCIT.md` |\n| 研究 情绪辅导（Gottman 五步）       | 五步定义 + 家长话术 + 常见误区 + 7 天练习卡 + 证据局限（6 条来源）             | `todo-push/2026-12-22/A_研究_情绪辅导_Gottman五步.md`       |\n\n## 5. 阻塞（D 类，本轮 4 条已出催办草稿；均未发送）\n\n| 事项                               | 等谁 / 缺什么                                            | 催办草稿                                               |\n| -------------------------------- | --------------------------------------------------- | -------------------------------------------------- |\n| servrance+Notice period fee 流程优化 | Hande：当前卡点、剩余步骤、预计完成日（逾期 22 天，20%）                  | `todo-push/2026-12-22/D_催办_Hande_servrance流程优化.md` |\n| 土籍中国留学生招聘                        | Yujie：当前阶段、下一里程碑与时间、需协调事项（10%，无截止日）                 | `todo-push/2026-12-22/D_催办_Yujie_留学生招聘.md`         |\n| 人力资源部资料分析                        | ece：分析对象/用途、现有数据源、截止与交付格式（无进度）                      | `todo-push/2026-12-22/D_催办_ece_人力资源部资料分析.md`       |\n| 代表处年会素材收集                        | Beyza：已交/未交部门、缺口项、是否需统一模板（due 2027-01-31；附 6 项素材清单） | `todo-push/2026-12-22/D_催办_Beyza_年会素材收集.md`        |\n\n**本轮额度已满（8/8），其余 4 条 D 类下轮优先**：保险申报（缺保单号/票据/诊断资料）、迪雅菲莎索赔误机（缺延误证明/票据/订票信息）、服务组织外包讨论纪要（缺会议原始记录/议程/参会人）、HR内部运营报告评审（缺报告正文/评审标准）。\n\n---\n\n**边界说明**：本轮未改动任何原始待办、未发送任何消息、未改动 Desktop 交接文件；新增内容仅在 `工作台/todo-push/`。\n";
+var PUSH_DRAFTS={"rbls69ll5mxom3dvc":{"title":"催办草稿：代表处年会素材收集（Beyza）","md":"# 催办草稿：代表处年会素材收集（Beyza）\n\n> 待办：代表处年会素材收集｜ID：rbls69ll5mxom3dvc｜状态：无状态/无进度，P2（未设）\n> 截止：2027-01-31｜负责人：Beyza｜流程节点：10.6.1 管理文化宣传与员工沟通\n> 来源：工作台 state（2026-12-22 19:17 Istanbul）\n> 说明：**草稿，未发送**；发送属于对外动作，由你确认后自行发出。\n\n**收件人**：Beyzanur Bakac（工号 84386889，EBG/平台 HRBP，据 00_交接主文档.md）\n**建议主题**：Branch Annual Meeting materials — status check & checklist (due 31 Jan 2027)\n\n**正文（英文，可直接复制）**\n\nHi Beyza,\n\nChecking in on the **branch annual meeting material collection** (due 31 January 2027). To keep it on track, could you share:\n\n1. Which departments/teams have already submitted materials, and which are still pending?\n2. What is still missing or blocked (photos, videos, award lists, program items)?\n3. Do you need help with reminders or a consolidated template?\n\nTo make collection easier, here is the checklist I'm using:\n\n- [ ] 2026 business highlights / key results (per department)\n- [ ] Team stories or employee moments (photos/videos with consent)\n- [ ] Awards & recognitions list\n- [ ] Annual meeting program items / performances\n- [ ] Leader messages / speech materials\n- [ ] Copyright & privacy check for all photos/videos\n\nCould you send a short status by **30 December**? That gives us four weeks to close gaps before 31 January.\n\nThanks,\nBohai\n\n---\n\n**催办要点（中文备注）**\n- 等谁：Beyza；缺什么：各部门提交清单、缺口项、是否需要统一催办/模板。\n- 附带的 6 项素材清单可直接作为收集模板；如需我做成单独 Excel/表单，回复即可。\n"},"rzgmabpj7mvz30igx":{"title":"催办草稿：servrance + Notice period fee 流程优化（Hande）","md":"# 催办草稿：servrance + Notice period fee 流程优化（Hande）\n\n> 待办：servrance+Notice perid fee流程优化｜ID：rzgmabpj7mvz30igx｜状态：进行中，进度 20%，P2\n> 截止：2026-11-30（已逾期 22 天）｜负责人：Hande｜流程节点：10.2.4 管理退出\n> 来源：工作台 state（2026-12-22 19:17 Istanbul）\n> 说明：**草稿，未发送**；发送属于对外动作，由你确认后自行发出。\n\n**收件人**：Hande Meliha Bayrak（D&S 土研 HRBP，工号 917335，据 00_交接主文档.md）\n**建议主题**：Quick check — Service & Notice Period Fee process optimization (due 30 Nov)\n\n**正文（英文，可直接复制）**\n\nHi Hande,\n\nI'm reviewing the HR workbench and saw that **\"servrance + Notice period fee process optimization\"** is still open at **20%**, with a due date of **30 November** — now overdue. Could you help me update it? Specifically:\n\n1. Where does the process stand now — what has been completed and what remains?\n2. What is the main blocker (system, approval, data, vendor)?\n3. What is your expected completion date, and is there anything you need from me to unblock it?\n\nIf it is already closed in practice, just let me know and I'll update the tracker. It would help to have your reply by **24 December** so I can reflect it before the year-end review.\n\nThanks,\nBohai\n\n---\n\n**催办要点（中文备注）**\n- 等谁：Hande；缺什么：当前卡点、剩余步骤、预计完成日。\n- 这条已逾期 22 天且仅 20%，建议本轮只催\"状态 + 卡点 + 新日期\"三件事，不在群内展开细节。\n- 若 12-24 前无回复：把待办进度保持不变，在下次扫描时升级为\"需你决定是否改派/延期\"。\n"},"rqrs1rk69mw3kv33t":{"title":"催办草稿：土籍中国留学生招聘（Yujie）","md":"# 催办草稿：土籍中国留学生招聘（Yujie）\n\n> 待办：土籍中国留学生招聘｜ID：rqrs1rk69mw3kv33t｜状态：进行中，进度 10%，P2\n> 截止：未设置｜负责人：Yujie｜流程节点：10.2.2 校园招聘\n> 来源：工作台 state（2026-12-22 19:17 Istanbul）\n> 说明：**草稿，未发送**；发送属于对外动作，由你确认后自行发出。\n\n**收件人**：Yujie Zou（工号 84398247，组织与人员/招聘接口人，据 00_交接主文档.md）\n**建议主题**：同步一下「土籍中国留学生招聘」进展（当前 10%）\n\n**正文（中文，可直接复制）**\n\nYujie，你好：\n\n我在过工作台待办时看到「土籍中国留学生招聘」目前进度 10%，还没有截止日，流程节点挂在 10.2.2 校园招聘。想跟你确认三件事，方便我把这条推进起来：\n\n1. 目前进展到哪一步（渠道触达 / 简历收集 / 面试 / offer）？\n2. 下一里程碑是什么、大概什么时间？\n3. 需要我这边协调什么（预算、面试官、口径）？\n\n如果已经告一段落或口径有变化，也请告诉我最新状态，我来更新台账。争取 **12-25 前**给我一个简短回复即可，谢谢！\n\n海波\n\n---\n\n**催办要点（中文备注）**\n- 等谁：Yujie；缺什么：当前阶段、下一里程碑与时间、需要协调事项。\n- 建议同时补一个截止日（哪怕先填 2027-01-31），否则该条会长期无到期日。\n"},"rl5qjhtjdmxf0k78w":{"title":"催办草稿：人力资源部资料分析（ece）","md":"# 催办草稿：人力资源部资料分析（ece）\n\n> 待办：人力资源部资料分析｜ID：rl5qjhtjdmxf0k78w｜状态：无状态/无进度，未设截止\n> 负责人：ece｜分类：日常工作｜流程节点：未归类\n> 来源：工作台 state（2026-12-22 19:17 Istanbul）\n> 说明：**草稿，未发送**；发送属于对外动作，由你确认后自行发出。\n\n**收件人**：Ece Altas（Cloud HRBP，工号 84435020，据 00_交接主文档.md）\n**建议主题**：Clarify scope — HR department data analysis request\n\n**正文（英文，可直接复制）**\n\nHi Ece,\n\nI'm going through the HR workbench and noticed **\"人力资源部资料分析\" (HR department data analysis)** is still open, with no progress or due date recorded. Before I prepare anything, could you confirm:\n\n1. Which HR data or report is needed, and for what decision/audience?\n2. What data do you already have (source, time range, format), and what is still missing?\n3. What is the expected deadline and output format (slides, Excel, one-pager)?\n\nOnce I have these three points, I'll prepare the analysis outline and a first cut. A short reply by **25 December** would be great.\n\nThanks,\nBohai\n\n---\n\n**催办要点（中文备注）**\n- 等谁：ece；缺什么：分析对象（哪份数据/报告）、用途、现有数据源、截止时间与交付格式。\n- 这条目前无状态无进度，先问清\"要什么\"比直接做更省时间；如果 ece 也说不清，下次扫描可归 C 由你定范围。\n"}};
+/* >>> todo-push:end */
+
+/* ---- 待办推进首页整合：简报 / 催办 / Agent 自动跟踪 ----
+   数据口径：跟踪事项 = PUSH_SEED 中的未完成叶子待办；实时字段（状态/进度/优先级/
+   负责人/截止/备注）直接取 state.data.tasks 当前记录，首页完成、改状态、改内容后
+   汇总即时重算。用户补充/改写的字段落到 task._push，随既有 /api/hrd/state 同步；
+   未改写时以种子说明兜底——不新增后端字段，不改既有同步/墓碑/合并语义。 */
+var pushUi={loading:false,error:'',savingId:'',lastRefresh:'',expanded:{}};
+
+function pushTs(v){
+  if(!v) return 0;
+  var t=new Date(v).getTime();
+  return isNaN(t)?0:t;
+}
+function pushFmtTime(v){
+  if(!v) return '—';
+  var d=new Date(v);
+  if(isNaN(d.getTime())) return String(v).slice(0,16);
+  return ('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+}
+function pushStatusLabel(s){
+  return s==='done'?'已完成':(s==='doing'?'进行中':'待处理');
+}
+function pushTagClsPrio(p){
+  return p==='P0'?'tag-red':(p==='P1'?'tag-amber':'tag-gray');
+}
+function pushClsTag(c){
+  return c==='A'?'tag-green':(c==='B'?'tag-blue':(c==='C'?'tag-amber':'tag-purple'));
+}
+function pushRawStatus(rec){
+  var s=String((rec&&rec['状态'])||'').trim();
+  if(s==='已完成') return 'done';
+  if(s==='进行中') return 'doing';
+  return 'pending';
+}
+function pushIsTarget(rec, target){
+  var raw=String((rec&&rec['状态'])||'').trim();
+  if(target==='done') return raw==='已完成';
+  if(target==='doing') return raw==='进行中';
+  return !raw||raw==='暂停';
+}
+function pushDaysUntil(due){
+  if(!due) return null;
+  var a=new Date(String(due).slice(0,10)+'T00:00:00');
+  var b=new Date(todayStr()+'T00:00:00');
+  if(isNaN(a.getTime())||isNaN(b.getTime())) return null;
+  return Math.round((a-b)/86400000);
+}
+function pushTaskById(id){
+  var rows=(state.data&&state.data.tasks)||[];
+  for(var i=0;i<rows.length;i++){ if(rows[i]&&rows[i]._id===id&&!rows[i]._deleted) return rows[i]; }
+  return null;
+}
+function pushTrackedTasks(){
+  var rows=(state.data&&state.data.tasks)||[];
+  return rows.filter(function(r){
+    if(!r||r._deleted) return false;
+    return !!(PUSH_SEED[r._id]||(r._push&&r._push.tracked));
+  });
+}
+function pushInfo(rec){
+  var seed=PUSH_SEED[rec._id]||{}, ov=rec._push||{};
+  var status=pushRawStatus(rec);
+  var due=String(rec['截止']||seed.due||'').slice(0,10);
+  var overdue=!!(due&&due<todayStr()&&status!=='done');
+  var prio=String(rec['优先级']||ov.priority||'').trim().toUpperCase();
+  var derived=false;
+  if(prio!=='P0'&&prio!=='P1'&&prio!=='P2'){
+    derived=true;
+    if(overdue) prio='P0';
+    else if(seed.cls==='A'||seed.cls==='B'||seed.cls==='C') prio='P1';
+    else if(due&&pushDaysUntil(due)!==null&&pushDaysUntil(due)<=3) prio='P1';
+    else prio='P2';
+  }
+  var prog=Number(rec['进度']);
+  if(!isFinite(prog)||prog<0) prog=0;
+  if(status==='done') prog=100;
+  if(prog>100) prog=100;
+  return {
+    rec:rec, id:rec._id, title:String(rec['标题']||'（未命名）'),
+    cls:String(ov.cls||seed.cls||''),
+    status:status, overdue:overdue, due:due,
+    priority:prio, priorityDerived:derived, progress:Math.round(prog),
+    owner:String(rec['负责人']||seed.owner||'').trim(),
+    process:String(rec.process_node||seed.process_node||''),
+    note:String(seed.note||''),
+    action:String(ov.action!==undefined?ov.action:(seed.action||'')),
+    content:String(rec['备注']==null?'':rec['备注']),
+    next:String(ov.next===undefined?'':ov.next),
+    waitFor:String(ov.waitFor===undefined?(seed.waitingFor||''):ov.waitFor),
+    hasDraft:!!PUSH_DRAFTS[rec._id],
+    updatedAt:String(ov.updatedAt||rec._mtime||PUSH_META.generated_at||'')
+  };
+}
+function pushSummary(infos){
+  var s={total:infos.length,pending:0,doing:0,done:0,overdue:0,waiting:0,high:0,
+    cls:{A:0,B:0,C:0,D:0},lastUpdated:''};
+  var maxTs=0;
+  infos.forEach(function(it){
+    if(s[it.status]!==undefined) s[it.status]++;
+    if(it.overdue) s.overdue++;
+    if(it.status!=='done'&&(it.cls==='D'||it.waitFor)) s.waiting++;
+    if(it.status!=='done'&&(it.priority==='P0'||it.priority==='P1')) s.high++;
+    if(it.cls&&s.cls[it.cls]!==undefined) s.cls[it.cls]++;
+    var ts=pushTs(it.updatedAt);
+    if(ts>maxTs){ maxTs=ts; s.lastUpdated=it.updatedAt; }
+  });
+  if(!s.lastUpdated) s.lastUpdated=PUSH_META.generated_at||'';
+  return s;
+}
+function pushSort(a,b){
+  if(a.status==='done'&&b.status==='done') return pushTs(b.updatedAt)-pushTs(a.updatedAt);
+  var ao=a.overdue?0:1, bo=b.overdue?0:1;
+  if(ao!==bo) return ao-bo;
+  var pa=PRIO_RANK[a.priority], pb=PRIO_RANK[b.priority];
+  pa=pa===undefined?9:pa; pb=pb===undefined?9:pb;
+  if(pa!==pb) return pa-pb;
+  if(a.due&&b.due&&a.due!==b.due) return a.due<b.due?-1:1;
+  if(a.due&&!b.due) return -1;
+  if(!a.due&&b.due) return 1;
+  return pushTs(b.updatedAt)-pushTs(a.updatedAt);
+}
+function viewPushBrief(all,sum){
+  var h='<div class="card pd-brief" id="pushBrief">';
+  h+='<div class="pd-brief-h"><div><div class="pd-badge">'+icon('cpu')+' Agent 简报</div>'
+    +'<div class="pd-title">待办推进简报</div>'
+    +'<div class="pd-sub">最近扫描 '+esc(pushFmtTime(PUSH_META.generated_at))+' · 分类 A '+sum.cls.A+' / B '+sum.cls.B+' / C '+sum.cls.C+' / D '+sum.cls.D
+    +' · 最近更新 '+esc(pushFmtTime(sum.lastUpdated))
+    +(pushUi.lastRefresh?' · 上次刷新 '+esc(pushFmtTime(pushUi.lastRefresh)):'')+'</div></div>'
+    +'<div class="pd-brief-actions">'
+    +'<button class="btn btn-sm" data-push-brief="1">查看完整简报</button>'
+    +'<button class="btn btn-sm btn-pri" data-push-refresh="1"'+(pushUi.loading?' disabled':'')+'>'+(pushUi.loading?'刷新中…':'↻ 刷新汇总')+'</button>'
+    +'</div></div>';
+  h+='<div class="pd-brief-body">';
+  if(pushUi.error){
+    h+='<div class="pd-err" role="alert"><span>'+esc(pushUi.error)+'</span><button class="btn btn-sm" data-push-refresh="1">重试</button></div>';
+  }
+  if(pushUi.loading){
+    h+='<div class="pd-sum-grid" aria-busy="true"><div class="pd-sk"></div><div class="pd-sk"></div><div class="pd-sk"></div><div class="pd-sk"></div><div class="pd-sk"></div></div>'
+      +'<div class="pd-sk" style="height:14px;margin-top:12px;max-width:420px"></div>';
+  }else if(!sum.total){
+    h+='<div class="pd-empty" style="padding:16px">暂无跟踪数据，可点击「刷新汇总」重试。</div>';
+  }else{
+    var tiles=[
+      {k:'pending',v:sum.pending,l:'待处理'},
+      {k:'doing',v:sum.doing,l:'进行中'},
+      {k:'done',v:sum.done,l:'已完成'},
+      {k:'overdue',v:sum.overdue,l:'逾期'},
+      {k:'waiting',v:sum.waiting,l:'催办中'}
+    ];
+    h+='<div class="pd-sum-grid">';
+    tiles.forEach(function(t){ h+='<div class="pd-sum '+t.k+'"><div class="v">'+t.v+'</div><div class="l">'+t.l+'</div></div>'; });
+    h+='</div><div class="pd-brief-line">本轮已推进 '+PUSH_META.pushed+'/'+PUSH_META.quota+' 条；'
+      +(sum.overdue?('有 '+sum.overdue+' 条逾期优先处理；'):'无逾期事项；')
+      +'催办中 '+sum.waiting+' 条；高优先级（P0/P1）未完成 '+sum.high+' 条。</div>';
+  }
+  h+='</div></div>';
+  return h;
+}
+function pushCardHtml(it){
+  var h='<div class="pd-card '+it.status+(pushUi.savingId===it.id?' saving':'')+'" data-push-id="'+esc(it.id)+'">';
+  h+='<div class="pd-card-top">'
+    +'<span class="tag '+pushTagClsPrio(it.priority)+'" title="'+(it.priorityDerived?'按逾期/截止自动推导，可在编辑中手动设置':'手动设置')+'">'+it.priority+'</span>'
+    +(it.cls?'<span class="tag '+pushClsTag(it.cls)+'" title="Agent 推进分类">'+esc(it.cls)+' 类</span>':'')
+    +(it.overdue?'<span class="tag tag-red">逾期'+(it.due?' '+esc(it.due.slice(5)):'')+'</span>':(it.due?'<span class="tag tag-gray">截止 '+esc(it.due.slice(5))+'</span>':''))
+    +'<span class="pd-updated" title="更新时间 '+esc(it.updatedAt)+'">更新 '+esc(pushFmtTime(it.updatedAt))+'</span>'
+    +'</div>';
+  h+='<div class="pd-card-title">'+esc(it.title)+'</div>';
+  h+='<div class="pd-meta">'
+    +'<span>负责人 '+esc(it.owner||'我')+'</span>'
+    +(it.process?'<span>'+esc(it.process)+'</span>':'')
+    +'</div>';
+  h+='<div class="pd-prog'+(it.status==='done'?' done':'')+'"><span class="pbar"><i style="width:'+it.progress+'%"></i></span><span>'+it.progress+'%</span></div>';
+  if(it.content) h+='<div class="pd-content">'+esc(it.content)+'</div>';
+  if(it.next) h+='<div class="pd-next">下一步：'+esc(it.next)+'</div>';
+  if(it.action||it.note) h+='<div class="pd-note">Agent：'+esc(it.action||it.note)+(it.action&&it.note?' · '+esc(it.note):'')+'</div>';
+  h+='<div class="pd-card-foot">'
+    +'<select data-push-status="'+esc(it.id)+'" aria-label="更新「'+esc(it.title)+'」状态">'
+    +'<option value="pending"'+(it.status==='pending'?' selected':'')+'>待处理</option>'
+    +'<option value="doing"'+(it.status==='doing'?' selected':'')+'>进行中</option>'
+    +'<option value="done"'+(it.status==='done'?' selected':'')+'>已完成</option>'
+    +'</select>'
+    +(it.status!=='done'?'<button class="btn btn-sm btn-pri" data-push-done="'+esc(it.id)+'">完成</button>'
+                       :'<button class="btn btn-sm" data-push-reopen="'+esc(it.id)+'">重开</button>')
+    +'<button class="btn btn-sm" data-push-edit="'+esc(it.id)+'">编辑</button>'
+    +(it.hasDraft?'<button class="btn btn-sm" data-push-draft="'+esc(it.id)+'">催办草稿</button>':'')
+    +'</div>';
+  if(pushUi.savingId===it.id) h+='<div class="pd-saving">保存并同步中…</div>';
+  h+='</div>';
+  return h;
+}
+function viewPushFollow(all){
+  var list=all.filter(function(it){ return it.status!=='done'&&(it.cls==='D'||it.waitFor); }).sort(pushSort);
+  var h='<div class="card pd-follow" id="pushFollow"><div class="sec-t"><span>催办事项 <span class="pd-count">'+list.length+' 条</span></span>'
+    +'<span style="font-size:11px;color:var(--tx3);font-weight:400">等他人 / 缺资料 · 草稿需你确认后再发送</span></div>';
+  if(!list.length){ h+='<div class="pd-empty" style="padding:18px">暂无催办事项</div>'; return h+'</div>'; }
+  h+='<div class="pd-follow-list">';
+  list.forEach(function(it){
+    h+='<div class="pd-follow-item" data-push-id="'+esc(it.id)+'"><div class="pd-follow-main">'
+      +'<div class="pd-follow-title">'+esc(it.title)
+      +'<span class="tag '+pushTagClsPrio(it.priority)+'">'+it.priority+'</span>'
+      +(it.cls?'<span class="tag '+pushClsTag(it.cls)+'">'+esc(it.cls)+'</span>':'')
+      +(it.due?'<span class="tag '+(it.overdue?'tag-red':'tag-gray')+'">'+(it.overdue?'逾期 ':'截止 ')+esc(it.due.slice(5))+'</span>':'')
+      +'<span class="tag '+(it.status==='doing'?'tag-amber':'tag-gray')+'">'+pushStatusLabel(it.status)+'</span>'
+      +'</div>'
+      +'<div class="pd-follow-wait">'+esc(it.waitFor||'等待对方反馈')+(it.owner?' · 等 <b>'+esc(it.owner)+'</b>':'')+'</div>'
+      +(it.action?'<div class="pd-note">Agent 动作：'+esc(it.action)+'</div>':'')
+      +'</div><div class="pd-follow-acts">'
+      +(it.hasDraft?'<button class="btn btn-sm btn-pri" data-push-draft="'+esc(it.id)+'">查看草稿</button>'
+                   :'<span class="tag tag-gray" style="font-size:11px">缺资料/待补充</span>')
+      +'<button class="btn btn-sm" data-push-edit="'+esc(it.id)+'">更新</button>'
+      +'</div></div>';
+  });
+  h+='</div></div>';
+  return h;
+}
+function viewPushDash(){
+  var all=pushTrackedTasks().map(pushInfo);
+  var sum=pushSummary(all);
+  var h='<div class="pd-wrap" id="pushDash">';
+  h+=viewPushBrief(all,sum);
+  if(pushUi.loading){
+    h+='<div class="card"><div class="sec-t"><span>催办事项 <span class="pd-count">加载中…</span></span></div>'
+      +'<div style="padding:0 12px 14px"><div class="pd-sk" style="height:76px"></div></div></div>'
+      +'<div class="card"><div class="sec-t"><span>Agent 自动跟踪 <span class="pd-count">加载中…</span></span></div>'
+      +'<div style="padding:0 12px 14px"><div class="pd-sk" style="height:120px"></div></div></div>';
+    return h+'</div>';
+  }
+  if(!all.length){
+    h+='<div class="card"><div class="sec-t"><span>Agent 自动跟踪</span></div>'
+      +'<div class="pd-empty">'+icon('check')+'<div><b>暂无跟踪事项</b></div>'
+      +'<div>当前没有可汇总的待办跟踪数据，可点击「刷新汇总」从云端重新拉取。</div>'
+      +'<div style="margin-top:10px"><button class="btn btn-sm btn-pri" data-push-refresh="1">刷新汇总</button></div></div></div>';
+    return h+'</div>';
+  }
+  h+=viewPushFollow(all);
+  var cols=[{k:'pending',label:'待处理'},{k:'doing',label:'进行中'},{k:'done',label:'已完成'}];
+  h+='<div class="card" style="padding:12px"><div class="sec-t" style="padding:2px 4px 10px"><span>Agent 自动跟踪 <span class="pd-count">'+all.length+' 条</span></span>'
+    +'<span class="pd-head-hint">可直接完成、改状态、编辑内容；改动即时重算汇总并同步</span></div>'
+    +'<div class="pd-board" id="pushBoard">';
+  cols.forEach(function(c){
+    var list=all.filter(function(it){ return it.status===c.k; }).sort(pushSort);
+    var expanded=!!pushUi.expanded[c.k];
+    var shown=(expanded||list.length<=4)?list:list.slice(0,4);
+    h+='<div class="pd-col" data-push-col="'+c.k+'"><div class="pd-col-h"><span>'+c.label+'</span><span class="n">'+list.length+'</span></div>';
+    if(!list.length){
+      h+='<div class="bempty">'+(c.k==='done'?'暂无已完成事项，完成后会出现在这里':(c.k==='doing'?'暂无进行中事项':'暂无待处理事项'))+'</div>';
+    }
+    shown.forEach(function(it){ h+=pushCardHtml(it); });
+    if(list.length>4){
+      h+='<button class="btn btn-sm pd-more" data-push-more="'+c.k+'">'+(expanded?'收起':('展开其余 '+(list.length-4)+' 条'))+'</button>';
+    }
+    h+='</div>';
+  });
+  h+='</div></div>';
+  h+='</div>';
+  return h;
+}
+function pushTouch(rec){
+  rec._mtime=nowIso();
+  rec._push=rec._push||{};
+  rec._push.tracked=true;
+  rec._push.updatedAt=rec._mtime;
+}
+function pushSetStatus(rec, target){
+  if(pushIsTarget(rec, target)) return false;
+  var cur=pushRawStatus(rec);
+  rec._touched=rec._touched||{};
+  if(target==='done'){
+    taskDoneAction(rec, true);
+    rec._touched['状态']=1; rec._touched['完成日']=1; rec._touched['进度']=1;
+  }else if(target==='doing'){
+    if(cur==='done'){ taskDoneAction(rec, false); }
+    else{ setTaskStatus(rec, '进行中'); }
+    if(!Number(rec['进度'])){ rec['进度']=10; rec._touched['进度']=1; }
+    rec._touched['状态']=1;
+  }else{
+    if(cur==='done'){ taskDoneAction(rec, false); }
+    rec['状态']=''; rec['完成日']=''; rec['进度']=0;
+    rec._touched['状态']=1; rec._touched['完成日']=1; rec._touched['进度']=1;
+  }
+  if(rec.tid) recalcUp(rec.tid);
+  rec._mtime=nowIso();
+  return true;
+}
+function pushCommit(rec, okMsg, beforeSnapshot){
+  var id=rec?rec._id:'';
+  try{ saveData('tasks', state.data.tasks); }catch(e){}
+  var online=remoteOk()&&!isLocalFile()&&!!rToken();
+  if(!online){
+    pushUi.savingId='';
+    refreshAll();
+    toast(okMsg+'（本机已保存；未连接云端）');
+    return;
+  }
+  if(_putTimer){ clearTimeout(_putTimer); _putTimer=null; }   // 明确同步一次即可，避免 600ms 后重复 PUT
+  pushUi.savingId=id; pushUi.error='';
+  refreshAll();
+  function rollback(){
+    if(beforeSnapshot){
+      try{
+        state.data.tasks=JSON.parse(beforeSnapshot);
+        try{ localStorage.setItem(LS+'tasks', JSON.stringify(state.data.tasks)); }catch(e){}
+      }catch(e){}
+    }
+  }
+  remotePut(snapshotState()).then(function(ok){
+    pushUi.savingId='';
+    if(ok){
+      pushUi.lastRefresh=nowIso();
+      toast(okMsg+'，已同步云端');
+    }else{
+      rollback();
+      pushUi.error='云端同步失败，本次修改已还原；请检查网络或同步口令后重试。';
+      toast('云端同步失败，本次修改已还原', 1);
+    }
+    if(state.page==='overview') refreshAll(); else renderTopbar();
+  })['catch'](function(){
+    pushUi.savingId='';
+    rollback();
+    pushUi.error='云端同步异常，本次修改已还原；请稍后重试。';
+    toast('云端同步异常，本次修改已还原', 1);
+    if(state.page==='overview') refreshAll(); else renderTopbar();
+  });
+}
+function pushComplete(id){
+  var rec=pushTaskById(id);
+  if(!rec){ toast('未找到该事项，可能已被删除', 1); return; }
+  if(pushRawStatus(rec)==='done'){ toast('该事项已完成'); refreshAll(); return; }
+  var before=JSON.stringify(state.data.tasks);
+  pushSetStatus(rec, 'done');
+  pushTouch(rec);
+  pushCommit(rec, '已完成并更新汇总', before);
+}
+function pushReopen(id){
+  var rec=pushTaskById(id);
+  if(!rec){ toast('未找到该事项，可能已被删除', 1); return; }
+  if(pushRawStatus(rec)!=='done'){ toast('该事项尚未完成'); refreshAll(); return; }
+  var before=JSON.stringify(state.data.tasks);
+  pushSetStatus(rec, 'doing');
+  pushTouch(rec);
+  pushCommit(rec, '已重新打开为进行中', before);
+}
+function pushChangeStatus(id, target){
+  if(['pending','doing','done'].indexOf(target)<0) target='pending';
+  var rec=pushTaskById(id);
+  if(!rec){ toast('未找到该事项，可能已被删除', 1); return; }
+  if(pushIsTarget(rec,target)){ toast('状态未变化'); refreshAll(); return; }
+  var before=JSON.stringify(state.data.tasks);
+  pushSetStatus(rec, target);
+  pushTouch(rec);
+  pushCommit(rec, '已更新为「'+pushStatusLabel(target)+'」', before);
+}
+function pushRefresh(){
+  if(pushUi.loading) return;
+  pushUi.loading=true; pushUi.error='';
+  if(state.page==='overview') refreshAll();
+  function finish(ok, msg){
+    pushUi.loading=false;
+    if(ok){ pushUi.error=''; pushUi.lastRefresh=nowIso(); }
+    else{ pushUi.error=msg; }
+    if(state.page==='overview') refreshAll();
+    toast(msg, !ok);
+  }
+  if(!remoteOk()){ setTimeout(function(){ finish(false,'当前环境无法连接云端，显示本机数据'); }, 120); return; }
+  if(!rToken()){ setTimeout(function(){ finish(false,'尚未连接云端（未设置同步密码），显示本机数据'); }, 120); return; }
+  remoteGet().then(function(d){
+    if(!d){ finish(false,'无法连接云端或同步口令失效，显示上次保存的数据'); return; }
+    var changed=0;
+    if(!sameSnapshot(d)){
+      try{ changed=applyRemote(d); }
+      catch(e){ finish(false,'云端数据应用失败：'+((e&&e.message)||'未知错误')); return; }
+    }
+    finish(true, '汇总已刷新'+(changed?('，同步 '+changed+' 条变更'):'，数据已是最新'));
+  })['catch'](function(){ finish(false,'刷新异常，请检查网络后重试'); });
+}
+function openPushBrief(){
+  var h='<div class="modal-h"><h3>待办推进简报 · '+esc(PUSH_META.scan_date)+'</h3><button class="icon-btn" id="pbClose">✕</button></div>'
+    +'<div class="modal-b"><div style="max-height:62vh;overflow:auto">'+(PUSH_BRIEF_MD?mdRender(PUSH_BRIEF_MD):'<div style="color:var(--tx3)">暂无简报正文</div>')+'</div></div>'
+    +'<div class="modal-f"><button class="btn btn-pri" id="pbOk">关闭</button></div>';
+  $('#modalBox').innerHTML=h; $('#modalBox').style.maxWidth='760px'; $('#mask').classList.add('show');
+  $('#pbClose').addEventListener('click', closeModal);
+  $('#pbOk').addEventListener('click', closeModal);
+}
+function openPushDraft(id){
+  var d=PUSH_DRAFTS[id];
+  if(!d){ toast('未找到该事项的催办草稿', 1); return; }
+  var h='<div class="modal-h"><h3>'+esc(d.title||'催办草稿')+'</h3><button class="icon-btn" id="pdClose">✕</button></div>'
+    +'<div class="modal-b"><div style="max-height:62vh;overflow:auto">'+mdRender(d.md||'')+'</div>'
+    +'<div class="pd-note" style="margin-top:10px">草稿仅为待确认版本，尚未发送；发送前请核对对象与措辞。</div></div>'
+    +'<div class="modal-f"><button class="btn btn-pri" id="pdOk">关闭</button></div>';
+  $('#modalBox').innerHTML=h; $('#modalBox').style.maxWidth='680px'; $('#mask').classList.add('show');
+  $('#pdClose').addEventListener('click', closeModal);
+  $('#pdOk').addEventListener('click', closeModal);
+}
+function openPushEdit(id){
+  var rec=pushTaskById(id);
+  if(!rec){ toast('未找到该事项，可能已被删除', 1); return; }
+  var it=pushInfo(rec);
+  var curPrio=String(rec['优先级']||'').trim().toUpperCase();
+  function opts(list, cur){
+    return list.map(function(o){
+      return '<option value="'+esc(o.v)+'"'+(o.v===cur?' selected':'')+'>'+esc(o.l)+'</option>';
+    }).join('');
+  }
+  var h='<div class="modal-h"><h3>更新事项</h3><button class="icon-btn" id="peClose">✕</button></div>'
+    +'<div class="modal-b"><form id="pushEditForm" class="pd-edit">'
+    +'<div class="pd-edit-title">'+esc(it.title)+'</div>'
+    +'<div class="f-grid">'
+    +'<div class="f-row"><label>状态</label><select id="peStatus">'+opts([{v:'pending',l:'待处理'},{v:'doing',l:'进行中'},{v:'done',l:'已完成'}], it.status)+'</select></div>'
+    +'<div class="f-row"><label>优先级 <span style="color:var(--tx3);font-weight:400">（自动=按逾期/截止推导）</span></label><select id="pePrio">'+opts([{v:'',l:'自动（当前 '+it.priority+'）'},{v:'P0',l:'P0'},{v:'P1',l:'P1'},{v:'P2',l:'P2'}], curPrio)+'</select></div>'
+    +'<div class="f-row"><label>进度（0–100）</label><input id="peProgress" type="number" min="0" max="100" step="5" value="'+it.progress+'"></div>'
+    +'<div class="f-row"><label>截止日</label><input id="peDue" type="date" value="'+esc(it.due)+'"></div>'
+    +'</div>'
+    +'<div class="f-row"><label>事项内容 / 备注</label><textarea id="peContent" placeholder="补充背景、资料清单、下一步要点…">'+esc(it.content)+'</textarea></div>'
+    +'<div class="f-row"><label>下一步行动</label><input id="peNext" type="text" value="'+esc(it.next)+'" placeholder="例如：向 Hande 要剩余步骤与预计完成日"></div>'
+    +'<div class="f-row"><label>等待 / 卡点</label><input id="peWait" type="text" value="'+esc(it.waitFor)+'" placeholder="等谁、缺什么"></div>'
+    +'</form></div>'
+    +'<div class="modal-f"><button class="btn" id="peCancel">取消</button><button class="btn btn-pri" id="peSave">保存更新</button></div>';
+  $('#modalBox').innerHTML=h; $('#modalBox').style.maxWidth='620px'; $('#mask').classList.add('show');
+  $('#peClose').addEventListener('click', closeModal);
+  $('#peCancel').addEventListener('click', closeModal);
+  $('#peSave').addEventListener('click', function(){
+    var nStatus=$('#peStatus').value;
+    var nPrio=$('#pePrio').value;
+    var nProg=parseInt($('#peProgress').value, 10); if(isNaN(nProg)) nProg=0;
+    nProg=Math.max(0, Math.min(100, nProg));
+    var nDue=String($('#peDue').value||'').trim();
+    var nContent=$('#peContent').value;
+    var nNext=$('#peNext').value.trim();
+    var nWait=$('#peWait').value.trim();
+    if(nDue && !/^\d{4}-\d{2}-\d{2}$/.test(nDue)){ toast('截止日格式不正确', 1); return; }
+    var before=JSON.stringify(state.data.tasks);
+    pushSetStatus(rec, nStatus);
+    rec._touched=rec._touched||{};
+    if(nPrio){ rec['优先级']=nPrio; } else if(rec['优先级']){ delete rec['优先级']; }
+    rec._touched['优先级']=1;
+    rec['备注']=nContent; rec._touched['备注']=1;
+    rec['截止']=nDue; rec._touched['截止']=1;
+    if(pushRawStatus(rec)!=='done'){ rec['进度']=nProg; rec._touched['进度']=1; }
+    rec._push=rec._push||{};
+    rec._push.tracked=true;
+    rec._push.next=nNext;
+    rec._push.waitFor=nWait;
+    if(rec._push.priority){ delete rec._push.priority; }
+    pushTouch(rec);
+    if(rec.tid) recalcUp(rec.tid);
+    closeModal();
+    pushCommit(rec, '事项已更新', before);
+  });
+}
+function bindPushDash(){
+  var dash=$('#pushDash'); if(!dash||!dash.addEventListener) return;
+  dash.addEventListener('click', function(e){
+    var t=e.target;
+    var el=(t&&t.closest)?t.closest('[data-push-refresh],[data-push-brief],[data-push-more],[data-push-done],[data-push-reopen],[data-push-edit],[data-push-draft]'):null;
+    if(!el) return;
+    e.preventDefault();
+    if(el.hasAttribute('data-push-refresh')){ pushRefresh(); return; }
+    if(el.hasAttribute('data-push-brief')){ openPushBrief(); return; }
+    if(el.hasAttribute('data-push-more')){ var mk=el.getAttribute('data-push-more'); pushUi.expanded[mk]=!pushUi.expanded[mk]; refreshAll(); return; }
+    if(el.hasAttribute('data-push-done')){ pushComplete(el.getAttribute('data-push-done')); return; }
+    if(el.hasAttribute('data-push-reopen')){ pushReopen(el.getAttribute('data-push-reopen')); return; }
+    if(el.hasAttribute('data-push-edit')){ openPushEdit(el.getAttribute('data-push-edit')); return; }
+    if(el.hasAttribute('data-push-draft')){ openPushDraft(el.getAttribute('data-push-draft')); return; }
+  });
+  dash.addEventListener('change', function(e){
+    var t=e.target;
+    var sel=(t&&t.closest)?t.closest('[data-push-status]'):null;
+    if(!sel) return;
+    pushChangeStatus(sel.getAttribute('data-push-status'), sel.value);
+  });
+}
+
 /* ---- 总览 ---- */
 function viewOverview(){
   var tasks=state.data.tasks, skills=state.data.skills, notes=state.data.notes, know=state.data.knowledge;
@@ -3741,6 +4304,10 @@ function viewOverview(){
     h+='<div class="bk-banner"><span class="ic">'+icon('backup')+'</span><div class="grow"><b>尚未创建过备份</b> · 数据与删除墓碑都存于本机浏览器，清缓存会丢失，建议立即导出 JSON 全量备份。</div>'
       +'<button class="btn btn-sm btn-pri" data-backup="1">立即备份</button>'
       +'<button class="btn btn-sm" data-backup-later="1">暂不提醒</button></div>';
+  }
+  /* 待办推进首页整合：简报摘要 / 催办事项 / Agent 自动跟踪（渲染异常兜底可重试） */
+  try{ h+=viewPushDash(); }catch(e){
+    h+='<div class="pd-wrap" id="pushDash"><div class="card"><div class="pd-brief-body"><div class="pd-err" role="alert"><span>待办推进模块渲染失败：'+esc((e&&e.message)||'未知错误')+'</span><button class="btn btn-sm" data-push-refresh="1">重试</button></div></div></div></div>';
   }
   h+='<div class="stat-grid">'
     +'<div class="card card-p stat"><div class="ic" style="background:#fdeaea;color:#e5484d">'+icon('check')+'</div><div><div class="v">'+open.length+'</div><div class="l">全部待办</div></div></div>'
@@ -3968,6 +4535,7 @@ function quickCreate(moduleKey){
   openForm(m,null);
 }
 function bindOverview(){
+  bindPushDash();
   Array.prototype.forEach.call($('#content').querySelectorAll('[data-goto]'),function(el){
     el.addEventListener('click',function(){ state.page=el.getAttribute('data-goto'); state.focusIndex=-1; refreshAll(); });
   });
