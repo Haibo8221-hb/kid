@@ -268,8 +268,60 @@ check(r.status_code == 200, '重新上传同内容 -> 200（去重命中）')
 r = cl(TOKEN).delete('/api/hrd/img/' + JPG_ID)
 check(r.status_code == 200, f'引用方已打墓碑 -> 允许删除（实际 {r.status_code}）')
 
+# ── J 节：Agent 任务卡 /api/hrd/agent/*（2026-12-23）────────────────
+print('== J 节 Agent 任务卡（鉴权/版本冲突/反馈保护/原待办不变）==')
+CARDS = '/api/hrd/agent/cards'
+for method, url in [('GET', CARDS), ('PUT', CARDS + '/t1'), ('POST', CARDS + '/t1/feedback'),
+                    ('PUT', '/api/hrd/agent/run'), ('POST', '/api/hrd/agent/llm')]:
+    r = cl().open(url, method=method, json={})
+    check(r.status_code == 401, f'J1 无令牌 {method} {url} -> 401（实际 {r.status_code}）')
+
+with open(os.path.join(tmp, 'hrd.json'), 'rb') as f:
+    state_before = f.read()
+c = cl(TOKEN)
+check(c.get(CARDS).get_json()['cards'] == {}, 'J2 空库返回空 cards')
+r = c.put(CARDS + '/t1', json={'base_version': 0, 'card': {'goal': 'a'}})
+check(r.status_code == 200 and r.get_json()['version'] == 1, 'J3 首次写入 -> version 1')
+r = c.put(CARDS + '/t1', json={'base_version': 0, 'card': {'goal': 'b'}})
+check(r.status_code == 409 and r.get_json()['current']['card'] == {'goal': 'a'}, 'J4 旧版本写入 -> 409 且不覆盖')
+r = c.post(CARDS + '/t1/feedback', json={'text': '选方案一'})
+check(r.status_code == 200 and r.get_json()['version'] == 2, 'J5 用户回复 -> 版本递增')
+r = c.put(CARDS + '/t1', json={'base_version': 1, 'card': {'goal': 'b'}})
+check(r.status_code == 409, 'J6 用户回复后，Agent 的旧版本写入被拒')
+r = c.put(CARDS + '/t1', json={'base_version': 2, 'card': {'goal': 'c'}, 'feedback': []})
+got = c.get(CARDS).get_json()['cards']['t1']
+check(r.status_code == 200 and got['version'] == 3 and got['card'] == {'goal': 'c'}
+      and [x['text'] for x in got['feedback']] == ['选方案一'], 'J7 Agent 写入不能清除用户回复')
+check(c.post(CARDS + '/none/feedback', json={'text': 'x'}).status_code == 404, 'J8 不存在的卡 -> 404')
+check(c.post(CARDS + '/t1/feedback', json={'text': ' '}).status_code == 400, 'J9 空回复 -> 400')
+check(c.put(CARDS + '/a.b', json={'base_version': 0, 'card': {}}).status_code == 400, 'J10 非法 ID -> 400')
+for bad in ({'card': {}}, {'base_version': True, 'card': {}}, {'base_version': 0, 'card': []}, []):
+    check(c.put(CARDS + '/t2', json=bad).status_code == 400, f'J11 形状非法 {bad} -> 400')
+r = c.put(CARDS + '/t2', json={'base_version': 0, 'card': {'x': 'y' * (300 * 1024)}})
+check(r.status_code == 413, f'J12 超过 256KB -> 413（实际 {r.status_code}）')
+check(c.put('/api/hrd/agent/run', json={'status': 'done'}).status_code == 200
+      and c.get(CARDS).get_json()['run'] == {'status': 'done'}, 'J13 批次状态 round-trip')
+
+import threading
+codes = []
+def race():
+    codes.append(cl(TOKEN).put(CARDS + '/t3', json={'base_version': 0, 'card': {}}).status_code)
+ths = [threading.Thread(target=race) for _ in range(8)]
+[t.start() for t in ths]; [t.join() for t in ths]
+check(sorted(codes) == [200] + [409] * 7, f'J14 并发同版本写入只成功一次（实际 {sorted(codes)}）')
+
+with open(os.path.join(tmp, 'hrd.json'), 'rb') as f:
+    check(f.read() == state_before, 'J15 全部任务卡操作后 hrd.json 字节不变')
+agent_file = os.path.join(tmp, 'agent_cards.json')
+with open(agent_file, 'w', encoding='utf-8') as f:
+    f.write('{broken')
+app.config['PROPAGATE_EXCEPTIONS'] = False
+r = c.put(CARDS + '/t9', json={'base_version': 0, 'card': {}})
+with open(agent_file, encoding='utf-8') as f:
+    check(r.status_code == 500 and f.read() == '{broken', f'J16 文件损坏时拒绝写入（实际 {r.status_code}）')
+
 print()
 if FAILS:
     print(f'失败 {len(FAILS)} 项')
     sys.exit(1)
-print('全部通过（H1-H10 + I1-I10）')
+print('全部通过（H1-H10 + I1-I10 + J1-J16）')

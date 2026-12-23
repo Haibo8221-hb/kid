@@ -4741,6 +4741,145 @@ def hrd_state_put():
                               'counts': {k: len(out['data'][k]) for k in _HRD_KEYS}}))
 
 
+# ── Agent 任务卡（2026-12-23）──────────────────────────────────────────
+# 独立于 hrd.json：/api/hrd/state 是整盖写入，任务卡放进去会与页面互相覆盖。
+# Agent 只写 card；feedback 只由用户入口追加，Agent 写入时一律保留服务器现值。
+# 每次写入 version+1；base_version 不一致返回 409，由调用方重读后再写。
+_AGENT_FILE = 'agent_cards.json'
+_AGENT_MAX_CARD = 256 * 1024
+_AGENT_ID_RE = re.compile(r'[A-Za-z0-9_-]{1,64}')
+_agent_tlock = threading.Lock()
+
+
+class _AgentLock:
+    """线程锁 + 文件锁：gunicorn 多进程下保证读-比对-写不被打断。"""
+    def __enter__(self):
+        _agent_tlock.acquire()
+        self.f = None
+        try:
+            self.f = open(os.path.join(DATA_DIR, _AGENT_FILE + '.lock'), 'a')
+            try:
+                import fcntl
+                fcntl.flock(self.f, fcntl.LOCK_EX)
+            except ImportError:
+                pass                         # Windows 仅用于本机测试
+        except BaseException:
+            if self.f:
+                self.f.close()
+            _agent_tlock.release()
+            raise
+        return self
+
+    def __exit__(self, *exc):
+        self.f.close()                       # 关闭即释放文件锁
+        _agent_tlock.release()
+
+
+def _read_agent():
+    p = os.path.join(DATA_DIR, _AGENT_FILE)
+    if not os.path.exists(p):
+        return {'ver': 1, 'stamp': '', 'run': {}, 'cards': {}}
+    # 文件损坏时直接抛错，不能当成空库继续写，否则会清掉全部任务卡
+    with open(p, 'r', encoding='utf-8') as f:
+        d = json.load(f)
+    d.setdefault('run', {})
+    d.setdefault('cards', {})
+    return d
+
+
+def _write_agent(d):
+    p = os.path.join(DATA_DIR, _AGENT_FILE)
+    d['stamp'] = datetime.now().isoformat(timespec='seconds')
+    if os.path.exists(p):
+        with open(p, 'rb') as f:
+            prev = f.read()
+        with open(p + '.bak', 'wb') as f:
+            f.write(prev)
+    atomic_write(p, d, ensure_ascii=False, indent=None)
+
+
+def _agent_reply(obj, code=200):
+    return _hrd_cors(jsonify(obj)), code
+
+
+@app.route('/api/hrd/agent/cards', methods=['GET', 'OPTIONS'])
+def hrd_agent_cards():
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    with _AgentLock():
+        return _agent_reply(_read_agent())
+
+
+@app.route('/api/hrd/agent/cards/<tid>', methods=['PUT', 'OPTIONS'])
+def hrd_agent_card_put(tid):
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    if not _AGENT_ID_RE.fullmatch(tid):
+        return _agent_reply({'error': 'bad id'}, 400)
+    if (request.content_length or 0) > _AGENT_MAX_CARD:
+        return _agent_reply({'error': 'card too large'}, 413)
+    body = request.get_json(force=True, silent=True)
+    if (not isinstance(body, dict) or not isinstance(body.get('card'), dict)
+            or type(body.get('base_version')) is not int):
+        return _agent_reply({'error': '需要 card(dict) 与 base_version(int)'}, 400)
+    with _AgentLock():
+        d = _read_agent()
+        cur = d['cards'].get(tid) or {'version': 0, 'feedback': []}
+        if cur['version'] != body['base_version']:
+            return _agent_reply({'error': 'version conflict', 'current': cur}, 409)
+        new = {'version': cur['version'] + 1, 'feedback': cur['feedback'], 'card': body['card'],
+               'updated_at': datetime.now().isoformat(timespec='seconds')}
+        d['cards'][tid] = new
+        _write_agent(d)
+    return _agent_reply({'ok': True, 'version': new['version']})
+
+
+@app.route('/api/hrd/agent/cards/<tid>/feedback', methods=['POST', 'OPTIONS'])
+def hrd_agent_feedback(tid):
+    """用户回复入口：只追加，不改 Agent 内容，也不改原待办。"""
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    body = request.get_json(force=True, silent=True)
+    text = str(body.get('text') or '').strip() if isinstance(body, dict) else ''
+    if not text or len(text) > 4000:
+        return _agent_reply({'error': 'text 必填且不超过 4000 字'}, 400)
+    with _AgentLock():
+        d = _read_agent()
+        cur = d['cards'].get(tid)
+        if not cur:
+            return _agent_reply({'error': 'not found'}, 404)
+        cur['feedback'].append({'id': uuid.uuid4().hex[:12], 'text': text,
+                                'at': datetime.now().isoformat(timespec='seconds')})
+        cur['version'] += 1
+        _write_agent(d)
+    return _agent_reply({'ok': True, 'version': cur['version'], 'feedback': cur['feedback']})
+
+
+@app.route('/api/hrd/agent/run', methods=['PUT', 'OPTIONS'])
+def hrd_agent_run():
+    """批次状态与简报（最近一次）。"""
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    if (request.content_length or 0) > _AGENT_MAX_CARD:
+        return _agent_reply({'error': 'too large'}, 413)
+    body = request.get_json(force=True, silent=True)
+    if not isinstance(body, dict):
+        return _agent_reply({'error': 'body 须为 dict'}, 400)
+    with _AgentLock():
+        d = _read_agent()
+        d['run'] = body
+        _write_agent(d)
+    return _agent_reply({'ok': True})
+
+
+@app.route('/api/hrd/agent/llm', methods=['POST', 'OPTIONS'])
+def hrd_agent_llm():
+    """本机推进程序专用：X-HRD-Token 鉴权（见 _auth_gate），模型仍取全站唯一配置。"""
+    if request.method == 'OPTIONS':
+        return _hrd_cors(jsonify({}))
+    return llm_completions_proxy()
+
+
 # ── AI Skill 反向删除队列（线上点删除 → 本机低频拉取执行，2026-12-22）────
 # 用户操作不变：工作台「AI Skill」点删除只写墓碑并 PUT /api/hrd/state；
 # 服务端对比 tombs.skills 差集自动入队，Ctrl+Z 撤销自动取消 pending，
