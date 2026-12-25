@@ -983,6 +983,75 @@ async function runHrdSubtaskHierarchy() {
   return { pass, fail };
 }
 
+// ── H4：待办「工作空间」列与本机文件夹协议（2026-12-25）────────────────────
+// 回归点：操作列后新增「工作空间」列；优先字段「工作空间」，兼容备注中的 Windows 绝对路径；
+// 点击生成 hrdopen://open?path=<encoded> 交给本机 open_workspace.py 打开资源管理器。
+async function runHrdWorkspace() {
+  const pass = [], fail = [], errors = [];
+  const ok = (n, c) => (c ? pass : fail).push('H4：' + n);
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', (e) => errors.push(e.detail?.stack || e.message));
+  const ws = 'C:\\Users\\h00603061\\Desktop\\人才差异化';
+  const wsExplicit = 'C:\\Users\\h00603061\\Desktop\\显式目录';
+  const base = [
+    { _id: 'w1', tid: 'T-w1', depth: 0, root_tid: 'T-w1', 标题: '差异化2.0推行', 状态: '进行中', 进度: 40, 备注: ws },
+    { _id: 'w2', tid: 'T-w2', depth: 0, root_tid: 'T-w2', 标题: '显式工作空间', 状态: '进行中', 进度: 0, 工作空间: wsExplicit, 备注: '无路径说明' },
+    { _id: 'w3', tid: 'T-w3', depth: 0, root_tid: 'T-w3', 标题: '无工作空间', 状态: '进行中', 进度: 0 },
+  ];
+  const html = fs.readFileSync(path.resolve(__dirname, '..', 'internal', 'hrd-workbench', 'index.html'), 'utf8');
+  const dom = new JSDOM(html, {
+    runScripts: 'dangerously', url: 'https://xgrow.me/hrd/', pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) {
+      w.localStorage.setItem('wb_hrd_tasks', JSON.stringify(base));
+      w.fetch = () => Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({}) });
+    },
+  });
+  await new Promise((r) => setTimeout(r, 300));
+  const doc = dom.window.document, $ = (q) => doc.querySelector(q);
+  const nav = $('#sbNav .sb-item[data-page="tasks"]');
+  if (nav) nav.click();
+  else fail.push('H4：找不到待办任务导航');
+
+  const ths = [...doc.querySelectorAll('.tbl-wrap thead th')].map((x) => x.textContent.trim());
+  ok('操作列后新增「工作空间」列', ths[ths.length - 2] === '操作' && ths[ths.length - 1] === '工作空间');
+  const rowCount = doc.querySelectorAll('.tbl-wrap tbody tr').length;
+  ok('工作空间按钮覆盖全部待办行', rowCount >= 3 && doc.querySelectorAll('[data-openws]').length === rowCount);
+  const b1 = $('[data-openws="w1"]'), b2 = $('[data-openws="w2"]'), b3 = $('[data-openws="w3"]');
+  ok('备注中的 Windows 绝对路径被识别', !!b1 && b1.getAttribute('title').includes(ws));
+  ok('独立「工作空间」字段优先于备注', !!b2 && b2.getAttribute('title').includes(wsExplicit) && !b2.classList.contains('off'));
+  ok('无路径任务按钮置灰但可点击', !!b3 && b3.classList.contains('off'));
+  // 页面主脚本在 IIFE 内，函数不挂 window；直接提取真源中的 helper 源码做单测
+  const fnSrc = [
+    html.match(/function taskWorkspacePath\(r\)\{[\s\S]*?\n\}/)?.[0],
+    html.match(/function taskWorkspaceUrl\(r\)\{[\s\S]*?\n\}/)?.[0],
+  ].filter(Boolean).join('\n');
+  const helpers = new Function(fnSrc + '\nreturn { taskWorkspacePath, taskWorkspaceUrl };')();
+  const urlOf = (id) => helpers.taskWorkspaceUrl(base.find((r) => r._id === id));
+  ok('协议链接正确编码中文路径', urlOf('w1') === 'hrdopen://open?path=' + encodeURIComponent(ws));
+  ok('显式字段协议链接正确', urlOf('w2') === 'hrdopen://open?path=' + encodeURIComponent(wsExplicit));
+  ok('无路径任务不生成协议链接', urlOf('w3') === '');
+  ok('点击处理器确实唤起协议', /\[data-openws\]/.test(html) && /location\.href=url/.test(html));
+
+  // 无路径点击应引导填写表单（而非无反应）
+  if (b3) {
+    b3.click();
+    ok('无路径点击打开编辑表单且含「工作空间」字段', !!$('#mForm [name="工作空间"]'));
+    const close = $('#mClose'); if (close) close.click();
+  }
+  // 有路径点击应尝试唤起 hrdopen:// 协议（jsdom 不实现自定义协议导航，捕获该信号 + toast）
+  errors.length = 0;
+  if (b1) {
+    b1.click();
+    const toastTxt = ($('#toast') || {}).textContent || '';
+    ok('点击唤起本机协议并提示路径', toastTxt.includes('已唤起本机打开') && toastTxt.includes(ws));
+  }
+  const jsErrors = errors.filter((e) => !/Not implemented: navigation/.test(e));
+  ok('无 JS 错误' + (jsErrors[0] ? ' ' + jsErrors[0].slice(0, 160) : ''), !jsErrors.length);
+  await new Promise((r) => setTimeout(r, 80));
+  dom.window.close();
+  return { pass, fail };
+}
+
 (async () => {
   console.log('\n===== 子女教育工作台 冒烟测试（双页回归）=====\n');
   let totalPass = 0, totalFail = 0;
@@ -1042,6 +1111,15 @@ async function runHrdSubtaskHierarchy() {
   if (h3.fail.length) {
     console.log(`失败 ${h3.fail.length} 项：`);
     h3.fail.forEach((f) => console.log('  ❌ ' + f));
+  }
+  const h4 = await runHrdWorkspace();
+  totalPass += h4.pass.length;
+  totalFail += h4.fail.length;
+  console.log('---- 待办工作空间列与本机协议（H4）----');
+  h4.pass.forEach((p) => console.log('  ✅ ' + p));
+  if (h4.fail.length) {
+    console.log(`失败 ${h4.fail.length} 项：`);
+    h4.fail.forEach((f) => console.log('  ❌ ' + f));
   }
   console.log('\n-----------------------------------');
   console.log(totalFail === 0 ? `RESULT: ALL PASS ✅ (${totalPass} 项)` : `RESULT: FAILED ❌ (${totalFail} 项失败)`);

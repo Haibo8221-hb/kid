@@ -90,6 +90,8 @@ tr:hover .row-acts{opacity:1}
 .icon-btn.del:hover{background:#fdeaea;color:var(--red)}
 .icon-btn.done{color:var(--green)}
 .icon-btn.done:hover{background:#e3f6ec;color:var(--green)}
+.icon-btn.ws-btn{color:var(--blue)}
+.icon-btn.ws-btn.off{color:var(--tx3);opacity:.35}
 .icon-btn svg{width:15px;height:15px}
 .empty{padding:46px 20px;text-align:center;color:var(--tx3);font-size:13px}
 .empty svg{width:40px;height:40px;margin:0 auto 10px;opacity:.4}
@@ -1483,7 +1485,7 @@ var MODULES=[
   fields:[{f:'标题',t:'text',req:1},{f:'内容',t:'textarea'},{f:'待办',t:'text'}],
   cols:[{f:'标题',t:'text',main:1},{f:'日期',t:'date'},{f:'内容',t:'text',wide:1},{f:'待办',t:'text'}]},
  {key:'tasks', title:'待办任务', en:'Tasks', group:'日常办公', icon:'check',
-  fields:[{f:'标题',t:'text',req:1},{f:'分类',t:'select',opts:['个人','日常工作','上级沟通','其他'],def:'日常工作'},{f:'负责人',t:'text'},{f:'部门',t:'text'},{f:'优先级',t:'select',opts:['P0','P1','P2']},{f:'状态',t:'select',opts:['进行中','已完成','暂停']},{f:'截止',t:'date'},{f:'重复',t:'select',opts:['不重复','每天','每周','每月'],def:'不重复'},{f:'进度',t:'number'},{f:'完成日',t:'date'},{f:'备注',t:'textarea'}],
+  fields:[{f:'标题',t:'text',req:1},{f:'分类',t:'select',opts:['个人','日常工作','上级沟通','其他'],def:'日常工作'},{f:'负责人',t:'text'},{f:'部门',t:'text'},{f:'优先级',t:'select',opts:['P0','P1','P2']},{f:'状态',t:'select',opts:['进行中','已完成','暂停']},{f:'截止',t:'date'},{f:'重复',t:'select',opts:['不重复','每天','每周','每月'],def:'不重复'},{f:'进度',t:'number'},{f:'完成日',t:'date'},{f:'备注',t:'textarea'},{f:'工作空间',t:'text'}],
   cols:[{f:'标题',t:'text',main:1},{f:'分类',t:'select',tag:1},{f:'负责人',t:'text'},{f:'优先级',t:'select',tag:1},{f:'状态',t:'select',tag:1},{f:'截止',t:'date'},{f:'进度',t:'progress'}]},
  {key:'hrview', title:'HR工作视图', en:'MHR Work View', group:'日常办公', icon:'grid', special:1},
  {key:'skills', title:'AI Skill', en:'AI Skills', group:'成长沉淀', icon:'cpu', special:1,
@@ -1516,7 +1518,8 @@ var ICONS={
  shield:'<path d="M12 3l8 3v6c0 5.2-3.4 9.3-8 10.8C7.4 21.3 4 17.2 4 12V6z"/><path d="M9 12l2.2 2.2L15.5 10"/>',
  repeat:'<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
  img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
- book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'
+ book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+ folder:'<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>'
 };
 function icon(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+ICONS[n]+'</svg>';}
 
@@ -4837,6 +4840,21 @@ function viewLearn(){
     +'独立模块文件 learn.html（与本站同目录）。打卡/计划/阅读清单数据存于本机浏览器，可「导出/导入 JSON」迁移；未纳入主工作台云端同步。</div>';
 }
 function bindLearn(){ /* iframe 自包含，无需额外绑定 */ }
+/* ---------- 工作空间（本机文件夹）路径解析 ----------
+   优先读取任务字段「工作空间」；为空时兼容历史数据，从「备注」中识别 Windows 绝对路径。
+   点击按钮唤起 Windows 自定义协议 hrdopen://，由本机 open_workspace.py 校验后打开资源管理器。 */
+function taskWorkspacePath(r){
+  if(!r) return '';
+  var s=String(r['工作空间']||'').trim();
+  if(s) return s.replace(/^"|"$/g,'');
+  var note=String(r['备注']||'');
+  var m=note.match(/[A-Za-z]:\\(?:[^\\/:*?"<>|\r\n]+\\)*[^\\/:*?"<>|\r\n]*/);
+  return m?m[0].replace(/[，。；;、\s]+$/g,''):'';
+}
+function taskWorkspaceUrl(r){
+  var ws=taskWorkspacePath(r);
+  return ws?('hrdopen://open?path='+encodeURIComponent(ws)):'';
+}
 function viewModule(m){
   var all=(state.data[m.key]||[]).filter(matchSearch).filter(function(r){return !r._deleted;});
   all=filterRows(m, all);
@@ -4876,9 +4894,9 @@ function viewModule(m){
       h+='<th data-col="'+esc(c.f)+'">'+c.f+'</th>';
     }
   });
-  h+='<th style="width:80px">操作</th></tr></thead><tbody>';
+  h+='<th style="width:80px">操作</th>'+(m.key==='tasks'?'<th style="width:88px">工作空间</th>':'')+'</tr></thead><tbody>';
   var numStack=[];
-  if(!rows.length){ h+='<tr><td colspan="'+(m.cols.length+1)+'"><div class="empty">'+icon('file')+'暂无数据</div></td></tr>'; }
+  if(!rows.length){ h+='<tr><td colspan="'+(m.cols.length+1+(m.key==='tasks'?1:0))+'"><div class="empty">'+icon('file')+'暂无数据</div></td></tr>'; }
   viewRows.forEach(function(vr,ri){
     var r=vr.rec;
     var done = r['状态']==='已完成';
@@ -4938,7 +4956,13 @@ function viewModule(m){
     }
     h+='<button class="icon-btn" data-edit="'+r._id+'">'+icon('file')+'</button>'
       +'<button class="icon-btn" data-tmove="'+r.tid+'" title="移动到…">⇄</button>'
-      +'<button class="icon-btn del" data-del="'+r._id+'"'+(isPar?' data-tparent="1"':'')+' title="'+(isPar?'删除父任务（可选级联删除全部子任务）':'删除')+'">✕</button></div></td></tr>';
+      +'<button class="icon-btn del" data-del="'+r._id+'"'+(isPar?' data-tparent="1"':'')+' title="'+(isPar?'删除父任务（可选级联删除全部子任务）':'删除')+'">✕</button></div></td>';
+    if(m.key==='tasks'){
+      var wsPath=taskWorkspacePath(r);
+      h+='<td data-label="工作空间"><button class="icon-btn ws-btn'+(wsPath?'':' off')+'" data-openws="'+r._id+'" title="'
+        +(wsPath?'打开本机工作空间：'+esc(wsPath):'未配置工作空间，点击填写「工作空间」字段')+'">'+icon('folder')+'</button></td>';
+    }
+    h+='</tr>';
   });
   h+='</tbody></table></div>';
   return h;
@@ -5076,6 +5100,17 @@ function bindModule(m){
     /* 编辑 / 完成 / 撤销完成（tasks：完成走 taskDoneAction，父任务递归 + recalcUp） */
     Array.prototype.forEach.call($('#content').querySelectorAll('[data-edit]'),function(b){
       b.addEventListener('click',function(){ openForm(m,(state.data[m.key]||[]).filter(function(r){return r._id===b.getAttribute('data-edit');})[0]); });
+    });
+    /* 工作空间按钮：优先字段「工作空间」，兼容备注中的 Windows 绝对路径；
+       无路径时打开编辑表单引导补录，避免点击无反应。 */
+    Array.prototype.forEach.call($('#content').querySelectorAll('[data-openws]'),function(b){
+      b.addEventListener('click',function(){
+        var r=(state.data.tasks||[]).filter(function(x){return x._id===b.getAttribute('data-openws');})[0];
+        var url=taskWorkspaceUrl(r);
+        if(!url){ toast('该任务未配置工作空间，请在「工作空间」字段填写本机目录',1); if(r) openForm(m,r); return; }
+        location.href=url;
+        toast('已唤起本机打开：'+taskWorkspacePath(r));
+      });
     });
     Array.prototype.forEach.call($('#content').querySelectorAll('[data-done]'),function(b){
       b.addEventListener('click',function(){
