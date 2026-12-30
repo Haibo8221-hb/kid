@@ -1052,6 +1052,145 @@ async function runHrdWorkspace() {
   return { pass, fail };
 }
 
+// ── H5：待办任务列表纵向拖拽排序（2026-12-30）────────────────────────────
+// 回归点：同父级列表内上下拖拽重排 order（即优先级），位置反馈清晰、跨列表禁止、
+// 不改内容/状态/层级，刷新与重进页签保持保存顺序。
+async function runHrdDragSort() {
+  const pass = [], fail = [], errors = [];
+  const ok = (n, c) => (c ? pass : fail).push('H5：' + n);
+  const vc = new VirtualConsole();
+  vc.on('jsdomError', (e) => errors.push(e.detail?.stack || e.message));
+  const html = fs.readFileSync(path.resolve(__dirname, '..', 'internal', 'hrd-workbench', 'index.html'), 'utf8');
+  const base = [
+    { _id: 'd1', tid: 'T-d1', depth: 0, root_tid: 'T-d1', order: 10, 标题: '排序A', 分类: '日常工作', 状态: '进行中', 进度: 20 },
+    { _id: 'd2', tid: 'T-d2', depth: 0, root_tid: 'T-d2', order: 20, 标题: '排序B', 分类: '日常工作', 状态: '进行中', 进度: 30 },
+    { _id: 'd3', tid: 'T-d3', depth: 0, root_tid: 'T-d3', order: 30, 标题: '排序C', 分类: '日常工作', 状态: '进行中', 进度: 40 },
+    { _id: 'd4', tid: 'T-d4', parent_tid: 'T-d1', root_tid: 'T-d1', depth: 1, order: 10, weight: 1, 标题: 'A的子任务', 分类: '日常工作', 状态: '进行中', 进度: 0 },
+  ];
+  const makeDom = (tasks, colsort) => new JSDOM(html, {
+    runScripts: 'dangerously', url: 'https://xgrow.me/hrd/', pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) {
+      w.localStorage.setItem('wb_hrd_tasks', JSON.stringify(tasks));
+      w.localStorage.setItem('wb_hrd_tree_expand', JSON.stringify({ 'T-d1': 1 }));
+      if (colsort) w.localStorage.setItem('wb_hrd_colsort', JSON.stringify(colsort));
+      w.fetch = () => Promise.resolve({ ok: false, status: 503, json: () => Promise.resolve({}) });
+    },
+  });
+  const dom = makeDom(base);
+  await new Promise((r) => setTimeout(r, 300));
+  const doc = dom.window.document, $ = (q) => doc.querySelector(q);
+  $('#sbNav .sb-item[data-page="tasks"]').click();
+
+  const tbody = () => doc.querySelector('.tbl-wrap tbody');
+  const rowEls = () => [...tbody().querySelectorAll('[data-task-row]')];
+  const rowIds = () => rowEls().map((tr) => tr.getAttribute('data-task-row'));
+  const mineIds = () => rowIds().filter((id) => id && id.startsWith('T-d'));
+  const rowOf = (tid) => rowEls().find((tr) => tr.getAttribute('data-task-row') === tid);
+  const mockRects = () => rowEls().forEach((tr, i) => {
+    tr.getBoundingClientRect = () => ({ top: i * 40, height: 40, bottom: i * 40 + 40, left: 0, right: 100, width: 100 });
+  });
+  const yOf = (tid, after) => rowEls().indexOf(rowOf(tid)) * 40 + (after ? 35 : 5);
+  const fire = (el, type, clientY) => {
+    const ev = new dom.window.Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'clientY', { value: clientY });
+    Object.defineProperty(ev, 'dataTransfer', { value: { effectAllowed: '', dropEffect: '', setData() {}, getData() { return ''; } } });
+    el.dispatchEvent(ev);
+    return ev;
+  };
+  mockRects();
+  ok('任务行可拖拽且初始渲染顺序正确', rowEls().every((tr) => tr.getAttribute('draggable') === 'true') && mineIds().join(',') === 'T-d1,T-d4,T-d2,T-d3');
+
+  // 位置反馈：上半区 before / 下半区 after / 跨列表 forbid
+  fire(rowOf('T-d1'), 'dragstart', 5);
+  fire(rowOf('T-d3'), 'dragover', yOf('T-d3', true));
+  ok('下半区显示「插入到目标之后」反馈', rowOf('T-d3').classList.contains('drop-after'));
+  fire(rowOf('T-d3'), 'dragover', yOf('T-d3', false));
+  ok('上半区反馈切换为「插入到目标之前」', rowOf('T-d3').classList.contains('drop-before') && !rowOf('T-d3').classList.contains('drop-after'));
+  const forbidEv = fire(rowOf('T-d4'), 'dragover', yOf('T-d4', false));
+  ok('跨列表目标显示禁止反馈且不接受 drop', rowOf('T-d4').classList.contains('drop-forbid') && forbidEv.dataTransfer.dropEffect === 'none' && !forbidEv.defaultPrevented);
+
+  // 释放：把 T-d1 拖到 T-d3 之后
+  fire(rowOf('T-d3'), 'dragover', yOf('T-d3', true));
+  fire(rowOf('T-d3'), 'drop', yOf('T-d3', true));
+  const saved = () => JSON.parse(dom.window.localStorage.getItem('wb_hrd_tasks'));
+  const byTid = (t) => saved().find((r) => r.tid === t);
+  const rootOrders = saved().filter((r) => !r._deleted && !r.parent_tid).map((r) => r.order);
+  ok('释放后同级 order 立即重排（代表优先级）', byTid('T-d2').order < byTid('T-d3').order && byTid('T-d3').order < byTid('T-d1').order && new Set(rootOrders).size === rootOrders.length);
+  ok('任务内容/状态/层级完全不变', ['T-d1', 'T-d2', 'T-d3', 'T-d4'].every((t) => {
+    const a = base.find((r) => r.tid === t), b = byTid(t);
+    return ['标题', '状态', '分类', 'parent_tid', 'depth', 'root_tid', '_id'].every((k) => String(a[k] == null ? '' : a[k]) === String(b[k] == null ? '' : b[k]));
+  }) && byTid('T-d4').order === 10);
+  mockRects();
+  ok('释放后页面顺序立即生效', mineIds().join(',') === 'T-d2,T-d3,T-d1,T-d4');
+
+  // 重进页签
+  $('#sbNav .sb-item[data-page="notes"]').click();
+  $('#sbNav .sb-item[data-page="tasks"]').click();
+  ok('重新进入待办页签仍按保存顺序展示', mineIds().join(',') === 'T-d2,T-d3,T-d1,T-d4');
+  await new Promise((r) => setTimeout(r, 80));
+  dom.window.close();
+
+  // 模拟刷新：新页面读取已保存数据
+  const dom2 = makeDom(saved());
+  await new Promise((r) => setTimeout(r, 300));
+  const doc2 = dom2.window.document, $2 = (q) => doc2.querySelector(q);
+  $2('#sbNav .sb-item[data-page="tasks"]').click();
+  const ids2 = () => [...doc2.querySelectorAll('.tbl-wrap tbody [data-task-row]')].map((tr) => tr.getAttribute('data-task-row')).filter((id) => id && id.startsWith('T-d'));
+  ok('刷新页面后仍按保存顺序展示', ids2().join(',') === 'T-d2,T-d3,T-d1,T-d4');
+
+  // 跨列表 drop 被拒绝（即使强行派发 drop 事件也不改数据）
+  const tbody2 = doc2.querySelector('.tbl-wrap tbody');
+  const rows2 = [...tbody2.querySelectorAll('[data-task-row]')];
+  rows2.forEach((tr, i) => { tr.getBoundingClientRect = () => ({ top: i * 40, height: 40 }); });
+  const fire2 = (el, type, clientY) => {
+    const ev = new dom2.window.Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'clientY', { value: clientY });
+    Object.defineProperty(ev, 'dataTransfer', { value: { effectAllowed: '', dropEffect: '', setData() {}, getData() { return ''; } } });
+    el.dispatchEvent(ev);
+  };
+  const r4 = rows2.find((tr) => tr.getAttribute('data-task-row') === 'T-d4');
+  const r2 = rows2.find((tr) => tr.getAttribute('data-task-row') === 'T-d2');
+  const beforeCross = JSON.parse(dom2.window.localStorage.getItem('wb_hrd_tasks'));
+  fire2(r4, 'dragstart', 45);
+  fire2(r2, 'drop', 15);
+  const afterCross = JSON.parse(dom2.window.localStorage.getItem('wb_hrd_tasks'));
+  ok('强行跨列表 drop 不改变顺序与层级', afterCross.every((r) => {
+    const s = beforeCross.find((x) => x._id === r._id);
+    return s && r.order === s.order && r.parent_tid === s.parent_tid;
+  }));
+  await new Promise((r) => setTimeout(r, 80));
+  dom2.window.close();
+
+  // 列排序激活时拖拽：退出列排序使新顺序立即可见
+  const dom3 = makeDom(base, { tasks: { k: '标题', desc: false } });
+  await new Promise((r) => setTimeout(r, 300));
+  const doc3 = dom3.window.document, $3 = (q) => doc3.querySelector(q);
+  $3('#sbNav .sb-item[data-page="tasks"]').click();
+  const rows3 = [...doc3.querySelectorAll('.tbl-wrap tbody [data-task-row]')];
+  rows3.forEach((tr, i) => { tr.getBoundingClientRect = () => ({ top: i * 40, height: 40 }); });
+  const fire3 = (el, type, clientY) => {
+    const ev = new dom3.window.Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'clientY', { value: clientY });
+    Object.defineProperty(ev, 'dataTransfer', { value: { effectAllowed: '', dropEffect: '', setData() {}, getData() { return ''; } } });
+    el.dispatchEvent(ev);
+  };
+  const rA = rows3.find((tr) => tr.getAttribute('data-task-row') === 'T-d1');
+  const rC3 = rows3.find((tr) => tr.getAttribute('data-task-row') === 'T-d3');
+  const y3 = rows3.indexOf(rC3) * 40 + 35;
+  fire3(rA, 'dragstart', 5);
+  fire3(rC3, 'dragover', y3);
+  fire3(rC3, 'drop', y3);
+  const cs3 = JSON.parse(dom3.window.localStorage.getItem('wb_hrd_colsort') || '{}');
+  const ids3 = [...doc3.querySelectorAll('.tbl-wrap tbody [data-task-row]')].map((tr) => tr.getAttribute('data-task-row')).filter((id) => id && id.startsWith('T-d'));
+  ok('拖拽后退出列排序，保证新顺序立即生效', !cs3.tasks && ids3.join(',') === 'T-d2,T-d3,T-d1,T-d4');
+  await new Promise((r) => setTimeout(r, 80));
+  dom3.window.close();
+
+  const jsErrors = errors.filter((e) => !/Not implemented: navigation/.test(e));
+  ok('无 JS 错误' + (jsErrors[0] ? ' ' + jsErrors[0].slice(0, 160) : ''), !jsErrors.length);
+  return { pass, fail };
+}
+
 (async () => {
   console.log('\n===== 子女教育工作台 冒烟测试（双页回归）=====\n');
   let totalPass = 0, totalFail = 0;
@@ -1120,6 +1259,15 @@ async function runHrdWorkspace() {
   if (h4.fail.length) {
     console.log(`失败 ${h4.fail.length} 项：`);
     h4.fail.forEach((f) => console.log('  ❌ ' + f));
+  }
+  const h5 = await runHrdDragSort();
+  totalPass += h5.pass.length;
+  totalFail += h5.fail.length;
+  console.log('---- 待办列表拖拽排序（H5）----');
+  h5.pass.forEach((p) => console.log('  ✅ ' + p));
+  if (h5.fail.length) {
+    console.log(`失败 ${h5.fail.length} 项：`);
+    h5.fail.forEach((f) => console.log('  ❌ ' + f));
   }
   console.log('\n-----------------------------------');
   console.log(totalFail === 0 ? `RESULT: ALL PASS ✅ (${totalPass} 项)` : `RESULT: FAILED ❌ (${totalFail} 项失败)`);

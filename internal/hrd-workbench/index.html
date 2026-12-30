@@ -352,8 +352,9 @@ tr.row-focus td{background:#eef3fd!important;box-shadow:inset 0 0 0 1px var(--bl
 .t-lead{display:inline-block;width:12px}
 tr[data-task-row]{transition:background .12s}
 tr.drop-sub>td{border-top:2px solid var(--blue);background:#f0f6ff}
-tr.drop-before>td{border-top:2px solid #18a058}
-tr.drop-after>td{border-bottom:2px solid #18a058}
+tr.drop-before>td{border-top:3px solid #18a058;background:#eaf8f0}
+tr.drop-after>td{border-bottom:3px solid #18a058;background:#eaf8f0}
+tr.drop-forbid>td{border-top:2px dashed var(--red);border-bottom:2px dashed var(--red);background:#fdf0f0}
 tr.dragging{opacity:.45}
 [data-mvto]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
@@ -2219,6 +2220,42 @@ function reorderOpen(dragId, targetId, after){
   rows.splice(to,0,rec);
   rows.forEach(function(r,idx){ r._ord=idx+1; });
   return rows.length;
+}
+/* 待办任务列表纵向拖拽排序：仅重排同一父级（同一任务列表）兄弟组的 order 字段。
+   order 为内部树序字段（不进 fields/cols/CSV），treeOrderRows 按它渲染同级顺序，
+   因此该顺序即任务优先级顺序；只写 order，不改内容、状态、父子层级或其他字段。
+   domOrder：当前渲染行 tid→序号，供历史无 order 记录按显示顺序稳定兜底。 */
+function reorderTaskSiblings(dragTid, targetTid, after, tbl){
+  var src=taskByTid(dragTid), dst=taskByTid(targetTid);
+  if(!src||!dst||src===dst) return false;
+  if((src.parent_tid||null)!==(dst.parent_tid||null)) return false;
+  var domOrder={};
+  if(tbl){
+    Array.prototype.forEach.call(tbl.querySelectorAll('[data-task-row]'),function(tr,i){
+      domOrder[tr.getAttribute('data-task-row')]=i;
+    });
+  }
+  var sibs=(state.data.tasks||[]).filter(function(r){
+    return r&&!r._deleted&&(r.parent_tid||null)===(src.parent_tid||null);
+  });
+  sibs.sort(function(a,b){
+    var oa=Number(a.order)||0, ob=Number(b.order)||0;
+    if(oa!==ob) return oa-ob;
+    var ia=domOrder[a.tid], ib=domOrder[b.tid];
+    if(ia!==undefined&&ib!==undefined&&ia!==ib) return ia-ib;
+    if(ia!==undefined&&ib===undefined) return -1;
+    if(ia===undefined&&ib!==undefined) return 1;
+    return String(a.tid).localeCompare(String(b.tid));
+  });
+  var from=-1, to=-1, i;
+  for(i=0;i<sibs.length;i++){ if(sibs[i].tid===dragTid){ from=i; break; } }
+  if(from<0) return false;
+  var rec=sibs.splice(from,1)[0];
+  for(i=0;i<sibs.length;i++){ if(sibs[i].tid===targetTid){ to=after?i+1:i; break; } }
+  if(to<0) return false;
+  sibs.splice(to,0,rec);
+  sibs.forEach(function(r,idx){ r.order=(idx+1)*10; });
+  return true;
 }
 /* B2 查询语法解析：`分类:日常工作 状态:进行中 关键字`
    -> {conds:[{f:'分类',v:'日常工作'},...], text:'关键字'}
@@ -4905,7 +4942,9 @@ function viewModule(m){
     var kidDone=0; kids.forEach(function(k){ if(String(k['状态'])==='已完成') kidDone++; });
     var expanded=!!(state.search||(tExp&&tExp[r.tid]));   /* tExp 仅 tasks 列表视图非 null；notes/prompts 等模块为 null，须空安全（2026-11-28 修复：非 tasks 模块渲染崩溃） */
     var indent=m.key==='tasks'?(vr.ind*16):0;
-    h+='<tr'+(done?' class="row-done"':'')+(ri===state.focusIndex?' row-focus':'')+' data-idx="'+ri+'" data-task-row="'+r.tid+'" style="'+(indent?'--tind:'+indent+'px;':'')+'">';
+    h+='<tr'+(done?' class="row-done"':'')+(ri===state.focusIndex?' row-focus':'')+' data-idx="'+ri+'" data-task-row="'+r.tid+'"'
+      +(m.key==='tasks'?' draggable="true" title="上下拖拽调整优先级顺序（仅限本任务列表）"':'')
+      +' style="'+(indent?'--tind:'+indent+'px;':'')+'">';
     m.cols.forEach(function(c){
       var cell=cellHtml(c,r);
       if(m.key==='notes'&&c.main&&(r._imgs||[]).length){
@@ -5128,58 +5167,67 @@ function bindModule(m){
       });
     });
     /* ---- 任务树交互：折叠 / ＋子任务 / 批量添加 / 移动到 / 删除父任务 ---- */
-    /* 拖拽移动：目标行上 1/4 = 前置兄弟，中 1/2 = 变其子任务，下 1/4 = 后置兄弟。
-       校验循环/深度（treeCanAttach），非法落点 toast 提示，不动数据。 */
+    /* 拖拽纵向排序：仅允许同一父级（同一任务列表）内上下调整顺序，不改层级/内容/状态。
+       目标行上半区=插到其前，下半区=插到其后；跨列表行显示禁止反馈且不接收 drop。
+       层级调整沿用「⇄ 移动到…」。order 落盘 + saveData 自动同步，刷新/重进保持。 */
     (function(){
       var tbl=$('#content').querySelector('.tbl-wrap tbody');
       if(!tbl) return;
       var dragTid=null;
       function rowOf(el){ return el&&el.closest?el.closest('[data-task-row]'):null; }
+      function clearMarks(){
+        Array.prototype.forEach.call(tbl.querySelectorAll('.drop-before,.drop-after,.drop-forbid'),function(el){
+          el.classList.remove('drop-before','drop-after','drop-forbid');
+        });
+      }
+      function clearDragging(){
+        Array.prototype.forEach.call(tbl.querySelectorAll('.dragging'),function(el){ el.classList.remove('dragging'); });
+      }
+      function sameList(a,b){ return !!a&&!!b&&(a.parent_tid||null)===(b.parent_tid||null); }
       tbl.addEventListener('dragstart',function(e){
         var tr=rowOf(e.target); if(!tr) return;
         dragTid=tr.getAttribute('data-task-row');
         tr.classList.add('dragging');
         if(e.dataTransfer){ e.dataTransfer.effectAllowed='move'; try{ e.dataTransfer.setData('text/plain',dragTid); }catch(err){} }
       });
-      tbl.addEventListener('dragend',function(){
-        Array.prototype.forEach.call(tbl.querySelectorAll('.dragging,.drop-sub,.drop-before,.drop-after'),function(el){
-          el.classList.remove('dragging','drop-sub','drop-before','drop-after');
-        });
-        dragTid=null;
+      tbl.addEventListener('dragend',function(){ clearMarks(); clearDragging(); dragTid=null; });
+      tbl.addEventListener('dragleave',function(e){
+        var tr=rowOf(e.target);
+        if(tr&&(!e.relatedTarget||!tr.contains(e.relatedTarget))) tr.classList.remove('drop-before','drop-after','drop-forbid');
       });
       tbl.addEventListener('dragover',function(e){
         if(!dragTid) return;
-        var tr=rowOf(e.target); if(!tr) return;
+        var tr=rowOf(e.target); if(!tr){ clearMarks(); return; }
         var tid=tr.getAttribute('data-task-row');
-        if(tid===dragTid) return;
+        clearMarks();
+        if(!tid||tid===dragTid||!sameList(taskByTid(dragTid),taskByTid(tid))){
+          tr.classList.add('drop-forbid');
+          if(e.dataTransfer) e.dataTransfer.dropEffect='none';
+          return;                                       // 不 preventDefault -> 浏览器不触发 drop
+        }
+        var r=tr.getBoundingClientRect(), after=(e.clientY-r.top)>r.height/2;
+        tr.classList.add(after?'drop-after':'drop-before');
         e.preventDefault();
-        Array.prototype.forEach.call(tbl.querySelectorAll('.drop-sub,.drop-before,.drop-after'),function(el){ el.classList.remove('drop-sub','drop-before','drop-after'); });
-        var r=tr.getBoundingClientRect(), y=(e.clientY-r.top)/r.height;
-        tr.classList.add(y<0.25?'drop-before':(y>0.75?'drop-after':'drop-sub'));
+        if(e.dataTransfer) e.dataTransfer.dropEffect='move';
       });
       tbl.addEventListener('drop',function(e){
         if(!dragTid) return;
-        var tr=rowOf(e.target); if(!tr) return;
         e.preventDefault();
-        var tid=dragTid, targetTid=tr.getAttribute('data-task-row');
-        dragTid=null;
-        if(!targetTid||targetTid===tid) return;
-        var rec=taskByTid(tid); if(!rec) return;
-        var r=tr.getBoundingClientRect(), y=(e.clientY-r.top)/r.height, target=taskByTid(targetTid);
-        if(!target) return;
-        var ok=false;
-        if(y<0.25){                                            // 前置兄弟：挂到目标之父，插到其前
-          ok=apiMoveTask(tid, target.parent_tid||null, undefined);
-        }else if(y>0.75){                                      // 后置兄弟
-          ok=apiMoveTask(tid, target.parent_tid||null, undefined);
-        }else{                                                 // 变子任务
-          /* 已关闭（已完成/已取消）的任务不可作为新父任务——与「移动到…」菜单口径一致 */
-          if(target['状态']==='已完成'||target['状态']==='已取消'){
-            toast('「'+(target['标题']||'')+'」已关闭，不能移入其下'); dragTid=null; return;
+        var tr=rowOf(e.target), tid=dragTid, targetTid=tr?tr.getAttribute('data-task-row'):null;
+        clearMarks(); clearDragging(); dragTid=null;
+        if(!tr||!targetTid||targetTid===tid) return;
+        var src=taskByTid(tid), dst=taskByTid(targetTid);
+        if(!sameList(src,dst)){ toast('仅支持在同一任务列表内上下排序，跨层级请使用「移动到…」',1); return; }
+        var r=tr.getBoundingClientRect(), after=(e.clientY-r.top)>r.height/2;
+        if(reorderTaskSiblings(tid,targetTid,after,tbl)){
+          /* 列排序期间 order 不生效：拖拽后退出列排序，保证新顺序立即可见 */
+          if(state.colSort&&state.colSort.tasks){
+            delete state.colSort.tasks;
+            try{ localStorage.setItem(LS+'colsort',JSON.stringify(state.colSort)); }catch(err){}
           }
-          ok=apiMoveTask(tid, targetTid, undefined);
+          saveData('tasks',state.data.tasks);
+          toast('顺序已保存并同步（代表任务优先级）'); refreshAll();
         }
-        if(ok){ saveData('tasks',state.data.tasks); toast('任务已移动，进度已重新汇总'); refreshAll(); }
       });
     })();
     Array.prototype.forEach.call($('#content').querySelectorAll('[data-ttoggle]'),function(el){
