@@ -1112,7 +1112,9 @@ async function runHrdDragSort() {
   // 释放：把 T-d1 拖到 T-d3 之后
   fire(rowOf('T-d3'), 'dragover', yOf('T-d3', true));
   fire(rowOf('T-d3'), 'drop', yOf('T-d3', true));
-  const saved = () => JSON.parse(dom.window.localStorage.getItem('wb_hrd_tasks'));
+  // 关闭 jsdom 后其 window.localStorage 在 Linux CI 上不可再读取，先缓存快照
+  let persistedSnapshot = null;
+  const saved = () => JSON.parse(persistedSnapshot || dom.window.localStorage.getItem('wb_hrd_tasks'));
   const byTid = (t) => saved().find((r) => r.tid === t);
   const rootOrders = saved().filter((r) => !r._deleted && !r.parent_tid).map((r) => r.order);
   ok('释放后同级 order 立即重排（代表优先级）', byTid('T-d2').order < byTid('T-d3').order && byTid('T-d3').order < byTid('T-d1').order && new Set(rootOrders).size === rootOrders.length);
@@ -1128,6 +1130,7 @@ async function runHrdDragSort() {
   $('#sbNav .sb-item[data-page="tasks"]').click();
   ok('重新进入待办页签仍按保存顺序展示', mineIds().join(',') === 'T-d2,T-d3,T-d1,T-d4');
   await new Promise((r) => setTimeout(r, 80));
+  persistedSnapshot = dom.window.localStorage.getItem('wb_hrd_tasks');
   dom.window.close();
 
   // 模拟刷新：新页面读取已保存数据
